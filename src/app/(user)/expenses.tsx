@@ -579,6 +579,22 @@ export default function ExpensesScreen() {
   const projectedBudget = useMemo(() => {
     if (!form.category_id) return null
 
+    // The Expenses screen loads budgets for the current month only. A budget
+    // warning is meaningful only when the transaction date belongs to that
+    // same month; a backdated expense must not be added to this month's total.
+    const transactionDate = new Date(`${form.spent_on}T00:00:00`)
+    if (Number.isNaN(transactionDate.getTime())) return null
+
+    const now = new Date()
+    const transactionMonth = transactionDate.getMonth()
+    const transactionYear = transactionDate.getFullYear()
+    if (
+      transactionMonth !== now.getMonth() ||
+      transactionYear !== now.getFullYear()
+    ) {
+      return null
+    }
+
     const budget = budgets.find(
       (item) => item.category_id === form.category_id,
     )
@@ -590,36 +606,33 @@ export default function ExpensesScreen() {
       : 0
 
     let spent = expenses
-      .filter(
-        (expense) => expense.category_id === budget.category_id,
-      )
+      .filter((expense) => expense.category_id === budget.category_id)
       .filter((expense) => {
         const date = new Date(`${expense.spent_on}T00:00:00`)
 
         return (
-          date.getMonth() === new Date().getMonth() &&
-          date.getFullYear() === new Date().getFullYear()
+          date.getMonth() === transactionMonth &&
+          date.getFullYear() === transactionYear
         )
       })
       .reduce((total, expense) => total + expense.amount, 0)
 
-    if (
-      editing &&
-      editing.category_id === budget.category_id
-    ) {
+    // Remove the existing row only when it belongs to the same category and
+    // month being projected, then add the edited amount exactly once.
+    if (editing && editing.category_id === budget.category_id) {
       const oldDate = new Date(`${editing.spent_on}T00:00:00`)
-      const now = new Date()
 
       if (
-        oldDate.getMonth() === now.getMonth() &&
-        oldDate.getFullYear() === now.getFullYear()
+        !Number.isNaN(oldDate.getTime()) &&
+        oldDate.getMonth() === transactionMonth &&
+        oldDate.getFullYear() === transactionYear
       ) {
         spent -= editing.amount
       }
     }
 
     return Math.round(((spent + amount) / budget.amount) * 100)
-  }, [form.category_id, form.amount, budgets, expenses, editing])
+  }, [form.category_id, form.amount, form.spent_on, budgets, expenses, editing])
 
   // ------------------------------------------------
   // SAVE EXPENSE
