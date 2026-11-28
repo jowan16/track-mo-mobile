@@ -66,25 +66,14 @@ revoke truncate, references, trigger on all tables in schema public
 -- explicitly granted when a future migration requires client access.
 alter default privileges for role postgres in schema public
   revoke all privileges on tables from anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke all privileges on tables from anon, authenticated;
-
 alter default privileges for role postgres in schema public
   revoke all privileges on sequences from anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke all privileges on sequences from anon, authenticated;
 alter default privileges for role postgres in schema public
-  grant usage on sequences to authenticated;
-alter default privileges for role supabase_admin in schema public
   grant usage on sequences to authenticated;
 
 alter default privileges for role postgres in schema public
   revoke execute on functions from public, anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke execute on functions from public, anon, authenticated;
 alter default privileges for role postgres in schema public
-  grant execute on functions to service_role;
-alter default privileges for role supabase_admin in schema public
   grant execute on functions to service_role;
 
 -- ---------------------------------------------------------------------------
