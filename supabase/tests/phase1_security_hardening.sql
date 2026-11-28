@@ -130,10 +130,19 @@ with checks as (
       cross join lateral pg_catalog.aclexplode(d.defaclacl) a
       where d.defaclrole = 'postgres'::regrole
         and d.defaclnamespace = 'public'::regnamespace
-        and a.grantee in (
-          0,
-          'anon'::regrole::oid,
-          'authenticated'::regrole::oid
+        and (
+          (
+            d.defaclobjtype in ('r', 'f')
+            and a.grantee in (
+              0,
+              'anon'::regrole::oid,
+              'authenticated'::regrole::oid
+            )
+          )
+          or (
+            d.defaclobjtype = 'S'
+            and a.grantee in (0, 'anon'::regrole::oid)
+          )
         )
     )
 
