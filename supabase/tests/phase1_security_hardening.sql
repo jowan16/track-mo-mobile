@@ -123,6 +123,36 @@ with checks as (
 
   union all
   select
+    'Postgres-owned future public objects have private default grants',
+    not exists (
+      select 1
+      from pg_default_acl d
+      cross join lateral pg_catalog.aclexplode(d.defaclacl) a
+      where d.defaclrole = 'postgres'::regrole
+        and d.defaclnamespace = 'public'::regnamespace
+        and a.grantee in (
+          0,
+          'anon'::regrole::oid,
+          'authenticated'::regrole::oid
+        )
+    )
+
+  union all
+  select
+    'RLS DDL event trigger remains enabled for public table creation',
+    exists (
+      select 1
+      from pg_event_trigger e
+      join pg_proc p on p.oid = e.evtfoid
+      where e.evtname = 'ensure_rls'
+        and e.evtevent = 'ddl_command_end'
+        and e.evtenabled = 'O'
+        and e.evttags @> array['CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO']::text[]
+        and p.prosrc ilike '%revoke all privileges on table%'
+    )
+
+  union all
+  select
     'All five foreign-key performance indexes exist',
     (
       select count(*) = 5
