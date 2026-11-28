@@ -1,5 +1,5 @@
 -- Manual database verification for
--- 20261128192934_phase1_reliability_security_hardening.sql.
+-- 20261128193236_phase1_reliability_security_hardening.sql.
 --
 -- Run this script against the intended Supabase project after applying the
 -- migration. Every row should return passed = true. This script is plain SQL
