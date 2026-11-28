@@ -37,7 +37,7 @@ grant select, insert on table public.audit_log to authenticated;
 
 -- Users can read their own alerts and mark them as read. Inserts are made by
 -- the trusted budget-alert Edge Function, not directly by mobile clients.
-grant select, update on table public.budget_alert_notifications to authenticated;
+grant select on table public.budget_alert_notifications to authenticated;
 
 -- Receipt metadata and line items are checked against the owning receipt by
 -- RLS. The private Storage bucket independently checks the user-id path.
