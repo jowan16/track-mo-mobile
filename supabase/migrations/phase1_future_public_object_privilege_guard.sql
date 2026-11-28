@@ -1,9 +1,12 @@
--- Extend the existing RLS DDL event trigger so objects created by roles
--- with separate/default ACLs are also private by default.
+-- Extend the existing RLS DDL event trigger so public tables created by roles
+-- with separate/default ACLs are private by default.
 --
--- This complements per-role ALTER DEFAULT PRIVILEGES: every new public table
--- is RLS-enabled and receives no automatic anon/authenticated table grants;
--- every new public RPC function starts non-executable by client roles.
+-- The installed event trigger currently listens for CREATE TABLE,
+-- CREATE TABLE AS, and SELECT INTO. The table branch below therefore hardens
+-- those events. A function branch is retained for forward compatibility, but
+-- it will not run unless a platform administrator adds CREATE FUNCTION to
+-- the event trigger's tag list. Project migrations run as postgres, whose
+-- public-schema function default ACLs are hardened by the previous migration.
 
 create or replace function public.rls_auto_enable()
 returns event_trigger
