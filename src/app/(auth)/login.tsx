@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
-import { useState } from 'react'
+import { LinearGradient } from 'expo-linear-gradient'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   Keyboard,
@@ -11,7 +12,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
+  type TextStyle,
 } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -41,8 +44,47 @@ async function readLock(): Promise<LoginLock> {
   }
 }
 
+type Styles = ReturnType<typeof createStyles>
+
+// Label + input shell + inline error, shared by the email and password fields.
+function Field({
+  label,
+  error,
+  focused,
+  styles,
+  children,
+}: {
+  label: string
+  error: string
+  focused: boolean
+  styles: Styles
+  children: ReactNode
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <View
+        style={[
+          styles.inputContainer,
+          focused ? styles.inputFocused : null,
+          error ? styles.inputInvalid : null,
+        ]}
+      >
+        {children}
+      </View>
+      {error ? (
+        <Text style={styles.fieldError} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
 export default function LoginScreen() {
   const { signIn } = useAuth()
+  const { width, height } = useWindowDimensions()
+  const styles = useMemo(() => createStyles(width, height), [width, height])
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -51,6 +93,8 @@ export default function LoginScreen() {
   const [banner, setBanner] = useState('')
   const [emailError, setEmailError] = useState('')
   const [passwordError, setPasswordError] = useState('')
+  const [focused, setFocused] = useState<'email' | 'password' | null>(null)
+  const passwordRef = useRef<TextInput>(null)
 
   const handleLogin = async () => {
     Keyboard.dismiss()
@@ -184,6 +228,10 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <LinearGradient
+        colors={['rgba(59,232,171,0.22)', 'rgba(59,232,171,0)']}
+        style={styles.glow}
+      />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -202,28 +250,25 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.card}>
-          <View style={styles.headingRow}>
-            <View style={styles.headingCopy}>
-              <Text style={styles.heading}>Welcome back</Text>
-              <Text style={styles.description}>
-                Log in to continue to Track Mo, Pake ko!
-              </Text>
-            </View>
+          <View style={styles.headingBlock}>
+            <Text style={styles.heading} accessibilityRole="header">Welcome back</Text>
+            <Text style={styles.description}>
+              Log in to continue to Track Mo, Pake Ko!
+            </Text>
           </View>
 
           {banner ? (
-            <View style={styles.banner} accessibilityRole="alert">
+            <View style={styles.banner} accessibilityRole="alert" accessibilityLiveRegion="assertive">
               <Text style={styles.bannerText}>{banner}</Text>
             </View>
           ) : null}
 
-          <Text style={styles.label}>Email</Text>
-          <View style={[styles.inputContainer, emailError ? styles.inputInvalid : null]}>
+          <Field label="Email" error={emailError} focused={focused === 'email'} styles={styles}>
             <Text style={styles.inputIcon}>✉</Text>
             <TextInput
               style={styles.input}
               placeholder="you@example.com"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#7F9A91"
               value={email}
               onChangeText={(value) => {
                 setEmail(value)
@@ -236,17 +281,20 @@ export default function LoginScreen() {
               autoCorrect={false}
               editable={!loading}
               returnKeyType="next"
+              onFocus={() => setFocused('email')}
+              onBlur={() => setFocused(null)}
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              submitBehavior="submit"
             />
-          </View>
-          {emailError ? <Text style={styles.fieldError}>{emailError}</Text> : null}
+          </Field>
 
-          <Text style={styles.label}>Password</Text>
-          <View style={[styles.inputContainer, passwordError ? styles.inputInvalid : null]}>
+          <Field label="Password" error={passwordError} focused={focused === 'password'} styles={styles}>
             <Text style={styles.inputIcon}>▣</Text>
             <TextInput
+              ref={passwordRef}
               style={styles.input}
               placeholder="Enter your password"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#7F9A91"
               value={password}
               onChangeText={(value) => {
                 setPassword(value)
@@ -258,19 +306,21 @@ export default function LoginScreen() {
               autoCapitalize="none"
               editable={!loading}
               returnKeyType="done"
+              onFocus={() => setFocused('password')}
+              onBlur={() => setFocused(null)}
               onSubmitEditing={handleLogin}
             />
             <Pressable
+              style={styles.showButton}
               onPress={() => setShowPassword((previous) => !previous)}
               disabled={loading}
-              hitSlop={10}
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
             >
               <Text style={styles.showPassword}>{showPassword ? 'Hide' : 'Show'}</Text>
             </Pressable>
-          </View>
-          {passwordError ? <Text style={styles.fieldError}>{passwordError}</Text> : null}
+          </Field>
 
           <Pressable
             style={styles.forgotContainer}
@@ -278,7 +328,7 @@ export default function LoginScreen() {
               Keyboard.dismiss()
               router.navigate('/(auth)/forgot-password')
             }}
-            hitSlop={12}
+            hitSlop={8}
             accessibilityRole="link"
             accessibilityLabel="Forgot password"
           >
@@ -286,15 +336,18 @@ export default function LoginScreen() {
           </Pressable>
 
           <Pressable
-            style={[styles.loginButton, loading && styles.disabledButton]}
+            style={({ pressed }) => [
+              styles.loginButton,
+              pressed && styles.pressedButton,
+              loading && styles.disabledButton,
+            ]}
             onPress={handleLogin}
             disabled={loading}
+            accessibilityRole="button"
+            accessibilityState={{ busy: loading, disabled: loading }}
           >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.loginButtonText}>Log in  ›</Text>
-            )}
+            {loading ? <ActivityIndicator color="#04211A" /> : null}
+            <Text style={styles.loginButtonText}>{loading ? 'Logging in…' : 'Log in'}</Text>
           </Pressable>
 
           <View style={styles.dividerRow}>
@@ -304,12 +357,11 @@ export default function LoginScreen() {
           </View>
 
           <Pressable
-            style={styles.createButton}
+            style={({ pressed }) => [styles.createButton, pressed && styles.pressedCreate]}
             onPress={() => {
               Keyboard.dismiss()
               router.navigate('/(auth)/register')
             }}
-            hitSlop={8}
             accessibilityRole="link"
             accessibilityLabel="Create an account"
           >
@@ -326,203 +378,280 @@ export default function LoginScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0A211C',
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 22,
-    paddingVertical: 36,
-  },
-  brand: {
-    alignItems: 'center',
-    marginBottom: 26,
-  },
-  brandIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
-    backgroundColor: '#E6F4ED',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  brandLogo: {
-    width: 56,
-    height: 56,
-  },
-  brandName: {
-    color: '#FFFFFF',
-    fontSize: 23,
-    fontWeight: '800',
-  },
-  brandTagline: {
-    color: '#B7CEC6',
-    fontSize: 13,
-    marginTop: 6,
-  },
-  card: {
-    position: 'relative',
-    zIndex: 2,
-    elevation: 2,
-    width: '100%',
-    maxWidth: 460,
-    alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: '#DCE8E3',
-  },
-  headingRow: {
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  headingCopy: {
-    width: '100%',
-    alignItems: 'center',
-  },
-  heading: {
-    color: '#10231D',
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  description: {
-    color: '#64776F',
-    fontSize: 12,
-    marginTop: 4,
-    lineHeight: 18,
-    textAlign: 'center',
-  },
-  banner: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 18,
-  },
-  bannerText: {
-    color: '#B91C1C',
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  label: {
-    color: '#334B41',
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 7,
-  },
-  inputContainer: {
-    height: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#CBD8D1',
-    borderRadius: 11,
-    paddingHorizontal: 12,
-    marginBottom: 18,
-    backgroundColor: '#FFFFFF',
-  },
-  inputInvalid: {
-    borderColor: '#DC2626',
-  },
-  inputIcon: {
-    color: '#84968E',
-    fontSize: 17,
-    width: 26,
-  },
-  input: {
-    flex: 1,
-    height: '100%',
-    color: '#10231D',
-    fontSize: 14,
-  },
-  showPassword: {
-    color: '#0F766E',
-    fontSize: 12,
-    fontWeight: '700',
-    paddingLeft: 8,
-  },
-  fieldError: {
-    color: '#DC2626',
-    fontSize: 12,
-    marginTop: -13,
-    marginBottom: 12,
-  },
-  forgotContainer: {
-    alignSelf: 'flex-end',
-    minHeight: 40,
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-    zIndex: 3,
-    elevation: 3,
-    marginTop: -5,
-    marginBottom: 20,
-  },
-  forgotText: {
-    color: '#0F766E',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  loginButton: {
-    height: 50,
-    borderRadius: 11,
-    backgroundColor: '#0F8A72',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#064E3B',
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  disabledButton: {
-    opacity: 0.7,
-  },
-  loginButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 22,
-    marginBottom: 16,
-  },
-  divider: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#E2E8E4',
-  },
-  dividerText: {
-    color: '#718078',
-    fontSize: 11,
-  },
-  createButton: {
-    height: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#C7D8D0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  createButtonText: {
-    color: '#0F766E',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  footer: {
-    color: '#A8BDB4',
-    fontSize: 11,
-    textAlign: 'center',
-    marginTop: 22,
-    lineHeight: 17,
-  },
-})
+const MINT = '#3BE8AB'
+const LINE = 'rgba(255,255,255,0.14)'
+const INK = '#E8F3EF'
+const MUTED = '#93AEA5'
+const LINK = '#6FF0C2'
+const ERROR = '#FDA29B'
+
+// Responsive sizing for small phones, regular phones, and tablets.
+// Typography follows the original login page: the platform system font
+// (Roboto on Android, SF on iOS) with bold/extra-bold weights and no custom letter spacing.
+function createStyles(width: number, height: number) {
+  const compact = width < 360 || height < 680
+  const tablet = width >= 600
+
+  const pageX = tablet ? 32 : compact ? 16 : 20
+  const cardPad = tablet ? 32 : compact ? 20 : 24
+  const fieldH = compact ? 50 : 52
+  const text: TextStyle = Platform.OS === 'android' ? { includeFontPadding: false } : {}
+
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: '#04120F',
+    },
+    glow: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 340,
+      pointerEvents: 'none',
+    },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      paddingHorizontal: pageX,
+      paddingVertical: compact ? 20 : 32,
+    },
+
+    // Brand
+    brand: {
+      alignItems: 'center',
+      marginBottom: compact ? 20 : 26,
+    },
+    brandIcon: {
+      width: compact ? 60 : 68,
+      height: compact ? 60 : 68,
+      borderRadius: compact ? 17 : 19,
+      backgroundColor: '#E6F4ED',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 12,
+      shadowColor: MINT,
+      shadowOpacity: 0.35,
+      shadowRadius: 22,
+      shadowOffset: { width: 0, height: 0 },
+      elevation: 8,
+    },
+    brandLogo: {
+      width: compact ? 52 : 60,
+      height: compact ? 52 : 60,
+    },
+    brandName: {
+      ...text,
+      color: INK,
+      fontSize: tablet ? 26 : compact ? 21 : 23,
+      fontWeight: '800',
+      textAlign: 'center',
+    },
+    brandTagline: {
+      ...text,
+      color: MUTED,
+      fontSize: 13,
+      marginTop: 6,
+      textAlign: 'center',
+    },
+
+    // Card
+    card: {
+      position: 'relative',
+      zIndex: 2,
+      width: '100%',
+      maxWidth: tablet ? 520 : 460,
+      alignSelf: 'center',
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      borderRadius: compact ? 20 : 22,
+      padding: cardPad,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.12)',
+    },
+    headingBlock: {
+      alignItems: 'center',
+      marginBottom: compact ? 20 : 24,
+    },
+    heading: {
+      ...text,
+      color: INK,
+      fontSize: tablet ? 26 : compact ? 21 : 22,
+      fontWeight: '800',
+      textAlign: 'center',
+    },
+    description: {
+      ...text,
+      color: MUTED,
+      fontSize: 13,
+      marginTop: 4,
+      lineHeight: 19,
+      textAlign: 'center',
+    },
+    banner: {
+      backgroundColor: 'rgba(180,35,24,0.18)',
+      borderColor: 'rgba(253,162,155,0.4)',
+      borderWidth: 1,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      marginBottom: 18,
+    },
+    bannerText: {
+      ...text,
+      color: ERROR,
+      fontSize: 13,
+      lineHeight: 19,
+    },
+
+    // Fields
+    field: {
+      marginBottom: 16,
+    },
+    label: {
+      ...text,
+      color: INK,
+      fontSize: 13,
+      fontWeight: '700',
+      marginBottom: 7,
+    },
+    inputContainer: {
+      height: fieldH,
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1.5,
+      borderColor: LINE,
+      borderRadius: 14,
+      paddingLeft: 14,
+      paddingRight: 8,
+      backgroundColor: 'rgba(255,255,255,0.06)',
+    },
+    inputFocused: {
+      borderColor: MINT,
+      backgroundColor: 'rgba(255,255,255,0.1)',
+    },
+    inputInvalid: {
+      borderColor: ERROR,
+    },
+    inputIcon: {
+      ...text,
+      color: MUTED,
+      fontSize: 17,
+      width: 28,
+    },
+    input: {
+      flex: 1,
+      height: '100%',
+      color: INK,
+      fontSize: 15,
+      paddingRight: 6,
+    },
+    showButton: {
+      minWidth: 52,
+      minHeight: 44,
+      paddingHorizontal: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    showPassword: {
+      ...text,
+      color: LINK,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    fieldError: {
+      ...text,
+      color: ERROR,
+      fontSize: 12,
+      lineHeight: 17,
+      marginTop: 6,
+      marginLeft: 2,
+    },
+    forgotContainer: {
+      alignSelf: 'flex-end',
+      minHeight: 44,
+      paddingHorizontal: 4,
+      justifyContent: 'center',
+      marginBottom: 8,
+    },
+    forgotText: {
+      ...text,
+      color: LINK,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+
+    // Buttons
+    loginButton: {
+      height: 54,
+      borderRadius: 14,
+      flexDirection: 'row',
+      gap: 10,
+      backgroundColor: MINT,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: MINT,
+      shadowOpacity: 0.5,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 6,
+    },
+    pressedButton: {
+      backgroundColor: '#2FD196',
+    },
+    disabledButton: {
+      opacity: 0.8,
+    },
+    loginButtonText: {
+      ...text,
+      color: '#04211A',
+      fontSize: 15,
+      fontWeight: '800',
+    },
+    dividerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: compact ? 20 : 24,
+      marginBottom: 16,
+    },
+    divider: {
+      flex: 1,
+      height: 1,
+      backgroundColor: LINE,
+    },
+    dividerText: {
+      ...text,
+      color: MUTED,
+      fontSize: 12,
+    },
+    createButton: {
+      minHeight: 50,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: LINE,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pressedCreate: {
+      backgroundColor: 'rgba(59,232,171,0.12)',
+      borderColor: MINT,
+    },
+    createButtonText: {
+      ...text,
+      color: LINK,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    footer: {
+      ...text,
+      color: '#7F9A91',
+      fontSize: 11,
+      lineHeight: 17,
+      textAlign: 'center',
+      marginTop: compact ? 20 : 22,
+      paddingHorizontal: 12,
+      maxWidth: 440,
+      alignSelf: 'center',
+    },
+  })
+}
