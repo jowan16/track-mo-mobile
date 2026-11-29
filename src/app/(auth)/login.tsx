@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   Keyboard,
@@ -94,7 +94,7 @@ export default function LoginScreen() {
   const [emailError, setEmailError] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [focused, setFocused] = useState<'email' | 'password' | null>(null)
-  const passwordRef = useRef<TextInput>(null)
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null)
 
   const handleLogin = async () => {
     Keyboard.dismiss()
