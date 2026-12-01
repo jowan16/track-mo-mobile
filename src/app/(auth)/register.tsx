@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import {
@@ -159,11 +160,19 @@ export default function RegisterScreen() {
   if (successEmail) {
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <LinearGradient colors={['rgba(59,232,171,0.22)', 'rgba(59,232,171,0)']} style={styles.glow} />
         <ScrollView
           contentContainerStyle={styles.successScrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          <View style={styles.brand}>
+            <View style={styles.brandIcon}>
+              <Image source={require('../../../assets/images/trackmo-mark.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Track Mo logo" />
+            </View>
+            <Text style={styles.brandName}>Track Mo, Pake Ko!</Text>
+            <Text style={styles.brandTagline}>Your money. Your control.</Text>
+          </View>
           <View style={styles.successCard}>
             <View style={styles.successIcon}>
               <Text style={styles.successCheck}>✓</Text>
@@ -207,7 +216,7 @@ export default function RegisterScreen() {
               accessibilityRole="button"
             >
               {resending ? (
-                <ActivityIndicator color="#0F766E" />
+                <ActivityIndicator color="#6FF0C2" />
               ) : (
                 <Text style={styles.resendButtonText}>Resend Verification Email</Text>
               )}
@@ -229,6 +238,7 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <LinearGradient colors={['rgba(59,232,171,0.22)', 'rgba(59,232,171,0)']} style={styles.glow} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -244,7 +254,7 @@ export default function RegisterScreen() {
             <Image source={require('../../../assets/images/trackmo-mark.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Track Mo logo" />
           </View>
           <Text style={styles.brandName}>Track Mo, Pake Ko!</Text>
-          <Text style={styles.brandTagline}>Start tracking today</Text>
+          <Text style={styles.brandTagline}>Your money. Your control.</Text>
         </View>
 
         <View style={styles.card}>
@@ -268,8 +278,8 @@ export default function RegisterScreen() {
               setErrors((previous) => ({ ...previous, fullName: '' }))
             }}
             placeholder="Enter your full name"
-            placeholderTextColor="#94A3B8"
-            selectionColor="#0F766E"
+            placeholderTextColor="#7F9A91"
+            selectionColor="#6FF0C2"
             autoComplete="name"
             autoCapitalize="words"
             editable={!loading}
@@ -286,8 +296,8 @@ export default function RegisterScreen() {
               setErrors((previous) => ({ ...previous, email: '' }))
             }}
             placeholder="you@example.com"
-            placeholderTextColor="#94A3B8"
-            selectionColor="#0F766E"
+            placeholderTextColor="#7F9A91"
+            selectionColor="#6FF0C2"
             keyboardType="email-address"
             autoComplete="email"
             autoCapitalize="none"
@@ -306,8 +316,8 @@ export default function RegisterScreen() {
                 setErrors((previous) => ({ ...previous, password: '' }))
               }}
               placeholder="At least 8 characters, with a letter and number"
-              placeholderTextColor="#94A3B8"
-              selectionColor="#0F766E"
+              placeholderTextColor="#7F9A91"
+              selectionColor="#6FF0C2"
               secureTextEntry={!showPassword}
               // Prevent Android/iOS password autofill from inserting different
               // generated values into the two confirmation fields.
@@ -340,8 +350,8 @@ export default function RegisterScreen() {
                 setErrors((previous) => ({ ...previous, confirmPassword: '' }))
               }}
               placeholder="Re-enter your password"
-              placeholderTextColor="#94A3B8"
-              selectionColor="#0F766E"
+              placeholderTextColor="#7F9A91"
+              selectionColor="#6FF0C2"
               secureTextEntry={!showConfirmPassword}
               // Prevent Android/iOS password autofill from inserting different
               // generated values into the two confirmation fields.
@@ -404,7 +414,7 @@ export default function RegisterScreen() {
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color="#E8F3EF" />
             ) : (
               <Text style={styles.buttonText}>Sign up</Text>
             )}
@@ -427,15 +437,16 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A211C' },
+  container: { flex: 1, backgroundColor: '#04120F' },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 340, pointerEvents: 'none' },
   successScrollContent: {
     flexGrow: 1, justifyContent: 'center', alignItems: 'center',
     paddingHorizontal: 20, paddingVertical: 28,
   },
   successCard: {
-    width: '100%', maxWidth: 460, alignSelf: 'center', backgroundColor: '#FFFFFF',
+    width: '100%', maxWidth: 460, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: 24, paddingHorizontal: 24, paddingVertical: 28,
-    borderWidth: 1, borderColor: '#DCE8E3', alignItems: 'center',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center',
     shadowColor: '#000000', shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12, shadowRadius: 18, elevation: 5,
   },
@@ -444,73 +455,74 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', marginBottom: 16,
   },
   successCheck: { color: '#15803D', fontSize: 38, fontWeight: '800' },
-  successEyebrow: { color: '#0F8A72', fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8 },
-  successTitle: { color: '#10231D', fontSize: 22, lineHeight: 29, fontWeight: '800', textAlign: 'center' },
-  successMessage: { color: '#52645C', fontSize: 14, lineHeight: 22, textAlign: 'center', marginTop: 10 },
+  successEyebrow: { color: '#3BE8AB', fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8 },
+  successTitle: { color: '#E8F3EF', fontSize: 22, lineHeight: 29, fontWeight: '800', textAlign: 'center' },
+  successMessage: { color: '#93AEA5', fontSize: 14, lineHeight: 22, textAlign: 'center', marginTop: 10 },
   emailNotice: {
-    width: '100%', backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0',
+    width: '100%', backgroundColor: 'rgba(59,232,171,0.10)', borderWidth: 1, borderColor: 'rgba(59,232,171,0.3)',
     borderRadius: 13, paddingHorizontal: 14, paddingVertical: 15, marginTop: 20,
   },
-  emailNoticeLabel: { color: '#166534', fontSize: 10, fontWeight: '800', letterSpacing: 0.7, textAlign: 'center' },
-  emailNoticeAddress: { color: '#14532D', fontSize: 14, fontWeight: '800', textAlign: 'center', marginTop: 7 },
+  emailNoticeLabel: { color: '#6FF0C2', fontSize: 10, fontWeight: '800', letterSpacing: 0.7, textAlign: 'center' },
+  emailNoticeAddress: { color: '#6FF0C2', fontSize: 14, fontWeight: '800', textAlign: 'center', marginTop: 7 },
   feedbackBanner: { width: '100%', borderRadius: 11, padding: 12, marginTop: 16, borderWidth: 1 },
-  feedbackSuccess: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
-  feedbackError: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
+  feedbackSuccess: { backgroundColor: 'rgba(59,232,171,0.10)', borderColor: 'rgba(59,232,171,0.3)' },
+  feedbackError: { backgroundColor: 'rgba(180,35,24,0.18)', borderColor: 'rgba(253,162,155,0.4)' },
   feedbackText: { fontSize: 12, lineHeight: 18, textAlign: 'center' },
-  feedbackSuccessText: { color: '#166534' },
-  feedbackErrorText: { color: '#B91C1C' },
+  feedbackSuccessText: { color: '#6FF0C2' },
+  feedbackErrorText: { color: '#FDA29B' },
   resendButton: {
     width: '100%', minHeight: 48, borderRadius: 11, borderWidth: 1.5,
-    borderColor: '#0F8A72', backgroundColor: '#FFFFFF', alignItems: 'center',
+    borderColor: '#3BE8AB', backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center',
     justifyContent: 'center', marginTop: 18, paddingHorizontal: 12, paddingVertical: 12,
   },
-  resendButtonText: { color: '#0F766E', fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  resendButtonText: { color: '#6FF0C2', fontSize: 14, fontWeight: '800', textAlign: 'center' },
   backToLoginButton: {
     width: '100%', minHeight: 50, borderRadius: 12,
-    backgroundColor: '#0F8A72', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#3BE8AB', alignItems: 'center', justifyContent: 'center',
     marginTop: 12, paddingHorizontal: 18, paddingVertical: 13,
     shadowColor: '#064E3B', shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.16, shadowRadius: 6, elevation: 3,
   },
   backToLoginButtonText: {
-    color: '#FFFFFF', fontSize: 15, fontWeight: '800',
+    color: '#04211A', fontSize: 15, fontWeight: '800',
     letterSpacing: 0.2, textAlign: 'center',
   },
   // Keep the form top-anchored when the keyboard resizes the screen.
   // Vertical centering here made the content jump while entering passwords.
   scrollContent: { flexGrow: 1, padding: 22 },
   brand: { alignItems: 'center', marginBottom: 22 },
-  brandIcon: { width: 64, height: 64, borderRadius: 18, backgroundColor: '#E6F4ED', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  brandLogo: { width: 56, height: 56 },
-  brandName: { color: '#FFFFFF', fontSize: 23, fontWeight: '800' },
-  brandTagline: { color: '#B7CEC6', fontSize: 13, marginTop: 6 },
+  brandIcon: { width: 68, height: 68, borderRadius: 19, backgroundColor: '#E6F4ED', alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: '#3BE8AB', shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  brandLogo: { width: 60, height: 60 },
+  brandName: { color: '#E8F3EF', fontSize: 23, fontWeight: '800', textAlign: 'center' },
+  brandTagline: { color: '#93AEA5', fontSize: 13, marginTop: 6, textAlign: 'center' },
   card: {
-    width: '100%', maxWidth: 460, alignSelf: 'center', backgroundColor: '#FFFFFF',
-    borderRadius: 22, padding: 22, borderWidth: 1, borderColor: '#DCE8E3',
+    width: '100%', maxWidth: 460, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 22, padding: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
   },
-  logo: { fontSize: 22, fontWeight: '800', color: '#0F766E', marginBottom: 18 },
-  title: { fontSize: 23, fontWeight: '800', color: '#10231D' },
-  description: { fontSize: 13, color: '#64776F', lineHeight: 20, marginTop: 7, marginBottom: 20 },
-  errorBanner: { backgroundColor: '#FEF2F2', borderColor: '#FECACA', borderWidth: 1, borderRadius: 10, padding: 11, marginBottom: 16 },
-  errorBannerText: { color: '#B91C1C', fontSize: 13, lineHeight: 19 },
-  label: { color: '#334B41', fontSize: 13, fontWeight: '700', marginBottom: 7 },
-  input: { height: 48, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD8D1', borderRadius: 10, paddingHorizontal: 12, fontSize: 14, color: '#10231D', marginBottom: 14 },
-  inputInvalid: { borderColor: '#DC2626' },
-  passwordContainer: { minHeight: 49, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD8D1', borderRadius: 10, paddingHorizontal: 12, marginBottom: 8 },
-  passwordInput: { flex: 1, minHeight: 47, backgroundColor: '#FFFFFF', color: '#10231D', fontSize: 13 },
-  showPassword: { color: '#0F766E', fontSize: 12, fontWeight: '700', paddingLeft: 8 },
-  fieldError: { color: '#DC2626', fontSize: 12, marginTop: -8, marginBottom: 11 },
+  logo: { fontSize: 22, fontWeight: '800', color: '#6FF0C2', marginBottom: 18 },
+  title: { fontSize: 23, fontWeight: '800', color: '#E8F3EF' },
+  description: { fontSize: 13, color: '#93AEA5', lineHeight: 20, marginTop: 7, marginBottom: 20 },
+  errorBanner: { backgroundColor: 'rgba(180,35,24,0.18)', borderColor: 'rgba(253,162,155,0.4)', borderWidth: 1, borderRadius: 10, padding: 11, marginBottom: 16 },
+  errorBannerText: { color: '#FDA29B', fontSize: 13, lineHeight: 19 },
+  label: { color: '#E8F3EF', fontSize: 13, fontWeight: '700', marginBottom: 7 },
+  input: { height: 48, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 10, paddingHorizontal: 12, fontSize: 14, color: '#E8F3EF', marginBottom: 14 },
+  inputInvalid: { borderColor: '#FDA29B' },
+  passwordContainer: { minHeight: 49, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 10, paddingHorizontal: 12, marginBottom: 8 },
+  passwordInput: { flex: 1, minHeight: 47, backgroundColor: 'rgba(255,255,255,0.06)', color: '#E8F3EF', fontSize: 13 },
+  showPassword: { color: '#6FF0C2', fontSize: 12, fontWeight: '700', paddingLeft: 8 },
+  fieldError: { color: '#FDA29B', fontSize: 12, marginTop: -8, marginBottom: 11 },
   hint: { color: '#718078', fontSize: 11, marginBottom: 14 },
   termsRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 4, marginBottom: 8 },
-  checkbox: { width: 19, height: 19, borderWidth: 1, borderColor: '#94A3B8', borderRadius: 4, marginRight: 9, alignItems: 'center', justifyContent: 'center' },
-  checkboxChecked: { backgroundColor: '#0F8A72', borderColor: '#0F8A72' },
-  checkmark: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  termsText: { flex: 1, color: '#475569', fontSize: 12, lineHeight: 19 },
-  termsEmphasis: { color: '#0F766E', fontWeight: '700', textDecorationLine: 'underline' },
-  button: { height: 49, borderRadius: 11, backgroundColor: '#0F8A72', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  checkbox: { width: 19, height: 19, borderWidth: 1, borderColor: '#7F9A91', borderRadius: 4, marginRight: 9, alignItems: 'center', justifyContent: 'center' },
+  checkboxChecked: { backgroundColor: '#3BE8AB', borderColor: '#3BE8AB' },
+  checkmark: { color: '#E8F3EF', fontSize: 13, fontWeight: '800' },
+  termsText: { flex: 1, color: '#93AEA5', fontSize: 12, lineHeight: 19 },
+  termsEmphasis: { color: '#6FF0C2', fontWeight: '700', textDecorationLine: 'underline' },
+  button: { height: 49, borderRadius: 11, backgroundColor: '#3BE8AB', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   disabledButton: { opacity: 0.7 },
-  buttonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  buttonText: {
+    color: '#04211A', fontSize: 14, fontWeight: '800' },
   loginRow: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 22 },
-  loginPrompt: { color: '#64748B', fontSize: 13 },
-  loginLink: { color: '#0F766E', fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
+  loginPrompt: { color: '#93AEA5', fontSize: 13 },
+  loginLink: { color: '#6FF0C2', fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
 })
