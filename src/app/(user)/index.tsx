@@ -549,8 +549,8 @@ export default function UserDashboard() {
     try {
       // The RPC archives active budgets and updates category selection in one
       // database transaction. Re-adding a category never restores archived budgets.
-      const { error } = await withValidSession(() =>
-        supabase.rpc('update_user_category_selection', {
+      const { error } = await withValidSession(async () =>
+        await supabase.rpc('update_user_category_selection', {
           p_add_category_ids: toAdd,
           p_remove_category_ids: toRemove,
         }),
