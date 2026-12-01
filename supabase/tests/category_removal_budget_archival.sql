@@ -9,7 +9,7 @@ with target_function as (
   where n.nspname = 'public'
     and p.proname = 'update_user_category_selection'
     and pg_catalog.pg_get_function_identity_arguments(p.oid) =
-      'p_add_category_ids integer[], p_remove_category_ids integer[]'
+      'integer[], integer[]'
 ),
 checks as (
   select
