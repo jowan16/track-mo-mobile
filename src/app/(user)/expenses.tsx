@@ -335,6 +335,8 @@ export default function ExpensesScreen() {
       const expenseCategoryIds = new Set(
         historicalExpenses.map((expense) => expense.category_id),
       )
+      // Only keep category labels relevant to this user's tracked selection
+      // or their own expense records in screen state.
       const categoriesForHistory = allCategories.filter(
         (category) =>
           selectedIds.has(category.id) || expenseCategoryIds.has(category.id),
