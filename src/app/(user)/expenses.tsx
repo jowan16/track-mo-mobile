@@ -278,7 +278,6 @@ export default function ExpensesScreen() {
         supabase
           .from('categories')
           .select('*')
-          .eq('is_active', true)
           .order('sort_order'),
 
         supabase
@@ -314,21 +313,34 @@ export default function ExpensesScreen() {
         ),
       )
 
-      const allActiveCategories = (categoriesResult.data ?? []) as Category[]
-      const trackedCategories = allActiveCategories.filter((category) => selectedIds.has(category.id))
+      // Keep all category metadata so expense history remains readable even
+      // after a category is removed from the user's tracked selection.
+      const allCategories = (categoriesResult.data ?? []) as Category[]
+      const trackedCategories = allCategories.filter(
+        (category) => category.is_active && selectedIds.has(category.id),
+      )
 
       const trackedIds = new Set(
         trackedCategories.map((category) => category.id),
       )
 
-      const trackedExpenses = (
+      // Category removal must not hide or delete historical expense records.
+      // Active budgets and new expense choices remain limited to tracked categories.
+      const historicalExpenses = (
         (expensesResult.data ?? []) as Expense[]
+      ).map((expense) => ({
+        ...expense,
+        amount: Number(expense.amount),
+      }))
+      const expenseCategoryIds = new Set(
+        historicalExpenses.map((expense) => expense.category_id),
       )
-        .filter((expense) => trackedIds.has(expense.category_id))
-        .map((expense) => ({
-          ...expense,
-          amount: Number(expense.amount),
-        }))
+      // Only keep category labels relevant to this user's tracked selection
+      // or their own expense records in screen state.
+      const categoriesForHistory = allCategories.filter(
+        (category) =>
+          selectedIds.has(category.id) || expenseCategoryIds.has(category.id),
+      )
 
       const activeBudgets = ((budgetsResult.data ?? []) as Budget[])
         .filter((budget) => trackedIds.has(budget.category_id))
@@ -338,8 +350,8 @@ export default function ExpensesScreen() {
         }))
 
       setAvailableCategories(trackedCategories)
-      setCategories(trackedCategories)
-      setExpenses(trackedExpenses)
+      setCategories(categoriesForHistory)
+      setExpenses(historicalExpenses)
       setBudgets(activeBudgets)
     } catch (error) {
       console.error('Expenses loading error:', error)
@@ -659,9 +671,16 @@ export default function ExpensesScreen() {
       return
     }
 
-    const selectableCategories = categories
-    if (!selectableCategories.some((item) => item.id === form.category_id)) {
-      setFormError('Please select a valid category.')
+    const isUnchangedHistoricalCategory =
+      editing !== null &&
+      form.category_id === editing.category_id &&
+      categories.some((category) => category.id === editing.category_id)
+
+    if (
+      !availableCategories.some((item) => item.id === form.category_id) &&
+      !isUnchangedHistoricalCategory
+    ) {
+      setFormError('Please select a valid tracked category.')
       return
     }
 
@@ -1364,11 +1383,18 @@ export default function ExpensesScreen() {
 
                   {/* CATEGORY */}
                   <Text style={styles.fieldLabel}>Category</Text>
-                  {categories.length === 0 ? (
+                  {editing &&
+                  form.category_id === editing.category_id &&
+                  !availableCategories.some((category) => category.id === editing.category_id) ? (
+                    <Text style={styles.fieldHint}>
+                      This expense uses a category you no longer track. You can keep it unchanged or choose a currently tracked category.
+                    </Text>
+                  ) : null}
+                  {availableCategories.length === 0 ? (
                     <Text style={styles.fieldHint}>You have no tracked categories. Select categories in your account settings first.</Text>
                   ) : (
                     <View style={styles.categoryChoices}>
-                      {categories.map((category) => {
+                      {availableCategories.map((category) => {
                         const active = form.category_id === category.id
                         return (
                           <Pressable

@@ -268,6 +268,8 @@ export default function BudgetsScreen() {
       setCategories(trackedCategories)
       setBudgets(activeBudgets)
       setExpenses(trackedExpenses)
+      const activeBudgetIds = new Set(activeBudgets.map((budget) => budget.id))
+
       setBudgetAlerts(
         ((alertsResult.data ?? []) as BudgetAlertNotification[])
           .map((alert) => ({
@@ -279,8 +281,10 @@ export default function BudgetsScreen() {
           }))
           .filter(
             (alert) =>
-              (alert.threshold === 80 && !!profile.warn_80) ||
-              (alert.threshold === 100 && !!profile.warn_100),
+              activeBudgetIds.has(alert.budget_id) &&
+              trackedIds.has(alert.category_id) &&
+              ((alert.threshold === 80 && !!profile.warn_80) ||
+                (alert.threshold === 100 && !!profile.warn_100)),
           ),
       )
     } catch (error) {
