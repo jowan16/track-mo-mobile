@@ -325,7 +325,7 @@ export default function ExpensesScreen() {
       )
 
       // Category removal must not hide or delete historical expense records.
-      // Only current budget calculations and new expense choices use trackedIds.
+      // Active budgets and new expense choices remain limited to tracked categories.
       const historicalExpenses = (
         (expensesResult.data ?? []) as Expense[]
       ).map((expense) => ({
