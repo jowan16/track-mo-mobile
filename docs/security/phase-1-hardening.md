@@ -16,10 +16,14 @@ In the hosted Supabase Dashboard, open Authentication â†’ Sign In / Providers â†
 
 - Minimum password length: 12
 - Password requirements: lowercase, uppercase, digits, and symbols
-- Enable Prevent use of leaked passwords if the project's plan supports it. Supabase documents this feature as available on Pro and above.
+- The current Supabase organization is on the Free plan, so leaked-password protection is not available unless the project is upgraded to Pro or above. Keep the 12-character and mixed-character requirements enabled as the available mitigation.
 - Confirm email verification is enabled. The app also checks email_confirmed_at, but the server-side setting should enforce it too.
 
 Official reference: https://supabase.com/docs/guides/auth/password-security
+
+## Login throttling
+
+The app's five-attempt lockout is stored on the device and is only a user-experience deterrent; clearing app data or using another device bypasses it. Supabase Auth has server-side IP-based sign-in/sign-up rate limiting. The repository's local Supabase config currently specifies 30 sign-in/sign-up requests per five minutes. Verify the hosted Auth rate-limit setting in the dashboard before launch; do not rely on the client lockout as the security boundary.
 
 ## SECURITY DEFINER function warnings
 
