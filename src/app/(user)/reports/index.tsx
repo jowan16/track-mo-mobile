@@ -129,7 +129,7 @@ export default function ReportsScreen() {
       const [categoryResult, trackedResult, expenseResult, budgetResult] =
         await Promise.all([
           supabase.from('categories').select('id,name,icon,color')
-            .eq('is_active', true).order('sort_order'),
+            .order('sort_order'),
           supabase.from('user_categories').select('category_id')
             .eq('user_id', profile.id),
           supabase.from('expenses').select('id,category_id,amount,spent_on,is_archived')
@@ -150,16 +150,24 @@ export default function ReportsScreen() {
         (trackedResult.data ?? []).map((item) => Number(item.category_id)),
       )
 
-      setCategories(
-        ((categoryResult.data ?? []) as Category[])
-          .filter((item) => trackedIds.has(item.id)),
+      const historicalExpenses = (
+        (expenseResult.data ?? []) as Expense[]
+      ).map((item) => ({ ...item, amount: Number(item.amount) }))
+      const expenseCategoryIds = new Set(
+        historicalExpenses.map((item) => item.category_id),
       )
 
-      setExpenses(
-        ((expenseResult.data ?? []) as Expense[])
-          .filter((item) => trackedIds.has(item.category_id))
-          .map((item) => ({ ...item, amount: Number(item.amount) })),
+      // Keep historical category totals visible after a category is removed
+      // from the tracked selection. Budget calculations remain tracked-only.
+      setCategories(
+        ((categoryResult.data ?? []) as Category[])
+          .filter(
+            (item) =>
+              trackedIds.has(item.id) || expenseCategoryIds.has(item.id),
+          ),
       )
+
+      setExpenses(historicalExpenses)
 
       setBudgets(
         ((budgetResult.data ?? []) as Budget[])
