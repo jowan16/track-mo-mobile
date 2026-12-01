@@ -79,30 +79,50 @@ export default {
         );
       }
 
-      const extension = path.split(".").pop()?.toLowerCase();
+      // Validate the actual file signature. MIME metadata and filename
+      // extensions can be forged, so neither is trusted as proof of file type.
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const isJpeg =
+        bytes.length >= 3 &&
+        bytes[0] === 0xff &&
+        bytes[1] === 0xd8 &&
+        bytes[2] === 0xff;
+      const isPng =
+        bytes.length >= 8 &&
+        bytes[0] === 0x89 &&
+        bytes[1] === 0x50 &&
+        bytes[2] === 0x4e &&
+        bytes[3] === 0x47 &&
+        bytes[4] === 0x0d &&
+        bytes[5] === 0x0a &&
+        bytes[6] === 0x1a &&
+        bytes[7] === 0x0a;
 
-      let mimeType = file.type?.toLowerCase() || "";
+      const detectedMimeType = isJpeg
+        ? "image/jpeg"
+        : isPng
+          ? "image/png"
+          : null;
+      const declaredMimeType = file.type?.toLowerCase() || "";
 
-      if (!mimeType || mimeType === "application/octet-stream") {
-        if (extension === "jpg" || extension === "jpeg") {
-          mimeType = "image/jpeg";
-        } else if (extension === "png") {
-          mimeType = "image/png";
-        }
-      }
-
-      if (mimeType !== "image/jpeg" && mimeType !== "image/png") {
+      if (
+        !detectedMimeType ||
+        (declaredMimeType &&
+          declaredMimeType !== "application/octet-stream" &&
+          declaredMimeType !== detectedMimeType)
+      ) {
         return Response.json(
           {
             error:
-              "OCR currently supports JPEG and PNG images. Your receipt is still safely uploaded.",
+              "OCR supports genuine JPEG and PNG images only. Your receipt is still safely uploaded.",
           },
           { status: 415 },
         );
       }
 
-      // Convert the downloaded image into a base64 data URL.
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      const mimeType = detectedMimeType;
+
+      // Convert the verified image bytes into a base64 data URL.
       let binary = "";
 
       for (let i = 0; i < bytes.length; i += 0x8000) {
