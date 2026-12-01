@@ -220,6 +220,9 @@ export default function UserDashboard() {
   const [categoryModalVisible, setCategoryModalVisible] = useState(false)
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<Set<number>>(new Set())
   const [savingCategories, setSavingCategories] = useState(false)
+  const [selectedMonth, setSelectedMonth] = useState(
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  )
 
   // ------------------------------------------------
   // FETCH DASHBOARD DATA
@@ -229,23 +232,6 @@ export default function UserDashboard() {
     if (!profile?.id) return
 
     setErrorMessage('')
-
-    const now = new Date()
-
-    const firstDayOfSixMonthsAgo = new Date(
-      now.getFullYear(),
-      now.getMonth() - 5,
-      1,
-    )
-
-    const firstDayOfNextMonth = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      1,
-    )
-
-    const from = localDateString(firstDayOfSixMonthsAgo)
-    const toExclusive = localDateString(firstDayOfNextMonth)
 
     try {
       const { results, error: requestError } = await withValidSession(async () => {
@@ -266,8 +252,6 @@ export default function UserDashboard() {
             .select('*')
             .eq('user_id', profile.id)
             .eq('is_archived', false)
-            .gte('spent_on', from)
-            .lt('spent_on', toExclusive)
             .order('spent_on', { ascending: false })
             .order('created_at', { ascending: false }),
 
@@ -275,9 +259,7 @@ export default function UserDashboard() {
             .from('budgets')
             .select('*')
             .eq('user_id', profile.id)
-            .eq('is_archived', false)
-            .eq('month', now.getMonth() + 1)
-            .eq('year', now.getFullYear()),
+            .eq('is_archived', false),
         ])
 
         // Return a single error to the session helper so it can refresh an
@@ -420,39 +402,55 @@ export default function UserDashboard() {
   const now = new Date()
   const currentMonth = now.getMonth()
   const currentYear = now.getFullYear()
+  const selectedMonthIndex = selectedMonth.getMonth()
+  const selectedYear = selectedMonth.getFullYear()
+  const selectedMonthLabel = selectedMonth.toLocaleDateString('en-PH', {
+    month: 'long',
+    year: 'numeric',
+  })
 
-  const currentMonthExpenses = useMemo(
+  const selectedMonthExpenses = useMemo(
     () =>
       data.expenses.filter((expense) => {
         const date = new Date(`${expense.spent_on}T00:00:00`)
 
         return (
-          date.getMonth() === currentMonth &&
-          date.getFullYear() === currentYear
+          date.getMonth() === selectedMonthIndex &&
+          date.getFullYear() === selectedYear
         )
       }),
-    [data.expenses, currentMonth, currentYear],
+    [data.expenses, selectedMonthIndex, selectedYear],
   )
 
-  const totalExpense = currentMonthExpenses.reduce(
+  const selectedMonthBudgets = useMemo(
+    () =>
+      data.budgets.filter(
+        (budget) =>
+          budget.month === selectedMonthIndex + 1 &&
+          budget.year === selectedYear,
+      ),
+    [data.budgets, selectedMonthIndex, selectedYear],
+  )
+
+  const totalExpense = selectedMonthExpenses.reduce(
     (total, expense) => total + expense.amount,
     0,
   )
 
-  const totalBudget = data.budgets.reduce(
+  const totalBudget = selectedMonthBudgets.reduce(
     (total, budget) => total + budget.amount,
     0,
   )
 
   const budgetedCategoryIds = useMemo(
-    () => new Set(data.budgets.map((budget) => budget.category_id)),
-    [data.budgets],
+    () => new Set(selectedMonthBudgets.map((budget) => budget.category_id)),
+    [selectedMonthBudgets],
   )
 
   // Budget Remaining only subtracts spending in categories that have an
   // active budget for the current month. Unbudgeted expenses still count
   // toward Total Expense, but must not reduce the budget balance.
-  const expenseAgainstBudgets = currentMonthExpenses
+  const expenseAgainstBudgets = selectedMonthExpenses
     .filter((expense) => budgetedCategoryIds.has(expense.category_id))
     .reduce((total, expense) => total + expense.amount, 0)
 
@@ -466,7 +464,7 @@ export default function UserDashboard() {
 
   const categorySpending = useMemo(() => {
     return data.categories.map((category) => {
-      const spent = currentMonthExpenses
+      const spent = selectedMonthExpenses
         .filter((expense) => expense.category_id === category.id)
         .reduce((total, expense) => total + expense.amount, 0)
 
@@ -483,7 +481,7 @@ export default function UserDashboard() {
           : 0,
       }
     })
-  }, [data.categories, data.budgets, currentMonthExpenses])
+  }, [data.categories, data.budgets, selectedMonthExpenses])
 
   const monthLabels = useMemo(() => {
     return Array.from({ length: 6 }, (_, index) => {
@@ -491,6 +489,7 @@ export default function UserDashboard() {
 
       return {
         month: date.toLocaleDateString('en-PH', { month: 'short' }),
+        monthIndex: date.getMonth(),
         year: date.getFullYear(),
         total: data.expenses
           .filter((expense) => {
@@ -512,7 +511,7 @@ export default function UserDashboard() {
   )
 
   const trackedCategoryCount = data.categories.length
-  const expenseEntryCount = currentMonthExpenses.length
+  const expenseEntryCount = selectedMonthExpenses.length
 
   // ------------------------------------------------
   // CATEGORY PICKER (MATCHES WEB CATEGORY PICKER LOGIC)
@@ -700,7 +699,7 @@ export default function UserDashboard() {
 
         <SectionHeader
           title="Your Overview"
-          subtitle="A quick look at your finances"
+          subtitle={`A quick look at your finances · ${selectedMonthLabel}`}
           styles={styles}
         />
 
@@ -708,7 +707,7 @@ export default function UserDashboard() {
           <SummaryCard
             title="Total Expense"
             amount={peso(totalExpense)}
-            description="Spent this month"
+            description={`Spent in ${selectedMonthLabel}`}
             symbol="₱"
             color="#dc2626"
             background="#fee8ea"
@@ -740,7 +739,7 @@ export default function UserDashboard() {
           <SummaryCard
             title="Expense Entries"
             amount={String(expenseEntryCount)}
-            description="Entries this month"
+            description={`Entries in ${selectedMonthLabel}`}
             symbol="↗"
             color="#c2410c"
             background="#fff1e0"
@@ -1137,11 +1136,18 @@ export default function UserDashboard() {
                   item.total > 0 ? 5 : 3,
                 )
 
-                const isCurrentMonth =
-                  index === monthLabels.length - 1
+                const isSelectedMonth =
+                  item.monthIndex === selectedMonthIndex &&
+                  item.year === selectedYear
 
                 return (
-                  <View key={`${item.year}-${item.month}`} style={styles.barColumn}>
+                  <Pressable
+                    key={`${item.year}-${item.month}`}
+                    style={styles.barColumn}
+                    onPress={() => setSelectedMonth(new Date(item.year, item.monthIndex, 1))}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${item.month} ${item.year} expenses`}
+                  >
                     <Text style={styles.barValue}>
                       {item.total > 0
                         ? item.total >= 1000
@@ -1156,7 +1162,7 @@ export default function UserDashboard() {
                           styles.bar,
                           {
                             height,
-                            backgroundColor: isCurrentMonth
+                            backgroundColor: isSelectedMonth
                               ? '#0f766e'
                               : '#a8d8d1',
                           },
@@ -1167,15 +1173,18 @@ export default function UserDashboard() {
                     <Text
                       style={[
                         styles.barLabel,
-                        isCurrentMonth && styles.currentBarLabel,
+                        isSelectedMonth && styles.currentBarLabel,
                       ]}
                     >
                       {item.month}
                     </Text>
-                  </View>
+                  </Pressable>
                 )
               })}
             </View>
+            <Text style={{ color: COLORS.muted, fontSize: 10, marginTop: 10 }}>
+              Tap a month to view its totals above.
+            </Text>
           </View>
         </View>
 
