@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 
 import { supabase } from '@/services/supabase'
+import { getPasswordPolicyError } from '@/utils/passwordPolicy'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -48,13 +49,8 @@ export default function RegisterScreen() {
       nextErrors.email = 'Enter a valid email address.'
     }
 
-    const passwordMessage =
-      'Password must be at least 8 characters and include a letter and a number.'
-    if (
-      password.length < 8 ||
-      !/[A-Za-z]/.test(password) ||
-      !/\d/.test(password)
-    ) {
+    const passwordMessage = getPasswordPolicyError(password)
+    if (passwordMessage) {
       nextErrors.password = passwordMessage
     }
 
@@ -297,6 +293,9 @@ export default function RegisterScreen() {
           {errors.email ? <Text style={styles.fieldError}>{errors.email}</Text> : null}
 
           <Text style={styles.label}>Password</Text>
+          <Text style={styles.helperText}>
+            Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.
+          </Text>
           <View style={[styles.passwordContainer, errors.password ? styles.inputInvalid : null]}>
             <TextInput
               style={styles.passwordInput}
