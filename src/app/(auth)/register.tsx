@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useState } from 'react'
+import { useWindowDimensions } from 'react-native'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -34,6 +35,9 @@ export default function RegisterScreen() {
   const [resending, setResending] = useState(false)
   const [resendFeedback, setResendFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const { width, height } = useWindowDimensions()
+  const compact = width < 360 || height < 680
+  const tablet = width >= 600
 
   const handleRegister = async () => {
     if (loading) return
@@ -166,9 +170,9 @@ export default function RegisterScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.brand}>
-            <View style={styles.brandIcon}>
-              <Image source={require('../../../assets/images/trackmo-mark.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Track Mo logo" />
+          <View style={[styles.brand, { marginBottom: compact ? 18 : 24 }]}>
+            <View style={[styles.brandIcon, { width: compact ? 60 : 68, height: compact ? 60 : 68, borderRadius: compact ? 17 : 19 }]}>
+              <Image source={require('../../../assets/images/trackmo-mark.png')} style={[styles.brandLogo, { width: compact ? 52 : 60, height: compact ? 52 : 60 }]} resizeMode="contain" accessibilityLabel="Track Mo logo" />
             </View>
             <Text style={styles.brandName}>Track Mo, Pake Ko!</Text>
             <Text style={styles.brandTagline}>Your money. Your control.</Text>
@@ -244,24 +248,34 @@ export default function RegisterScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, {
+          paddingHorizontal: tablet ? 32 : compact ? 16 : 20,
+          paddingVertical: compact ? 16 : 28,
+          justifyContent: height >= 760 ? 'center' : 'flex-start',
+        }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets={false}
       >
-        <View style={styles.brand}>
-          <View style={styles.brandIcon}>
-            <Image source={require('../../../assets/images/trackmo-mark.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Track Mo logo" />
+        <View style={[styles.brand, { marginBottom: compact ? 18 : 24 }]}>
+          <View style={[styles.brandIcon, { width: compact ? 60 : 68, height: compact ? 60 : 68, borderRadius: compact ? 17 : 19 }]}>
+            <Image source={require('../../../assets/images/trackmo-mark.png')} style={[styles.brandLogo, { width: compact ? 52 : 60, height: compact ? 52 : 60 }]} resizeMode="contain" accessibilityLabel="Track Mo logo" />
           </View>
           <Text style={styles.brandName}>Track Mo, Pake Ko!</Text>
           <Text style={styles.brandTagline}>Your money. Your control.</Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.title}>Create account</Text>
-          <Text style={styles.description}>
-            Create a free account to record expenses, set budgets and see simple reports.
-          </Text>
+        <View style={[styles.card, {
+          maxWidth: tablet ? 520 : 460,
+          paddingHorizontal: tablet ? 32 : compact ? 20 : 24,
+          paddingVertical: compact ? 22 : 26,
+        }]}>
+          <View style={styles.headingBlock}>
+            <Text style={styles.title}>Create account</Text>
+            <Text style={styles.description}>
+              Create a free account to record expenses, set budgets and see simple reports.
+            </Text>
+          </View>
 
           {banner ? (
             <View style={styles.errorBanner} accessibilityRole="alert">
@@ -489,40 +503,41 @@ const styles = StyleSheet.create({
   },
   // Keep the form top-anchored when the keyboard resizes the screen.
   // Vertical centering here made the content jump while entering passwords.
-  scrollContent: { flexGrow: 1, padding: 22 },
-  brand: { alignItems: 'center', marginBottom: 22 },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 20, paddingVertical: 28 },
+  brand: { alignItems: 'center', marginBottom: 24 },
   brandIcon: { width: 68, height: 68, borderRadius: 19, backgroundColor: '#E6F4ED', alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: '#3BE8AB', shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   brandLogo: { width: 60, height: 60 },
   brandName: { color: '#E8F3EF', fontSize: 23, fontWeight: '800', textAlign: 'center' },
   brandTagline: { color: '#93AEA5', fontSize: 13, marginTop: 6, textAlign: 'center' },
   card: {
     width: '100%', maxWidth: 460, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.05)',
-    borderRadius: 22, padding: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 22, padding: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
   },
+  headingBlock: { alignItems: 'center', marginBottom: 22 },
   logo: { fontSize: 22, fontWeight: '800', color: '#6FF0C2', marginBottom: 18 },
-  title: { fontSize: 23, fontWeight: '800', color: '#E8F3EF' },
-  description: { fontSize: 13, color: '#93AEA5', lineHeight: 20, marginTop: 7, marginBottom: 20 },
-  errorBanner: { backgroundColor: 'rgba(180,35,24,0.18)', borderColor: 'rgba(253,162,155,0.4)', borderWidth: 1, borderRadius: 10, padding: 11, marginBottom: 16 },
+  title: { fontSize: 23, fontWeight: '800', color: '#E8F3EF', textAlign: 'center' },
+  description: { fontSize: 13, color: '#93AEA5', lineHeight: 20, marginTop: 7, textAlign: 'center' },
+  errorBanner: { backgroundColor: 'rgba(180,35,24,0.18)', borderColor: 'rgba(253,162,155,0.4)', borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 18 },
   errorBannerText: { color: '#FDA29B', fontSize: 13, lineHeight: 19 },
-  label: { color: '#E8F3EF', fontSize: 13, fontWeight: '700', marginBottom: 7 },
-  input: { height: 48, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 10, paddingHorizontal: 12, fontSize: 14, color: '#E8F3EF', marginBottom: 14 },
+  label: { color: '#E8F3EF', fontSize: 13, fontWeight: '700', marginBottom: 8 },
+  input: { height: 52, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 14, paddingHorizontal: 14, fontSize: 14, color: '#E8F3EF', marginBottom: 14 },
   inputInvalid: { borderColor: '#FDA29B' },
-  passwordContainer: { minHeight: 49, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 10, paddingHorizontal: 12, marginBottom: 8 },
-  passwordInput: { flex: 1, minHeight: 47, backgroundColor: 'rgba(255,255,255,0.06)', color: '#E8F3EF', fontSize: 13 },
-  showPassword: { color: '#6FF0C2', fontSize: 12, fontWeight: '700', paddingLeft: 8 },
+  passwordContainer: { height: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 14, paddingHorizontal: 14, marginBottom: 8 },
+  passwordInput: { flex: 1, height: '100%', color: '#E8F3EF', fontSize: 14, backgroundColor: 'transparent' },
+  showPassword: { color: '#6FF0C2', fontSize: 13, fontWeight: '700', paddingLeft: 10 },
   fieldError: { color: '#FDA29B', fontSize: 12, marginTop: -8, marginBottom: 11 },
-  hint: { color: '#718078', fontSize: 11, marginBottom: 14 },
-  termsRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 4, marginBottom: 8 },
-  checkbox: { width: 19, height: 19, borderWidth: 1, borderColor: '#7F9A91', borderRadius: 4, marginRight: 9, alignItems: 'center', justifyContent: 'center' },
+  hint: { color: '#93AEA5', fontSize: 11, lineHeight: 17, marginBottom: 16 },
+  termsRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 8, marginBottom: 12 },
+  checkbox: { width: 20, height: 20, borderWidth: 1, borderColor: '#7F9A91', borderRadius: 5, marginRight: 10, marginTop: 1, alignItems: 'center', justifyContent: 'center' },
   checkboxChecked: { backgroundColor: '#3BE8AB', borderColor: '#3BE8AB' },
   checkmark: { color: '#E8F3EF', fontSize: 13, fontWeight: '800' },
   termsText: { flex: 1, color: '#93AEA5', fontSize: 12, lineHeight: 19 },
   termsEmphasis: { color: '#6FF0C2', fontWeight: '700', textDecorationLine: 'underline' },
-  button: { height: 49, borderRadius: 11, backgroundColor: '#3BE8AB', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  button: { height: 54, borderRadius: 14, backgroundColor: '#3BE8AB', alignItems: 'center', justifyContent: 'center', marginTop: 10, shadowColor: '#3BE8AB', shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   disabledButton: { opacity: 0.7 },
   buttonText: {
-    color: '#04211A', fontSize: 14, fontWeight: '800' },
-  loginRow: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 22 },
+    color: '#04211A', fontSize: 15, fontWeight: '800' },
+  loginRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', marginTop: 18 },
   loginPrompt: { color: '#93AEA5', fontSize: 13 },
   loginLink: { color: '#6FF0C2', fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
 })
