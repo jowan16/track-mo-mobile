@@ -363,6 +363,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#04120F',
   },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 340, pointerEvents: 'none' },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -394,6 +395,7 @@ const styles = StyleSheet.create({
     color: '#93AEA5',
     fontSize: 13,
     marginTop: 6,
+    textAlign: 'center',
   },
   card: {
     width: '100%',
@@ -498,7 +500,7 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: '#C7D8D0',
+    borderColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 12,
