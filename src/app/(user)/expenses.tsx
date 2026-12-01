@@ -1383,6 +1383,13 @@ export default function ExpensesScreen() {
 
                   {/* CATEGORY */}
                   <Text style={styles.fieldLabel}>Category</Text>
+                  {editing &&
+                  form.category_id === editing.category_id &&
+                  !availableCategories.some((category) => category.id === editing.category_id) ? (
+                    <Text style={styles.fieldHint}>
+                      This expense uses a category you no longer track. You can keep it unchanged or choose a currently tracked category.
+                    </Text>
+                  ) : null}
                   {availableCategories.length === 0 ? (
                     <Text style={styles.fieldHint}>You have no tracked categories. Select categories in your account settings first.</Text>
                   ) : (
