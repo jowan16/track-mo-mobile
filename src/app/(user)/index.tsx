@@ -539,6 +539,37 @@ export default function UserDashboard() {
     })
   }
 
+  const persistCategorySelection = async (
+    toAdd: number[],
+    toRemove: number[],
+  ) => {
+    if (!profile?.id || savingCategories) return
+
+    setSavingCategories(true)
+    try {
+      // The RPC archives active budgets and updates category selection in one
+      // database transaction. Re-adding a category never restores archived budgets.
+      const { error } = await withValidSession(() =>
+        supabase.rpc('update_user_category_selection', {
+          p_add_category_ids: toAdd,
+          p_remove_category_ids: toRemove,
+        }),
+      )
+      if (error) throw error
+
+      await loadDashboard()
+      setCategoryModalVisible(false)
+    } catch (error) {
+      await loadDashboard()
+      Alert.alert(
+        'Unable to save categories',
+        error instanceof Error ? error.message : 'Please try again.',
+      )
+    } finally {
+      setSavingCategories(false)
+    }
+  }
+
   const handleSaveCategories = async () => {
     if (!profile?.id || savingCategories) return
     const selectableIds = new Set(pickerOptions.map((category) => category.id))
@@ -559,35 +590,30 @@ export default function UserDashboard() {
       return
     }
 
-    setSavingCategories(true)
-    try {
-      if (toAdd.length > 0) {
-        const { error } = await supabase.from('user_categories').insert(
-          toAdd.map((category_id) => ({ user_id: profile.id, category_id })),
-        )
-        if (error) throw error
-      }
+    if (toRemove.length > 0) {
+      const removedNames = data.categories
+        .filter((category) => toRemove.includes(category.id))
+        .map((category) => category.name)
+        .join(', ')
 
-      if (toRemove.length > 0) {
-        const { error } = await supabase
-          .from('user_categories')
-          .delete()
-          .eq('user_id', profile.id)
-          .in('category_id', toRemove)
-        if (error) throw error
-      }
-
-      await loadDashboard()
-      setCategoryModalVisible(false)
-    } catch (error) {
-      await loadDashboard()
       Alert.alert(
-        'Unable to save categories',
-        error instanceof Error ? error.message : 'Please try again.',
+        'Remove selected categories?',
+        `${removedNames} will be removed from your tracked categories. Their active budgets will be moved to Archive, but all expense history will be kept. Re-adding a category will not restore its old budgets.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Remove categories',
+            style: 'destructive',
+            onPress: () => {
+              void persistCategorySelection(toAdd, toRemove)
+            },
+          },
+        ],
       )
-    } finally {
-      setSavingCategories(false)
+      return
     }
+
+    await persistCategorySelection(toAdd, toRemove)
   }
 
   // ------------------------------------------------
