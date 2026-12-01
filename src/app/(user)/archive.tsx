@@ -197,6 +197,12 @@ export default function ArchiveScreen() {
               .eq('user_id', profile.id)
               .eq('is_archived', true)
 
+      if (result.error?.code === '23505' && table === 'budgets' && action === 'restore') {
+        throw new Error(
+          'This budget cannot be restored because an active budget already exists for the same category and month. Archive or remove the active budget first.',
+        )
+      }
+
       if (result.error) throw result.error
 
       Alert.alert(
