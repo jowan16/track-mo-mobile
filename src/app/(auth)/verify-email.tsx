@@ -1,7 +1,9 @@
+import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -110,6 +112,7 @@ export default function VerifyEmailScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <LinearGradient colors={['rgba(59,232,171,0.22)', 'rgba(59,232,171,0)']} style={styles.glow} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -121,7 +124,7 @@ export default function VerifyEmailScreen() {
       >
         <View style={styles.brand}>
           <View style={styles.brandIcon}>
-            <Text style={styles.brandIconText}>₱</Text>
+            <Image source={require('../../../assets/images/trackmo-mark.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Track Mo logo" />
           </View>
           <Text style={styles.brandName}>Track Mo, Pake Ko!</Text>
           <Text style={styles.brandTagline}>Your money. Your control.</Text>
@@ -155,7 +158,7 @@ export default function VerifyEmailScreen() {
                   setFeedback(null)
                 }}
                 placeholder="Enter your email address"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor="#7F9A91"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -176,7 +179,7 @@ export default function VerifyEmailScreen() {
                 accessibilityRole="button"
               >
                 {resending
-                  ? <ActivityIndicator color="#0F766E" />
+                  ? <ActivityIndicator color="#6FF0C2" />
                   : <Text style={styles.resendButtonText}>Resend Verification Email</Text>}
               </Pressable>
             </View>
@@ -199,7 +202,8 @@ export default function VerifyEmailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A211C' },
+  container: { flex: 1, backgroundColor: '#04120F' },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 340, pointerEvents: 'none' },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -208,16 +212,13 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
   },
   brand: { alignItems: 'center', marginBottom: 24 },
-  brandIcon: {
-    width: 48, height: 48, borderRadius: 15, backgroundColor: '#5EEAD4',
-    alignItems: 'center', justifyContent: 'center', marginBottom: 12,
-  },
-  brandIconText: { color: '#0A211C', fontSize: 26, fontWeight: '900' },
-  brandName: { color: '#FFFFFF', fontSize: 23, fontWeight: '800' },
-  brandTagline: { color: '#B7CEC6', fontSize: 13, marginTop: 6 },
+  brandIcon: { width: 68, height: 68, borderRadius: 19, backgroundColor: '#E6F4ED', alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: '#3BE8AB', shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  brandLogo: { width: 60, height: 60 },
+  brandName: { color: '#E8F3EF', fontSize: 23, fontWeight: '800', textAlign: 'center' },
+  brandTagline: { color: '#93AEA5', fontSize: 13, marginTop: 6, textAlign: 'center' },
   card: {
-    width: '100%', maxWidth: 460, alignSelf: 'center', backgroundColor: '#FFFFFF',
-    borderRadius: 22, padding: 24, borderWidth: 1, borderColor: '#DCE8E3',
+    width: '100%', maxWidth: 460, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 22, padding: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
     alignItems: 'center',
   },
   statusIcon: {
@@ -228,35 +229,36 @@ const styles = StyleSheet.create({
   errorIcon: { backgroundColor: '#FEE2E2' },
   statusIconText: { fontSize: 40, fontWeight: '900' },
   successIconText: { color: '#15803D' },
-  errorIconText: { color: '#B91C1C' },
+  errorIconText: { color: '#FDA29B' },
   eyebrow: {
-    color: '#0F8A72', fontSize: 10, fontWeight: '800',
+    color: '#3BE8AB', fontSize: 10, fontWeight: '800',
     letterSpacing: 1.4, textAlign: 'center', marginBottom: 8,
   },
-  title: { color: '#10231D', fontSize: 22, lineHeight: 29, fontWeight: '800', textAlign: 'center' },
-  message: { color: '#52645C', fontSize: 14, lineHeight: 22, textAlign: 'center', marginTop: 10 },
+  title: { color: '#E8F3EF', fontSize: 22, lineHeight: 29, fontWeight: '800', textAlign: 'center' },
+  message: { color: '#93AEA5', fontSize: 14, lineHeight: 22, textAlign: 'center', marginTop: 10 },
   resendSection: { width: '100%', marginTop: 24 },
-  resendTitle: { color: '#334B41', fontSize: 13, fontWeight: '700', marginBottom: 9 },
+  resendTitle: { color: '#E8F3EF', fontSize: 13, fontWeight: '700', marginBottom: 9 },
   input: {
-    width: '100%', height: 48, borderWidth: 1, borderColor: '#CBD8D1',
-    borderRadius: 10, paddingHorizontal: 12, color: '#10231D', fontSize: 14,
+    width: '100%', height: 48, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 10, paddingHorizontal: 12, color: '#E8F3EF', fontSize: 14,
   },
   feedback: { borderWidth: 1, borderRadius: 10, padding: 11, marginTop: 12 },
-  feedbackSuccess: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
-  feedbackError: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
+  feedbackSuccess: { backgroundColor: 'rgba(59,232,171,0.10)', borderColor: 'rgba(59,232,171,0.3)' },
+  feedbackError: { backgroundColor: 'rgba(180,35,24,0.18)', borderColor: 'rgba(253,162,155,0.4)' },
   feedbackText: { fontSize: 12, lineHeight: 18 },
-  feedbackSuccessText: { color: '#166534' },
-  feedbackErrorText: { color: '#B91C1C' },
+  feedbackSuccessText: { color: '#6FF0C2' },
+  feedbackErrorText: { color: '#FDA29B' },
   resendButton: {
-    minHeight: 48, borderRadius: 10, borderWidth: 1.5, borderColor: '#0F8A72',
+    minHeight: 48, borderRadius: 10, borderWidth: 1.5, borderColor: '#3BE8AB',
     alignItems: 'center', justifyContent: 'center', marginTop: 12, padding: 12,
   },
-  resendButtonText: { color: '#0F766E', fontSize: 13, fontWeight: '800' },
+  resendButtonText: { color: '#6FF0C2', fontSize: 13, fontWeight: '800' },
   disabledButton: { opacity: 0.65 },
   loginButton: {
-    width: '100%', minHeight: 50, borderRadius: 11, backgroundColor: '#0F8A72',
+    width: '100%', minHeight: 50, borderRadius: 11, backgroundColor: '#3BE8AB',
     alignItems: 'center', justifyContent: 'center', marginTop: 22, padding: 13,
   },
-  loginButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  loginButtonText: {
+    color: '#04211A', fontSize: 15, fontWeight: '800' },
   footer: { color: '#A8BDB4', fontSize: 11, textAlign: 'center', marginTop: 22, lineHeight: 17 },
 })
