@@ -225,10 +225,10 @@ const styles = StyleSheet.create({
     width: 72, height: 72, borderRadius: 36, alignItems: 'center',
     justifyContent: 'center', marginBottom: 18,
   },
-  successIcon: { backgroundColor: '#DCFCE7' },
-  errorIcon: { backgroundColor: '#FEE2E2' },
+  successIcon: { backgroundColor: 'rgba(59,232,171,0.14)', borderWidth: 1, borderColor: 'rgba(59,232,171,0.35)' },
+  errorIcon: { backgroundColor: 'rgba(180,35,24,0.18)', borderWidth: 1, borderColor: 'rgba(253,162,155,0.4)' },
   statusIconText: { fontSize: 40, fontWeight: '900' },
-  successIconText: { color: '#15803D' },
+  successIconText: { color: '#6FF0C2' },
   errorIconText: { color: '#FDA29B' },
   eyebrow: {
     color: '#3BE8AB', fontSize: 10, fontWeight: '800',
