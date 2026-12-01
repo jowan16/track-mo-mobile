@@ -304,7 +304,7 @@ export default function RegisterScreen() {
                 setPassword(value)
                 setErrors((previous) => ({ ...previous, password: '' }))
               }}
-              placeholder="At least 8 characters, with a letter and number"
+              placeholder="At least 12 characters with uppercase, lowercase, number, and symbol"
               placeholderTextColor="#94A3B8"
               selectionColor="#0F766E"
               secureTextEntry={!showPassword}
@@ -327,7 +327,7 @@ export default function RegisterScreen() {
             </Pressable>
           </View>
           {errors.password ? <Text style={styles.fieldError}>{errors.password}</Text> : null}
-          <Text style={styles.hint}>At least 8 characters, including a letter and a number.</Text>
+          <Text style={styles.hint}>At least 12 characters, including uppercase, lowercase, a number, and a symbol.</Text>
 
           <Text style={styles.label}>Confirm password</Text>
           <View style={[styles.passwordContainer, errors.confirmPassword ? styles.inputInvalid : null]}>
