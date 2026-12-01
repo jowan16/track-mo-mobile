@@ -559,35 +559,46 @@ export default function UserDashboard() {
       return
     }
 
-    setSavingCategories(true)
-    try {
-      if (toAdd.length > 0) {
-        const { error } = await supabase.from('user_categories').insert(
-          toAdd.map((category_id) => ({ user_id: profile.id, category_id })),
+    const saveSelection = async () => {
+      setSavingCategories(true)
+      try {
+        // The database function archives active budgets and changes category
+        // selection in one transaction. It never touches expense records and
+        // never restores archived budgets when a category is re-added.
+        const { error } = await withValidSession(() =>
+          supabase.rpc('set_user_category_selection', {
+            p_add_category_ids: toAdd,
+            p_remove_category_ids: toRemove,
+          }),
         )
         if (error) throw error
-      }
 
-      if (toRemove.length > 0) {
-        const { error } = await supabase
-          .from('user_categories')
-          .delete()
-          .eq('user_id', profile.id)
-          .in('category_id', toRemove)
-        if (error) throw error
+        await loadDashboard()
+        setCategoryModalVisible(false)
+      } catch (error) {
+        await loadDashboard()
+        Alert.alert(
+          'Unable to save categories',
+          error instanceof Error ? error.message : 'Please try again.',
+        )
+      } finally {
+        setSavingCategories(false)
       }
-
-      await loadDashboard()
-      setCategoryModalVisible(false)
-    } catch (error) {
-      await loadDashboard()
-      Alert.alert(
-        'Unable to save categories',
-        error instanceof Error ? error.message : 'Please try again.',
-      )
-    } finally {
-      setSavingCategories(false)
     }
+
+    if (toRemove.length > 0) {
+      Alert.alert(
+        'Remove selected categories?',
+        'Active budgets for these categories will be moved to Archive. Your expense history will be kept. If you add a category again, its old budgets will stay archived until you explicitly restore them.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Remove categories', style: 'destructive', onPress: () => { void saveSelection() } },
+        ],
+      )
+      return
+    }
+
+    await saveSelection()
   }
 
   // ------------------------------------------------
