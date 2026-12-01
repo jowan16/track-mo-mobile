@@ -22,6 +22,7 @@ Run these checks with a dedicated test account and test categories. Do not use a
 | 7 | Restore conflict | Create a new active budget for a category/month, then attempt to restore its older archived budget for the same month. | The app displays a clear duplicate-budget message and does not overwrite the active budget. | Not Yet Tested |
 | 8 | Atomic failure | In a non-production test environment, force the category-selection RPC to fail. | Neither the category selection nor its active budgets are partially changed. | Not Yet Tested |
 | 9 | Ownership/security | Attempt the RPC while signed out, then as an authenticated user with only their own account. | Signed-out calls are rejected; an authenticated user can only change their own selections and budgets. | Not Yet Tested |
+| 10 | Edit historical expense | Remove a category, then edit an existing expense that still uses that category without changing its category. | The expense can be saved; it remains associated with its original category and is not deleted or reassigned. | Not Yet Tested |
 
 ## Expected behavior
 - Deselecting a category archives all its active budgets across every month and year.
