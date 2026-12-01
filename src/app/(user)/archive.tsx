@@ -208,10 +208,12 @@ export default function ArchiveScreen() {
 
       await loadArchive()
     } catch (error) {
-      Alert.alert(
-        'Action failed',
-        error instanceof Error ? error.message : 'Please try again.',
-      )
+      const message =
+        typeof error === 'object' && error !== null && 'code' in error &&
+        (error as { code?: string }).code === '23505'
+          ? 'Another active budget already exists for this category and month. Keep the existing budget, or archive it before restoring this one.'
+          : error instanceof Error ? error.message : 'Please try again.'
+      Alert.alert('Action failed', message)
     } finally {
       setBusyId(null)
     }
