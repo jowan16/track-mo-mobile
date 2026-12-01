@@ -565,8 +565,8 @@ export default function UserDashboard() {
         // The database function archives active budgets and changes category
         // selection in one transaction. It never touches expense records and
         // never restores archived budgets when a category is re-added.
-        const { error } = await withValidSession(() =>
-          supabase.rpc('set_user_category_selection', {
+        const { error } = await withValidSession(async () =>
+          await supabase.rpc('set_user_category_selection', {
             p_add_category_ids: toAdd,
             p_remove_category_ids: toRemove,
           }),
