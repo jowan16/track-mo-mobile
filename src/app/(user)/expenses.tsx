@@ -278,7 +278,6 @@ export default function ExpensesScreen() {
         supabase
           .from('categories')
           .select('*')
-          .eq('is_active', true)
           .order('sort_order'),
 
         supabase
@@ -314,21 +313,25 @@ export default function ExpensesScreen() {
         ),
       )
 
-      const allActiveCategories = (categoriesResult.data ?? []) as Category[]
-      const trackedCategories = allActiveCategories.filter((category) => selectedIds.has(category.id))
+      // Keep all category metadata so expense history remains readable even
+      // after a category is removed from the user's tracked selection.
+      const allCategories = (categoriesResult.data ?? []) as Category[]
+      const trackedCategories = allCategories.filter(
+        (category) => category.is_active && selectedIds.has(category.id),
+      )
 
       const trackedIds = new Set(
         trackedCategories.map((category) => category.id),
       )
 
-      const trackedExpenses = (
+      // Category removal must not hide or delete historical expense records.
+      // Only current budget calculations and new expense choices use trackedIds.
+      const historicalExpenses = (
         (expensesResult.data ?? []) as Expense[]
-      )
-        .filter((expense) => trackedIds.has(expense.category_id))
-        .map((expense) => ({
-          ...expense,
-          amount: Number(expense.amount),
-        }))
+      ).map((expense) => ({
+        ...expense,
+        amount: Number(expense.amount),
+      }))
 
       const activeBudgets = ((budgetsResult.data ?? []) as Budget[])
         .filter((budget) => trackedIds.has(budget.category_id))
@@ -338,8 +341,8 @@ export default function ExpensesScreen() {
         }))
 
       setAvailableCategories(trackedCategories)
-      setCategories(trackedCategories)
-      setExpenses(trackedExpenses)
+      setCategories(allCategories)
+      setExpenses(historicalExpenses)
       setBudgets(activeBudgets)
     } catch (error) {
       console.error('Expenses loading error:', error)
@@ -659,7 +662,7 @@ export default function ExpensesScreen() {
       return
     }
 
-    const selectableCategories = categories
+    const selectableCategories = availableCategories
     if (!selectableCategories.some((item) => item.id === form.category_id)) {
       setFormError('Please select a valid category.')
       return
@@ -1364,11 +1367,11 @@ export default function ExpensesScreen() {
 
                   {/* CATEGORY */}
                   <Text style={styles.fieldLabel}>Category</Text>
-                  {categories.length === 0 ? (
+                  {availableCategories.length === 0 ? (
                     <Text style={styles.fieldHint}>You have no tracked categories. Select categories in your account settings first.</Text>
                   ) : (
                     <View style={styles.categoryChoices}>
-                      {categories.map((category) => {
+                      {availableCategories.map((category) => {
                         const active = form.category_id === category.id
                         return (
                           <Pressable
