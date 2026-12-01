@@ -146,11 +146,16 @@ export default function BudgetsScreen() {
 
   const { profile } = useAuth()
 
-  const now = new Date()
-  const month = now.getMonth() + 1
-  const year = now.getFullYear()
+  const [selectedMonth, setSelectedMonth] = useState(
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  )
+  const month = selectedMonth.getMonth() + 1
+  const year = selectedMonth.getFullYear()
+  const currentMonth = new Date().getMonth() + 1
+  const currentYear = new Date().getFullYear()
+  const isCurrentMonth = month === currentMonth && year === currentYear
 
-  const monthName = now.toLocaleDateString('en-PH', {
+  const monthName = selectedMonth.toLocaleDateString('en-PH', {
     month: 'long',
     year: 'numeric',
   })
@@ -590,8 +595,27 @@ export default function BudgetsScreen() {
       >
         {/* MONTH */}
 
-        <View style={styles.monthBadge}>
-          <Text style={styles.monthBadgeText}>{monthName}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 12 }}>
+          <Pressable
+            onPress={() => setSelectedMonth((value) => new Date(value.getFullYear(), value.getMonth() - 1, 1))}
+            accessibilityRole="button"
+            accessibilityLabel="Previous month"
+            style={{ paddingHorizontal: 15, paddingVertical: 10, borderRadius: 12, backgroundColor: dark ? '#203d36' : '#e6f4f1' }}
+          >
+            <Text style={{ color: COLORS.brand, fontSize: 18, fontWeight: '800' }}>‹</Text>
+          </Pressable>
+          <View style={[styles.monthBadge, { marginBottom: 0, flex: 1, alignItems: 'center' }]}>
+            <Text style={styles.monthBadgeText}>{monthName}</Text>
+          </View>
+          <Pressable
+            onPress={() => setSelectedMonth((value) => new Date(value.getFullYear(), value.getMonth() + 1, 1))}
+            disabled={isCurrentMonth}
+            accessibilityRole="button"
+            accessibilityLabel="Next month"
+            style={{ paddingHorizontal: 15, paddingVertical: 10, borderRadius: 12, backgroundColor: dark ? '#203d36' : '#e6f4f1', opacity: isCurrentMonth ? 0.35 : 1 }}
+          >
+            <Text style={{ color: COLORS.brand, fontSize: 18, fontWeight: '800' }}>›</Text>
+          </Pressable>
         </View>
 
         {/* ADD BUDGET */}
