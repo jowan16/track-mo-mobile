@@ -448,7 +448,7 @@ export default function UserDashboard() {
   )
 
   // Budget Remaining only subtracts spending in categories that have an
-  // active budget for the current month. Unbudgeted expenses still count
+  // active budget in the selected month. Unbudgeted expenses still count
   // toward Total Expense, but must not reduce the budget balance.
   const expenseAgainstBudgets = selectedMonthExpenses
     .filter((expense) => budgetedCategoryIds.has(expense.category_id))
@@ -468,7 +468,7 @@ export default function UserDashboard() {
         .filter((expense) => expense.category_id === category.id)
         .reduce((total, expense) => total + expense.amount, 0)
 
-      const budget = data.budgets.find(
+      const budget = selectedMonthBudgets.find(
         (item) => item.category_id === category.id,
       )
 
@@ -481,7 +481,7 @@ export default function UserDashboard() {
           : 0,
       }
     })
-  }, [data.categories, data.budgets, selectedMonthExpenses])
+  }, [data.categories, selectedMonthBudgets, selectedMonthExpenses])
 
   const monthLabels = useMemo(() => {
     return Array.from({ length: 6 }, (_, index) => {
