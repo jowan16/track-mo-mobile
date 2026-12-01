@@ -332,6 +332,13 @@ export default function ExpensesScreen() {
         ...expense,
         amount: Number(expense.amount),
       }))
+      const expenseCategoryIds = new Set(
+        historicalExpenses.map((expense) => expense.category_id),
+      )
+      const categoriesForHistory = allCategories.filter(
+        (category) =>
+          selectedIds.has(category.id) || expenseCategoryIds.has(category.id),
+      )
 
       const activeBudgets = ((budgetsResult.data ?? []) as Budget[])
         .filter((budget) => trackedIds.has(budget.category_id))
@@ -341,7 +348,7 @@ export default function ExpensesScreen() {
         }))
 
       setAvailableCategories(trackedCategories)
-      setCategories(allCategories)
+      setCategories(categoriesForHistory)
       setExpenses(historicalExpenses)
       setBudgets(activeBudgets)
     } catch (error) {
