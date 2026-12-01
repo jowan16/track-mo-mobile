@@ -1,0 +1,39 @@
+# Track-Mo security hardening — Phase 1
+
+This branch contains application and migration changes only. It does not deploy an Edge Function or apply a migration to the hosted Supabase project.
+
+## Changes in this phase
+
+1. Password policy is aligned in registration, password reset, and local Supabase configuration: at least 12 characters, uppercase and lowercase letters, a digit, and a symbol.
+2. Receipt OCR validates the actual JPEG/PNG file signature instead of trusting the storage MIME type or filename extension.
+3. A database migration adds a composite ownership constraint so a receipt cannot be linked to an expense belonging to another user. It checks existing rows before changing the constraint and preserves user_id when an expense is deleted.
+
+## Hosted Supabase Auth settings still require a project-owner action
+
+The supabase/config.toml file controls local Supabase CLI development. Committing it does not update the hosted project's Auth settings.
+
+In the hosted Supabase Dashboard, open Authentication → Sign In / Providers → Email and configure:
+
+- Minimum password length: 12
+- Password requirements: lowercase, uppercase, digits, and symbols
+- Enable Prevent use of leaked passwords if the project's plan supports it. Supabase documents this feature as available on Pro and above.
+- Confirm email verification is enabled. The app also checks email_confirmed_at, but the server-side setting should enforce it too.
+
+Official reference: https://supabase.com/docs/guides/auth/password-security
+
+## SECURITY DEFINER function warnings
+
+The current 13 warnings were reviewed against their live definitions. The admin RPC functions check the caller's active admin role internally and use an empty search_path. The session functions validate the caller/session identity. The is_active_user, is_admin, and is_current_user_admin helpers are used by RLS policies. Removing their EXECUTE grants blindly can break protected application queries; removing admin RPC grants would break existing admin screens. Keep these grants until the functions are redesigned and regression-tested. The warnings should be tracked as reviewed exceptions, not treated as proof of a vulnerability.
+
+## Manual verification checklist
+
+- Register with a compliant password; registration should proceed to email verification.
+- Attempt registration and password reset with a password shorter than 12 characters or missing any required character class; the UI should reject it.
+- Confirm a password reset using a compliant password still works.
+- Upload a valid JPEG and PNG receipt; OCR should proceed.
+- Rename a text/non-image file to .jpg, or upload a file whose MIME type claims JPEG but whose bytes are not JPEG; OCR should reject it with HTTP 415.
+- Link a receipt to an expense owned by the same user; it should succeed.
+- Attempt to link a receipt to another user's expense; the database should reject it.
+- Delete an expense linked to a receipt; the receipt should remain and its expense_id should become null.
+
+Do not apply the migration to production until the branch has been tested against a Supabase development database or disposable backup.
