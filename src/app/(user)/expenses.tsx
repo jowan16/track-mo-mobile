@@ -671,9 +671,16 @@ export default function ExpensesScreen() {
       return
     }
 
-    const selectableCategories = availableCategories
-    if (!selectableCategories.some((item) => item.id === form.category_id)) {
-      setFormError('Please select a valid category.')
+    const isUnchangedHistoricalCategory =
+      editing !== null &&
+      form.category_id === editing.category_id &&
+      categories.some((category) => category.id === editing.category_id)
+
+    if (
+      !availableCategories.some((item) => item.id === form.category_id) &&
+      !isUnchangedHistoricalCategory
+    ) {
+      setFormError('Please select a valid tracked category.')
       return
     }
 
