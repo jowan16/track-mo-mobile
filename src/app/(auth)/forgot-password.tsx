@@ -156,6 +156,9 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 340, pointerEvents: 'none' },
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 22 },
   brand: { alignItems: 'center', marginBottom: 24 },
+  brandIcon: { width: 68, height: 68, borderRadius: 19, backgroundColor: '#E6F4ED', alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: '#3BE8AB', shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  brandLogo: { width: 60, height: 60 },
+  brandTagline: { color: '#93AEA5', fontSize: 13, marginTop: 6, textAlign: 'center' },
   brandName: { color: '#E8F3EF', fontSize: 23, fontWeight: '800', textAlign: 'center' },
   card: {
     width: '100%',
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
   description: { fontSize: 14, color: '#93AEA5', lineHeight: 21, marginTop: 8, marginBottom: 24 },
   label: { fontSize: 13, fontWeight: '700', color: '#E8F3EF', marginBottom: 7 },
   input: {
-    height: 50, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 11,
+    height: 50, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 11,
     paddingHorizontal: 13, fontSize: 14, color: '#E8F3EF', marginBottom: 18,
   },
   inputInvalid: { borderColor: '#FDA29B', marginBottom: 6 },
