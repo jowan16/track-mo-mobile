@@ -293,7 +293,7 @@ export default function RegisterScreen() {
           {errors.email ? <Text style={styles.fieldError}>{errors.email}</Text> : null}
 
           <Text style={styles.label}>Password</Text>
-          <Text style={styles.helperText}>
+          <Text style={styles.hint}>
             Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.
           </Text>
           <View style={[styles.passwordContainer, errors.password ? styles.inputInvalid : null]}>
