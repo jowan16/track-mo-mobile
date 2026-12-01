@@ -60,9 +60,13 @@ checks as (
     'Existing owner RLS policies remain enabled for both tables',
     (
       select count(*) = 2
-      from pg_catalog.pg_policies
-      where schemaname = 'public'
-        and tablename in ('budgets', 'user_categories')
+      from pg_catalog.pg_policies p
+      join pg_catalog.pg_class c on c.relname = p.tablename
+      join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public'
+        and c.relrowsecurity
+        and p.schemaname = 'public'
+        and p.tablename in ('budgets', 'user_categories')
         and policyname in ('budgets own', 'user_categories own')
         and cmd = 'ALL'
         and qual like '%auth.uid()%'
