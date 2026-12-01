@@ -135,6 +135,15 @@ export default function ResetPasswordScreen() {
     if (!password) {
       setPasswordError('Please enter a new password.')
       hasError = true
+    } else if (
+      password.length < 8 ||
+      !/[A-Za-z]/.test(password) ||
+      !/\d/.test(password)
+    ) {
+      setPasswordError(
+        'Password must be at least 8 characters and include a letter and a number.',
+      )
+      hasError = true
     } else {
       setPasswordError('')
     }
@@ -293,6 +302,9 @@ export default function ResetPasswordScreen() {
             </Pressable>
           </View>
           {passwordError ? <Text style={styles.fieldError}>{passwordError}</Text> : null}
+          <Text style={styles.hint}>
+            At least 8 characters, including a letter and a number.
+          </Text>
 
           <Text style={styles.label}>Confirm new password</Text>
           <View style={[styles.passwordContainer, confirmError ? styles.inputInvalid : null]}>
@@ -454,6 +466,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: -11,
     marginBottom: 13,
+  },
+  hint: {
+    color: '#64776F',
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: -10,
+    marginBottom: 17,
   },
   matchText: {
     color: '#0F766E',
