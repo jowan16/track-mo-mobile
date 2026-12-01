@@ -302,9 +302,6 @@ export default function ResetPasswordScreen() {
             </Pressable>
           </View>
           {passwordError ? <Text style={styles.fieldError}>{passwordError}</Text> : null}
-          <Text style={styles.hint}>
-            At least 8 characters, including a letter and a number.
-          </Text>
 
           <Text style={styles.label}>Confirm new password</Text>
           <View style={[styles.passwordContainer, confirmError ? styles.inputInvalid : null]}>
@@ -466,13 +463,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: -11,
     marginBottom: 13,
-  },
-  hint: {
-    color: '#64776F',
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: -10,
-    marginBottom: 17,
   },
   matchText: {
     color: '#0F766E',
