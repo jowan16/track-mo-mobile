@@ -156,7 +156,7 @@ export function UserDrawerProvider({
             accessibilityLabel="Close navigation menu"
           />
 
-          <View style={[styles.drawer, { paddingTop: Math.max(insets.top, 16) + 12, paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
+          <View accessibilityViewIsModal style={[styles.drawer, { paddingTop: Math.max(insets.top, 16) + 12, paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
             {/* BRAND */}
 
             <View style={styles.brandHeader}>
@@ -197,6 +197,7 @@ export function UserDrawerProvider({
                     handleMenuPress(item.label, item.path, item.available)
                   }
                   accessibilityRole="button"
+                  accessibilityState={{ selected: isMenuItemActive(item.path) }}
                 >
                   <Text
                     style={[
@@ -383,7 +384,7 @@ function makeStyles(dark: boolean) {
   },
   menuText: {
     color: palette.text,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
   },
   activeMenuText: {
@@ -422,13 +423,13 @@ function makeStyles(dark: boolean) {
   },
   signedInLabel: {
     color: palette.muted,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.7,
   },
   profileName: {
     color: palette.text,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
     marginTop: 4,
   },
@@ -461,7 +462,7 @@ function makeStyles(dark: boolean) {
   },
   logoutText: {
     color: palette.danger,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
     flex: 1,
   },
@@ -523,11 +524,12 @@ export function UserPageHeader({
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.78}
+          accessibilityRole="header"
         >{title}</Text>
         <Text
           style={{
             color: dark ? '#a0ada7' : '#64716b',
-            fontSize: 11,
+            fontSize: 12.5,
             lineHeight: 15,
             marginTop: 2,
             textAlign: 'center',

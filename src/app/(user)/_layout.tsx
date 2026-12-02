@@ -12,7 +12,7 @@ export default function UserLayout() {
   if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <ActivityIndicator size="large" color="#2563EB" />
+        <ActivityIndicator size="large" color="#0f766e" />
       </SafeAreaView>
     )
   }
