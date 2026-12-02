@@ -18,7 +18,6 @@ import {
 import { AdminShell, adminColors } from '@/components/admin/AdminShell'
 import { AppIcon } from '@/components/AppIcon'
 import { CategoryIcon, CATEGORY_ICON_OPTIONS } from '@/components/CategoryIcon'
-import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
 import { validateCategoryDraft } from '@/utils/adminHelpers'
 import { isSavingsExpenseCategory } from '@/utils/categoryHelpers'
@@ -39,7 +38,6 @@ type Draft = { id: number | null; name: string; color: string; icon: string; sho
 const emptyDraft: Draft = { id: null, name: '', color: '#0F766E', icon: 'coins', show: true }
 
 export default function AdminCategoriesScreen() {
-  const { profile } = useAuth()
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
