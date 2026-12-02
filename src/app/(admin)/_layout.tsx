@@ -1,16 +1,49 @@
 import { Redirect, Stack } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/context/AuthContext'
+import { supabase } from '@/services/supabase'
+
+type MfaStatus = 'checking' | 'required' | 'verified' | 'error'
 
 export default function AdminLayout() {
   const { session, profile, loading } = useAuth()
+  const [mfaStatus, setMfaStatus] = useState<MfaStatus>('checking')
+
+  useEffect(() => {
+    let mounted = true
+
+    const checkAdminMfa = async () => {
+      if (!session || profile?.role !== 'admin' || profile.status !== 'active') {
+        setMfaStatus('checking')
+        return
+      }
+
+      setMfaStatus('checking')
+      try {
+        const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+        if (error) throw error
+        if (mounted) {
+          setMfaStatus(data.currentLevel === 'aal2' ? 'verified' : 'required')
+        }
+      } catch (error) {
+        console.error('Unable to verify administrator MFA status:', error)
+        if (mounted) setMfaStatus('error')
+      }
+    }
+
+    void checkAdminMfa()
+    return () => {
+      mounted = false
+    }
+  }, [session?.access_token, session?.user.id, profile?.role, profile?.status])
 
   if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <ActivityIndicator size="large" color="#4F46E5" />
+        <ActivityIndicator size="large" color="#3BE8AB" />
       </SafeAreaView>
     )
   }
@@ -25,6 +58,26 @@ export default function AdminLayout() {
 
   if (profile.status !== 'active') {
     return <Redirect href="/(auth)/login" />
+  }
+
+  if (mfaStatus === 'checking') {
+    return (
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        <ActivityIndicator size="large" color="#3BE8AB" />
+      </SafeAreaView>
+    )
+  }
+
+  if (mfaStatus === 'required') {
+    return <Redirect href="/(auth)/admin-mfa" />
+  }
+
+  if (mfaStatus === 'error') {
+    return (
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        <ActivityIndicator size="large" color="#3BE8AB" />
+      </SafeAreaView>
+    )
   }
 
   return (
@@ -43,6 +96,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#04120F',
   },
 })
