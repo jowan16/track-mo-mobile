@@ -1,5 +1,6 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
+import { detectReceiptMime } from "./image-signature.ts";
 
 const NVIDIA_OCR_URL =
   "https://ai.api.nvidia.com/v1/cv/nvidia/nemotron-ocr-v2";
@@ -35,7 +36,7 @@ export default {
         );
       }
 
-      let body: { path?: string };
+      let body: unknown;
 
       try {
         body = await req.json();
@@ -46,7 +47,7 @@ export default {
         );
       }
 
-      const path = body.path;
+      const path = body && typeof body === "object" && "path" in body ? body.path : null;
 
       if (
         typeof path !== "string" ||
@@ -79,30 +80,47 @@ export default {
         );
       }
 
-      const extension = path.split(".").pop()?.toLowerCase();
+      // Validate the actual file signature. MIME metadata and filename
+      // extensions can be forged, so neither is trusted as proof of file type.
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const mimeType = detectReceiptMime(bytes, file.type);
 
-      let mimeType = file.type?.toLowerCase() || "";
-
-      if (!mimeType || mimeType === "application/octet-stream") {
-        if (extension === "jpg" || extension === "jpeg") {
-          mimeType = "image/jpeg";
-        } else if (extension === "png") {
-          mimeType = "image/png";
-        }
-      }
-
-      if (mimeType !== "image/jpeg" && mimeType !== "image/png") {
+      if (!mimeType) {
         return Response.json(
           {
             error:
-              "OCR currently supports JPEG and PNG images. Your receipt is still safely uploaded.",
+              "OCR supports genuine JPEG and PNG images only. Your receipt is still safely uploaded.",
           },
           { status: 415 },
         );
       }
 
-      // Convert the downloaded image into a base64 data URL.
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      // Enforce a per-account OCR allowance before spending on the external provider.
+      const { data: quotaRows, error: quotaError } = await ctx.supabase.rpc(
+        "claim_receipt_ocr_request",
+      );
+
+      if (quotaError) {
+        console.error("Unable to verify receipt OCR quota:", quotaError);
+        return Response.json(
+          { error: "Unable to verify OCR usage limits. Please try again." },
+          { status: 503 },
+        );
+      }
+
+      const quota = Array.isArray(quotaRows) ? quotaRows[0] : quotaRows;
+      if (!quota?.allowed) {
+        const retryAfter = Math.max(1, Number(quota?.retry_after_seconds || 3600));
+        return Response.json(
+          { error: "You have reached the receipt scanning limit. Please try again later." },
+          {
+            status: 429,
+            headers: { "Retry-After": String(retryAfter) },
+          },
+        );
+      }
+
+      // Convert the verified image bytes into a base64 data URL.
       let binary = "";
 
       for (let i = 0; i < bytes.length; i += 0x8000) {

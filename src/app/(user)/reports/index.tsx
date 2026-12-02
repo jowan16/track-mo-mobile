@@ -18,6 +18,7 @@ import { UserPageHeader } from '@/components/user-navigation'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
 import { listSavingsContributions } from '@/services/savings'
+import { queryPages } from '@/services/queryPages'
 
 type Mode = 'weekly' | 'monthly' | 'yearly'
 
@@ -107,10 +108,9 @@ export default function ReportsScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
 
+  const userId = profile?.id
   const loadReport = useCallback(async () => {
-    if (!profile?.id) return
-
-    setError('')
+    if (!userId) return
 
     const weeklyEnd = new Date(weekStart)
     weeklyEnd.setDate(weeklyEnd.getDate() + 7)
@@ -136,22 +136,25 @@ export default function ReportsScreen() {
           supabase.from('categories').select('id,name,icon,color')
             .order('sort_order'),
           supabase.from('user_categories').select('category_id')
-            .eq('user_id', profile.id),
-          supabase.from('expenses').select('id,category_id,amount,spent_on,is_archived')
-            .eq('user_id', profile.id).eq('is_archived', false)
+            .eq('user_id', userId),
+          queryPages((start, end) => supabase.from('expenses').select('id,category_id,amount,spent_on,is_archived')
+            .eq('user_id', userId).eq('is_archived', false)
             .gte('spent_on', from).lt('spent_on', to)
-            .order('spent_on', { ascending: true }),
+            .order('spent_on', { ascending: true })
+            .order('id', { ascending: true })
+            .range(start, end)),
           supabase.from('budgets').select('category_id,amount')
-            .eq('user_id', profile.id).eq('is_archived', false)
+            .eq('user_id', userId).eq('is_archived', false)
             .eq('month', month).eq('year', year),
 
-          listSavingsContributions(profile.id),
+          listSavingsContributions(userId),
         ])
 
       if (categoryResult.error) throw categoryResult.error
       if (trackedResult.error) throw trackedResult.error
       if (expenseResult.error) throw expenseResult.error
       if (budgetResult.error) throw budgetResult.error
+      setError('')
       setSavings(
         savingsResult
           .filter((item) => item.saved_on <= dateKey(new Date()))
@@ -189,7 +192,7 @@ export default function ReportsScreen() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load reports.')
     }
-  }, [profile?.id, mode, year, month, weekStart])
+  }, [userId, mode, year, month, weekStart])
 
   useEffect(() => {
     let active = true
@@ -210,13 +213,15 @@ export default function ReportsScreen() {
     // Register callbacks before subscribing to the channel.
     channel.subscribe()
 
-    setLoading(true)
-    loadReport().finally(() => {
-      if (active) setLoading(false)
-    })
+    const initialLoad = setTimeout(() => {
+      loadReport().finally(() => {
+        if (active) setLoading(false)
+      })
+    }, 0)
 
     return () => {
       active = false
+      clearTimeout(initialLoad)
       void supabase.removeChannel(channel)
     }
   }, [loadReport, profile?.id])
@@ -404,7 +409,12 @@ export default function ReportsScreen() {
           {(['weekly', 'monthly', 'yearly'] as Mode[]).map((item) => (
             <Pressable accessibilityRole="button"
               key={item}
-              onPress={() => setMode(item)}
+              onPress={() => {
+                if (mode !== item) {
+                  setLoading(true)
+                  setMode(item)
+                }
+              }}
               style={[styles.toggleButton, mode === item && styles.toggleActive]}
             >
               <Text style={[styles.toggleText, mode === item && styles.toggleTextActive]}>
@@ -419,6 +429,7 @@ export default function ReportsScreen() {
             accessibilityLabel="Previous report period"
             style={styles.periodButton}
             onPress={() => {
+              setLoading(true)
               if (mode === 'weekly') {
                 setWeekStart((value) => {
                   const next = new Date(value)
@@ -444,6 +455,7 @@ export default function ReportsScreen() {
             accessibilityLabel="Next report period"
             style={styles.periodButton}
             onPress={() => {
+              setLoading(true)
               if (mode === 'weekly') {
                 setWeekStart((value) => {
                   const next = new Date(value)

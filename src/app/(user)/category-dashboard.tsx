@@ -79,8 +79,11 @@ export default function CategoryDashboardScreen() {
         console.error('Unable to load category options:', error)
         setLoadError('Unable to load categories. Please try again.')
         setCategories([])
+        setSelectedIds(new Set())
       } else {
-        setCategories((data ?? []) as Category[])
+        const nextCategories = (data ?? []) as Category[]
+        setCategories(nextCategories)
+        setSelectedIds((current) => retainValidSelections(current, nextCategories.map((category) => category.id)))
       }
 
       setLoading(false)
@@ -99,10 +102,6 @@ export default function CategoryDashboardScreen() {
       mounted = false
     }
   }, [])
-
-  useEffect(() => {
-    setSelectedIds((current) => retainValidSelections(current, categories.map((category) => category.id)))
-  }, [categories])
 
   const selectedCount = useMemo(() => selectedIds.size, [selectedIds])
 

@@ -53,8 +53,6 @@ export default function AdminCategoriesScreen() {
   const previewColor = draft?.color && /^#[0-9a-fA-F]{6}$/.test(draft.color) ? draft.color : '#0F766E'
 
   const loadCategories = useCallback(async () => {
-    setLoading(true)
-    setError('')
     const { data, error: queryError } = await supabase
       .from('categories')
       .select('id, slug, name, icon, color, bg, is_active, show_in_picker, sort_order')
@@ -65,20 +63,24 @@ export default function AdminCategoriesScreen() {
       setError(queryError.message)
       setCategories([])
     } else {
+      setError('')
       setCategories((data ?? []) as Category[])
     }
     setLoading(false)
   }, [])
 
   useEffect(() => {
-    void loadCategories()
+    const initialLoad = setTimeout(loadCategories, 0)
     const channel = supabase
       .channel('admin-default-categories')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, () => {
         void loadCategories()
       })
       .subscribe()
-    return () => { void supabase.removeChannel(channel) }
+    return () => {
+      clearTimeout(initialLoad)
+      void supabase.removeChannel(channel)
+    }
   }, [loadCategories])
 
   const writeAudit = async (action: string) => {

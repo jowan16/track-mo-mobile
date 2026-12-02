@@ -163,8 +163,11 @@ export default function BudgetsScreen() {
 
   // LOAD DATA
 
+  const userId = profile?.id
+  const warn80 = profile?.warn_80
+  const warn100 = profile?.warn_100
   const loadBudgets = useCallback(async () => {
-    if (!profile?.id) return
+    if (!userId) return
 
     setErrorMessage('')
 
@@ -187,12 +190,12 @@ export default function BudgetsScreen() {
         supabase
           .from('user_categories')
           .select('category_id')
-          .eq('user_id', profile.id),
+          .eq('user_id', userId),
 
         supabase
           .from('budgets')
           .select('*')
-          .eq('user_id', profile.id)
+          .eq('user_id', userId)
           .eq('is_archived', false)
           .eq('month', month)
           .eq('year', year),
@@ -200,7 +203,7 @@ export default function BudgetsScreen() {
         supabase
           .from('expenses')
           .select('*')
-          .eq('user_id', profile.id)
+          .eq('user_id', userId)
           .eq('is_archived', false)
           .gte('spent_on', from)
           .lt('spent_on', to)
@@ -209,7 +212,7 @@ export default function BudgetsScreen() {
         supabase
           .from('budget_alert_notifications')
           .select('id, budget_id, category_id, threshold, budget_month, budget_year, budget_amount, spent_amount, remaining_amount, percentage, title, message, created_at')
-          .eq('user_id', profile.id)
+          .eq('user_id', userId)
           .eq('budget_month', month)
           .eq('budget_year', year)
           .order('created_at', { ascending: false })
@@ -272,8 +275,8 @@ export default function BudgetsScreen() {
             (alert) =>
               activeBudgetIds.has(alert.budget_id) &&
               trackedIds.has(alert.category_id) &&
-              ((alert.threshold === 80 && !!profile.warn_80) ||
-                (alert.threshold === 100 && !!profile.warn_100)),
+              ((alert.threshold === 80 && !!warn80) ||
+                (alert.threshold === 100 && !!warn100)),
           ),
       )
     } catch (error) {
@@ -285,7 +288,7 @@ export default function BudgetsScreen() {
           : 'Unable to load your budgets.',
       )
     }
-  }, [profile?.id, profile?.warn_80, profile?.warn_100, month, year])
+  }, [userId, warn80, warn100, month, year])
 
   useEffect(() => {
     let mounted = true

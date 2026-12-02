@@ -1,10 +1,11 @@
+import { UserPageHeader } from '@/components/user-navigation'
 import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 
 
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { router, useLocalSearchParams } from 'expo-router'
 import {
     ActivityIndicator,
@@ -80,8 +81,6 @@ type ExpenseForm = {
 
 const METHODS = ['Cash', 'E-wallet', 'Card', 'Bank transfer']
 const PAGE_SIZE = 10
-
-import { UserPageHeader } from '@/components/user-navigation'
 
 const LIGHT_COLORS = {
   canvas: '#f6f7f5',
@@ -247,8 +246,9 @@ export default function ExpensesScreen() {
   // LOAD EXPENSES, TRACKED CATEGORIES AND BUDGETS
   // ------------------------------------------------
 
+  const userId = profile?.id
   const loadExpenses = useCallback(async () => {
-    if (!profile?.id) return
+    if (!userId) return
 
     setErrorMessage('')
 
@@ -271,12 +271,12 @@ export default function ExpensesScreen() {
         supabase
           .from('user_categories')
           .select('category_id')
-          .eq('user_id', profile.id),
+          .eq('user_id', userId),
 
         supabase
           .from('expenses')
           .select('*')
-          .eq('user_id', profile.id)
+          .eq('user_id', userId)
           .eq('is_archived', false)
           .order('spent_on', { ascending: false })
           .order('created_at', { ascending: false }),
@@ -284,7 +284,7 @@ export default function ExpensesScreen() {
         supabase
           .from('budgets')
           .select('*')
-          .eq('user_id', profile.id)
+          .eq('user_id', userId)
           .eq('is_archived', false)
           .eq('month', month)
           .eq('year', year),
@@ -350,7 +350,7 @@ export default function ExpensesScreen() {
           : 'Unable to load your expenses.',
       )
     }
-  }, [profile?.id])
+  }, [userId])
 
   useEffect(() => {
     let mounted = true
@@ -456,16 +456,25 @@ export default function ExpensesScreen() {
     currentPage * PAGE_SIZE,
   )
 
-  useEffect(() => {
+  const updateSearch = (value: string) => {
+    setSearch(value)
     setPage(1)
-  }, [search, selectedCategory])
+  }
 
-  useEffect(() => {
+  const updateCategory = (value: number | null) => {
+    setSelectedCategory(value)
+    setPage(1)
+  }
+
+  const [previousCategoryParam, setPreviousCategoryParam] = useState<string>()
+  if (params.category !== previousCategoryParam) {
+    setPreviousCategoryParam(params.category)
     const categoryId = Number(params.category)
     if (params.category && Number.isInteger(categoryId) && categoryId > 0) {
       setSelectedCategory(categoryId)
+      setPage(1)
     }
-  }, [params.category])
+  }
 
   // ------------------------------------------------
   // FORM ACTIONS
@@ -480,61 +489,69 @@ export default function ExpensesScreen() {
     setBudgetWarning(false)
     setFormVisible(true)
   }
+  const openAddFromRoute = useEffectEvent(openAdd)
 
-  // Open the existing Add Expense form when requested by the sidebar.
+  // Consume route commands after navigation commits. Cancel pending work when
+  // this route unmounts or the navigation parameters change.
   useEffect(() => {
-    if (params.openForm === '1') {
-      openAdd()
+    if (params.openForm !== '1') return
+    const timer = setTimeout(() => {
+      openAddFromRoute()
       router.setParams({ openForm: undefined })
-    }
+    }, 0)
+    return () => clearTimeout(timer)
   }, [params.openForm])
 
   // Receipt OCR hands its parsed draft to this screen so it can reuse
   // the exact same Add Expense modal and validation as manual entry.
   useEffect(() => {
-    if (loading || !params.receiptDraft || (params.receiptSource !== 'qr' && !params.receiptPath)) return
+    const receiptDraft = params.receiptDraft
+    if (loading || !receiptDraft || (params.receiptSource !== 'qr' && !params.receiptPath)) return
 
-    try {
-      const draft = JSON.parse(params.receiptDraft) as import('@/services/receiptParser').ParsedReceipt
-      // Match the OCR suggestion against the user's active, selected categories.
-      // The form remains editable if no matching category is available.
-      const category = findReceiptCategory(availableCategories, draft.suggestedCategory, params.receiptRawText || '')
-      // Preserve the complete OCR text in the Receipt Details field.
-      // Keep each detected receipt line separate for easier reading and editing.
-      const source = params.receiptSource === 'qr' ? 'qr' : 'image'
-      const qrPayload = params.receiptRawText || ''
-      const isStructuredQrPayload = source === 'qr' && (/^https?:\/\//i.test(qrPayload) || /^[\s]*[\[{]/.test(qrPayload))
-      const note = isStructuredQrPayload ? '' : formatReceiptDetails(qrPayload)
+    const timer = setTimeout(() => {
+      try {
+        const draft = JSON.parse(receiptDraft) as import('@/services/receiptParser').ParsedReceipt
+        // Match the OCR suggestion against the user's active, selected categories.
+        // The form remains editable if no matching category is available.
+        const category = findReceiptCategory(availableCategories, draft.suggestedCategory, params.receiptRawText || '')
+        // Preserve the complete OCR text in the Receipt Details field.
+        // Keep each detected receipt line separate for easier reading and editing.
+        const source = params.receiptSource === 'qr' ? 'qr' : 'image'
+        const qrPayload = params.receiptRawText || ''
+        const isStructuredQrPayload = source === 'qr' && (/^https?:\/\//i.test(qrPayload) || /^[\s]*[\[{]/.test(qrPayload))
+        const note = isStructuredQrPayload ? '' : formatReceiptDetails(qrPayload)
 
-      setEditing(null)
-      setReceiptContext({
-        path: params.receiptPath || null,
-        source,
-        draft,
-        model: params.receiptModel || 'unknown',
-        rawText: params.receiptRawText || '',
-        qrPayload: params.receiptQrPayload || '',
-        detections: [],
-      })
-      setForm({
-        amount: draft.total === null ? '' : String(draft.total),
-        spent_on: draft.receipt_date || localDateString(new Date()),
-        category_id: category?.id ?? null,
-        payment_method: METHODS.includes(draft.payment_method) ? draft.payment_method : '',
-        note,
-      })
-      setFormError('')
-      setFieldErrors({})
-      setBudgetWarning(false)
-      setFormVisible(true)
-    } catch (error) {
-      Alert.alert(
-        'Unable to prepare expense',
-        error instanceof Error ? error.message : 'The scanned receipt could not be opened.',
-      )
-    } finally {
-      router.setParams({ receiptDraft: undefined, receiptPath: undefined, receiptSource: undefined, receiptModel: undefined, receiptRawText: undefined, receiptQrPayload: undefined })
-    }
+        setEditing(null)
+        setReceiptContext({
+          path: params.receiptPath || null,
+          source,
+          draft,
+          model: params.receiptModel || 'unknown',
+          rawText: params.receiptRawText || '',
+          qrPayload: params.receiptQrPayload || '',
+          detections: [],
+        })
+        setForm({
+          amount: draft.total === null ? '' : String(draft.total),
+          spent_on: draft.receipt_date || localDateString(new Date()),
+          category_id: category?.id ?? null,
+          payment_method: METHODS.includes(draft.payment_method) ? draft.payment_method : '',
+          note,
+        })
+        setFormError('')
+        setFieldErrors({})
+        setBudgetWarning(false)
+        setFormVisible(true)
+      } catch (error) {
+        Alert.alert(
+          'Unable to prepare expense',
+          error instanceof Error ? error.message : 'The scanned receipt could not be opened.',
+        )
+      } finally {
+        router.setParams({ receiptDraft: undefined, receiptPath: undefined, receiptSource: undefined, receiptModel: undefined, receiptRawText: undefined, receiptQrPayload: undefined })
+      }
+    }, 0)
+    return () => clearTimeout(timer)
   }, [loading, params.receiptDraft, params.receiptPath, params.receiptSource, params.receiptModel, params.receiptRawText, params.receiptQrPayload, availableCategories])
 
   const openEdit = (expense: Expense) => {
@@ -941,12 +958,12 @@ export default function ExpensesScreen() {
             placeholder="Search expenses..."
             placeholderTextColor="#84908b"
             value={search}
-            onChangeText={setSearch}
+            onChangeText={updateSearch}
             returnKeyType="search"
           />
 
           {search.length > 0 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear expense search" hitSlop={10} onPress={() => setSearch('')}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear expense search" hitSlop={10} onPress={() => updateSearch('')}>
               <AppIcon name="close" color={styles.clearSearch.color} size={18} />
             </Pressable>
           ) : null}
@@ -966,7 +983,7 @@ export default function ExpensesScreen() {
               styles.filterChip,
               selectedCategory === null && styles.filterChipActive,
             ]}
-            onPress={() => setSelectedCategory(null)}
+            onPress={() => updateCategory(null)}
           >
             <Text
               style={[
@@ -989,7 +1006,7 @@ export default function ExpensesScreen() {
                   active && styles.filterChipActive,
                 ]}
                 onPress={() =>
-                  setSelectedCategory(active ? null : category.id)
+                  updateCategory(active ? null : category.id)
                 }
               >
                 <Text
@@ -1035,8 +1052,8 @@ export default function ExpensesScreen() {
             {expenses.length > 0 ? (
               <Pressable accessibilityRole="button"
                 onPress={() => {
-                  setSearch('')
-                  setSelectedCategory(null)
+                  updateSearch('')
+                  updateCategory(null)
                 }}
                 style={styles.clearFiltersButton}
               >
