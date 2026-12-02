@@ -12,11 +12,10 @@ export default function AuthLayout() {
   const isForgotPassword = pathname.endsWith('/forgot-password')
   const isRegister = pathname.endsWith('/register')
   const isVerifyEmail = pathname.endsWith('/verify-email')
-  const isAdminMfa = pathname.endsWith('/admin-mfa')
 
   // Keep public authentication screens accessible regardless of whether a
   // previous Supabase session is still being restored or is already active.
-  if (isResetPassword || isLogin || isForgotPassword || isRegister || isVerifyEmail || isAdminMfa) {
+  if (isResetPassword || isLogin || isForgotPassword || isRegister || isVerifyEmail) {
     return <Stack screenOptions={{ headerShown: false, animation: "none" }} />
   }
 
