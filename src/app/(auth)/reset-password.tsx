@@ -19,6 +19,7 @@ import {
 } from 'react-native'
 
 import { supabase } from '@/services/supabase'
+import { getPasswordPolicyError, PASSWORD_POLICY_MESSAGE } from '@/utils/passwordPolicy'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 export default function ResetPasswordScreen() {
@@ -117,10 +118,7 @@ export default function ResetPasswordScreen() {
 
   const passwordIssue = (value: string) => {
     if (!value) return 'Please enter a new password.'
-    if (value.length < 8 || !/[A-Za-z]/.test(value) || !/\d/.test(value)) {
-      return 'Password must be at least 8 characters and include a letter and a number.'
-    }
-    return ''
+    return getPasswordPolicyError(value) ?? ''
   }
 
   const confirmIssue = (value: string, confirmation: string) => {
@@ -270,7 +268,7 @@ export default function ResetPasswordScreen() {
         <View style={styles.card}>
           <Text style={styles.title}>Create a new password</Text>
           <Text style={styles.description}>
-            Choose a strong password to keep your account secure.
+            {PASSWORD_POLICY_MESSAGE}
           </Text>
 
           {formError ? (

@@ -43,6 +43,8 @@ export default function AdminMfaScreen() {
           await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
         if (assuranceError) throw assuranceError
 
+        if (!mounted) return
+
         if (assurance.currentLevel === 'aal2') {
           router.replace('/(admin)')
           return
@@ -52,7 +54,7 @@ export default function AdminMfaScreen() {
           await supabase.auth.mfa.listFactors()
         if (factorsError) throw factorsError
 
-        const verifiedFactor = factors.totp.find((factor) => factor.status === 'verified')
+        const verifiedFactor = factors.totp[0]
 
         if (verifiedFactor) {
           setFactorId(verifiedFactor.id)
@@ -68,8 +70,8 @@ export default function AdminMfaScreen() {
 
         // An unverified factor has no retrievable QR secret. Remove only that
         // incomplete factor and create a fresh setup that the admin can finish.
-        for (const pendingFactor of factors.totp) {
-          if (pendingFactor.status !== 'verified') {
+        for (const pendingFactor of factors.all) {
+          if (pendingFactor.factor_type === 'totp' && pendingFactor.status === 'unverified') {
             const { error: unenrollError } = await supabase.auth.mfa.unenroll({
               factorId: pendingFactor.id,
             })
@@ -111,7 +113,7 @@ export default function AdminMfaScreen() {
     return () => {
       mounted = false
     }
-  }, [session?.access_token, session?.user.id, profile?.role, profile?.status, attempt])
+  }, [session, profile?.role, profile?.status, attempt])
 
   const handleVerify = async () => {
     if (busy) return

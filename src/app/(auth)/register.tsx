@@ -17,6 +17,7 @@ import {
   AuthTextField,
 } from '@/components/auth/auth-ui'
 import { supabase } from '@/services/supabase'
+import { getPasswordPolicyError, PASSWORD_POLICY_MESSAGE } from '@/utils/passwordPolicy'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
@@ -48,13 +49,8 @@ export default function RegisterScreen() {
       nextErrors.email = 'Enter a valid email address.'
     }
 
-    const passwordMessage =
-      'Password must be at least 8 characters and include a letter and a number.'
-    if (
-      password.length < 8 ||
-      !/[A-Za-z]/.test(password) ||
-      !/\d/.test(password)
-    ) {
+    const passwordMessage = getPasswordPolicyError(password)
+    if (passwordMessage) {
       nextErrors.password = passwordMessage
     }
 
@@ -259,7 +255,7 @@ export default function RegisterScreen() {
           autoCorrect={false}
           editable={!loading}
           error={errors.password}
-          hint="At least 8 characters, including a letter and a number."
+          hint={PASSWORD_POLICY_MESSAGE}
         />
 
         <AuthTextField

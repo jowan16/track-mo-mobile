@@ -39,7 +39,7 @@ export default function AdminLayout() {
     return () => {
       mounted = false
     }
-  }, [session?.access_token, session?.user.id, profile?.role, profile?.status])
+  }, [session, profile?.role, profile?.status])
 
   if (loading) {
     return (
