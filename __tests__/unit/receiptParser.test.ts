@@ -299,6 +299,50 @@ describe('receipt item-only details', () => {
     expect(formatReceiptItemPrices(parsed.items)).toBe('')
   })
 
+  it('recovers both items when OCR merges ORDER breakdowns into product rows', () => {
+    const receipt = parseReceiptText([
+      'GOLDEN ROAST CHICKEN INC.',
+      'SALES INVOICE',
+      'P.BLLY R.SOLO 180.00V 1 ORDER x @ 180.00',
+      'CUCUMBER GLASS 45.00V 1 ORDER x @ 45.00',
+      'TOTAL 225.00',
+    ].join('\n'))
+
+    expect(formatReceiptItemPrices(receipt.items)).toBe(
+      'P.BLLY R.SOLO — ₱180.00\nCUCUMBER GLASS — ₱45.00',
+    )
+  })
+
+  it('recovers both items when OCR combines separate rows into a single line', () => {
+    const receipt = parseReceiptText([
+      'GOLDEN ROAST CHICKEN INC.',
+      'SALES INVOICE',
+      'P.BLLY R.SOLO 180.00V CUCUMBER GLASS 45.00V',
+      'TOTAL 225.00',
+    ].join('\n'))
+
+    expect(formatReceiptItemPrices(receipt.items)).toBe(
+      'P.BLLY R.SOLO — ₱180.00\nCUCUMBER GLASS — ₱45.00',
+    )
+  })
+
+  it('recovers a product name split across OCR lines', () => {
+    const receipt = parseReceiptText([
+      'GOLDEN ROAST CHICKEN INC.',
+      'SALES INVOICE',
+      'P.BLLY R.SOLO 180.00V',
+      '1 ORDER x @ 180.00',
+      'CUCUMBER',
+      'GLASS 45.00V',
+      '1 ORDER x @ 45.00',
+      'TOTAL 225.00',
+    ].join('\n'))
+
+    expect(formatReceiptItemPrices(receipt.items)).toBe(
+      'P.BLLY R.SOLO — ₱180.00\nCUCUMBER GLASS — ₱45.00',
+    )
+  })
+
   it('does not display stale OCR IDs as purchased items', () => {
     expect(formatReceiptItemPrices([
       { item_name: 'RDER', quantity: 1, unit_price: 180, line_total: 180 },
