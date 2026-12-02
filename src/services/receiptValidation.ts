@@ -25,7 +25,8 @@ function hasPrintedReceiptEvidence(text: string, draft: ParsedReceipt | null) {
   const hasDate = Boolean(draft.receipt_date)
   const printedReceiptLabel = /\b(?:official\s+receipt|sales\s+invoice|tax\s+invoice|receipt|customer\s+copy|merchant\s+copy)\b/i.test(text)
   const checkoutEvidence = /\b(?:cashier|subtotal|sub\s+total|tendered|change\s+(?:due|amount)|vat(?:able|[\s-]+exempt)?|tin\s*(?:no\.?|number|:)|payment\s+method|gcash|paymaya|maya|credit\s+card|debit\s+card|paid\s+(?:via|with|by))\b/i.test(text) ||
-    lines.some((line) => /^cash(?:\s+(?:paid|payment|received|tendered))?\s*[:\s]+\s*(?:₱|PHP\s*)?\d[\d,.]*/i.test(line))
+    lines.some((line) => /^(?:CASH|CARD|E-WALLET)$/i.test(line) ||
+      /^cash(?:\s+(?:paid|payment|received|tendered))?\s*[:\s]+\s*(?:₱|PHP\s*)?\d[\d,.]*/i.test(line))
 
   const pricedItemRows = lines.filter((line) => (
     /[A-Za-z]{3,}/.test(line) &&
@@ -37,8 +38,8 @@ function hasPrintedReceiptEvidence(text: string, draft: ParsedReceipt | null) {
   // Require a printed total PLUS corroborating checkout or line-item evidence.
   return (
     (printedReceiptLabel && (hasMerchant || hasDate || checkoutEvidence || hasItems)) ||
-    (hasMerchant && hasDate && (checkoutEvidence || hasItems)) ||
-    (hasMerchant && checkoutEvidence && hasItems) ||
+    (hasMerchant && checkoutEvidence && (hasDate || hasItems)) ||
+    (hasMerchant && hasDate && pricedItemRows >= 2) ||
     (pricedItemRows >= 2 && checkoutEvidence)
   )
 }
