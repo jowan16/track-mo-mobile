@@ -30,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
+  const sessionUserIdRef = useRef<string | undefined>(undefined)
   const signingInRef = useRef(false)
   const heartbeatInFlightRef = useRef(false)
 
@@ -130,6 +131,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let mounted = true
     let authEventVersion = 0
 
+    const applySession = (next: Session | null) => {
+      const nextUserId = next?.user.id
+      if (!nextUserId || sessionUserIdRef.current !== nextUserId) {
+        setProfile(null)
+        setLoading(Boolean(nextUserId))
+      }
+      sessionUserIdRef.current = nextUserId
+      setSession(next)
+    }
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, newSession) => {
@@ -137,12 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!mounted) return
 
-      setSession(newSession)
-
-      if (!newSession) {
-        setProfile(null)
-        setLoading(false)
-      }
+      applySession(newSession)
     })
 
     const initializeSession = async () => {
@@ -156,12 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error
 
         if (versionAtStart === authEventVersion) {
-          setSession(data.session)
-
-          if (!data.session) {
-            setProfile(null)
-            setLoading(false)
-          }
+          applySession(data.session)
         }
       } catch (error) {
         console.error('Unable to initialize session:', error)
@@ -182,16 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true
 
-    if (signingInRef.current) return
-
-    if (!userId) {
-      setProfile(null)
-      setLoading(false)
-      return
-    }
-
-    setLoading(true)
-    setProfile(null)
+    if (signingInRef.current || !userId) return
 
     const loadProfile = async () => {
       try {

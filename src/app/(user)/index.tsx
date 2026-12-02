@@ -22,6 +22,7 @@ import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { supabase, withValidSession } from '@/services/supabase'
 import { listSavingsContributions } from '@/services/savings'
+import { queryPages } from '@/services/queryPages'
 import { UserPageHeader } from '@/components/user-navigation'
 
 // --------------------------------------------------
@@ -262,7 +263,7 @@ export default function UserDashboard() {
   const COLORS = getCOLORS(dark)
   const styles = makeStyles(dark, COLORS)
 
-  const { profile, signOut } = useAuth()
+  const { profile } = useAuth()
   const realtimeInstanceId = useId().replace(/:/g, '')
   const hasFocusedOnce = useRef(false)
 
@@ -285,8 +286,9 @@ export default function UserDashboard() {
   // FETCH DASHBOARD DATA
   // ------------------------------------------------
 
+  const userId = profile?.id
   const loadDashboard = useCallback(async () => {
-    if (!profile?.id) return
+    if (!userId) return
 
     setErrorMessage('')
 
@@ -319,22 +321,24 @@ export default function UserDashboard() {
           supabase
             .from('user_categories')
             .select('category_id')
-            .eq('user_id', profile.id),
+            .eq('user_id', userId),
 
-          supabase
+          queryPages((start, end) => supabase
             .from('expenses')
             .select('*')
-            .eq('user_id', profile.id)
+            .eq('user_id', userId)
             .eq('is_archived', false)
             .gte('spent_on', from)
             .lt('spent_on', toExclusive)
             .order('spent_on', { ascending: false })
-            .order('created_at', { ascending: false }),
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(start, end)),
 
           supabase
             .from('budgets')
             .select('*')
-            .eq('user_id', profile.id)
+            .eq('user_id', userId)
             .eq('is_archived', false)
             .eq('month', now.getMonth() + 1)
             .eq('year', now.getFullYear()),
@@ -358,7 +362,7 @@ export default function UserDashboard() {
 
       if (requestError) throw requestError
 
-      const savingsContributions = await listSavingsContributions(profile.id)
+      const savingsContributions = await listSavingsContributions(userId)
 
       const selectedCategoryIds = new Set(
         (userCategoriesResult.data ?? []).map(
@@ -410,7 +414,7 @@ export default function UserDashboard() {
           : 'Unable to load your dashboard.',
       )
     }
-  }, [profile?.id])
+  }, [userId])
 
   useEffect(() => {
     let mounted = true
@@ -523,18 +527,8 @@ export default function UserDashboard() {
   const currentMonth = now.getMonth()
   const currentYear = now.getFullYear()
 
-  const currentMonthExpenses = useMemo(
-    () =>
-      data.expenses.filter((expense) => {
-        const date = new Date(`${expense.spent_on}T00:00:00`)
-
-        return (
-          date.getMonth() === currentMonth &&
-          date.getFullYear() === currentYear
-        )
-      }),
-    [data.expenses, currentMonth, currentYear],
-  )
+  const currentMonthKey = localDateString(now).slice(0, 7)
+  const currentMonthExpenses = data.expenses.filter((expense) => expense.spent_on.startsWith(currentMonthKey))
 
   const totalExpense = currentMonthExpenses.reduce(
     (total, expense) => total + expense.amount,
@@ -576,47 +570,30 @@ export default function UserDashboard() {
     ? (expenseAgainstBudgets / totalBudget) * 100
     : 0
 
-  const categorySpending = useMemo(() => {
-    return data.categories.map((category) => {
-      const spent = currentMonthExpenses
-        .filter((expense) => expense.category_id === category.id)
-        .reduce((total, expense) => total + expense.amount, 0)
+  const spendingByCategory = new Map<number, number>()
+  for (const expense of currentMonthExpenses) {
+    spendingByCategory.set(expense.category_id, (spendingByCategory.get(expense.category_id) ?? 0) + expense.amount)
+  }
+  const categorySpending = data.categories.map((category) => {
+    const spent = spendingByCategory.get(category.id) ?? 0
+    const budget = data.budgets.find((item) => item.category_id === category.id)?.amount ?? 0
+    return { category, spent, budget, percentage: budget ? (spent / budget) * 100 : 0 }
+  })
 
-      const budget = data.budgets.find(
-        (item) => item.category_id === category.id,
-      )
+  const months = new Map<string, number>()
+  for (const expense of data.expenses) {
+    const key = expense.spent_on.slice(0, 7)
+    months.set(key, (months.get(key) ?? 0) + expense.amount)
+  }
 
-      return {
-        category,
-        spent,
-        budget: budget?.amount ?? 0,
-        percentage: budget?.amount
-          ? (spent / budget.amount) * 100
-          : 0,
-      }
-    })
-  }, [data.categories, data.budgets, currentMonthExpenses])
-
-  const monthLabels = useMemo(() => {
-    return Array.from({ length: 6 }, (_, index) => {
-      const date = new Date(currentYear, currentMonth - 5 + index, 1)
-
-      return {
-        month: date.toLocaleDateString('en-PH', { month: 'short' }),
-        year: date.getFullYear(),
-        total: data.expenses
-          .filter((expense) => {
-            const expenseDate = new Date(`${expense.spent_on}T00:00:00`)
-
-            return (
-              expenseDate.getMonth() === date.getMonth() &&
-              expenseDate.getFullYear() === date.getFullYear()
-            )
-          })
-          .reduce((total, expense) => total + expense.amount, 0),
-      }
-    })
-  }, [data.expenses, currentMonth, currentYear])
+  const monthLabels = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(currentYear, currentMonth - 5 + index, 1)
+    return {
+      month: date.toLocaleDateString('en-PH', { month: 'short' }),
+      year: date.getFullYear(),
+      total: months.get(localDateString(date).slice(0, 7)) ?? 0,
+    }
+  })
 
   const maximumMonthlyExpense = Math.max(
     ...monthLabels.map((item) => item.total),
@@ -629,18 +606,12 @@ export default function UserDashboard() {
   // Recent Transactions: only the current calendar month (by spent_on, never
   // the record's created_at), most recent first, limited AFTER the filter so
   // older months can never push this month's entries out of the list.
-  const recentExpenses = useMemo(
-    () =>
-      currentMonthExpenses
-        .slice()
-        .sort((a, b) =>
-          a.spent_on === b.spent_on
-            ? b.created_at.localeCompare(a.created_at)
-            : b.spent_on.localeCompare(a.spent_on),
-        )
-        .slice(0, 5),
-    [currentMonthExpenses],
-  )
+  const recentExpenses = currentMonthExpenses
+    .slice()
+    .sort((a, b) => a.spent_on === b.spent_on
+      ? b.created_at.localeCompare(a.created_at)
+      : b.spent_on.localeCompare(a.spent_on))
+    .slice(0, 5)
 
   // ------------------------------------------------
   // CATEGORY PICKER (MATCHES WEB CATEGORY PICKER LOGIC)
@@ -730,37 +701,6 @@ export default function UserDashboard() {
   }
 
   // ------------------------------------------------
-  // SIGN OUT
-  // ------------------------------------------------
-
-  const handleSignOut = async () => {
-    Alert.alert(
-      'Sign Out',
-      'Are you sure you want to sign out?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Sign Out',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await signOut()
-              router.replace('/(auth)/login')
-            } catch (error) {
-              Alert.alert(
-                'Sign Out Failed',
-                error instanceof Error
-                  ? error.message
-                  : 'Unable to sign out. Please try again.',
-              )
-            }
-          },
-        },
-      ],
-    )
-  }
-
-  // ------------------------------------------------
   // LOADING
   // ------------------------------------------------
 
@@ -808,7 +748,7 @@ export default function UserDashboard() {
           </Text>
 
           <Text style={styles.welcomeSubtitle}>
-            Here's how your money is doing this month.
+            Here&apos;s how your money is doing this month.
           </Text>
 
           <View style={styles.welcomeFooter}>

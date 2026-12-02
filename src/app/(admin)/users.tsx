@@ -6,7 +6,6 @@ import {
   Alert,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,7 +15,7 @@ import {
 import { AdminShell, adminColors } from '@/components/admin/AdminShell'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
-import { filterAccounts, formatLastActive, isAccountOnline, manilaDateKey } from '@/utils/adminHelpers'
+import { filterAccounts, formatLastActive, isAccountOnline } from '@/utils/adminHelpers'
 
 type Role = 'user' | 'admin'
 type Account = {
@@ -45,14 +44,12 @@ export default function AdminUsersScreen() {
   const [search, setSearch] = useState('')
   const [tab, setTab] = useState<Role>('user')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all')
-  const [page, setPage] = useState(0)
+  const [requestedPage, setPage] = useState(0)
   const [pending, setPending] = useState<PendingAction>(null)
   const [working, setWorking] = useState(false)
-  const [activityClock, setActivityClock] = useState(Date.now())
+  const [activityClock, setActivityClock] = useState(Date.now)
 
   const loadAccounts = useCallback(async (showLoading = true) => {
-    if (showLoading) setLoading(true)
-    setError('')
     const [profilesResult, sessionsResult] = await Promise.all([
       supabase
         .from('profiles')
@@ -70,6 +67,7 @@ export default function AdminUsersScreen() {
         setActivitySessions([])
       }
     } else {
+      setError('')
       setAccounts((profilesResult.data ?? []) as Account[])
       setActivitySessions((sessionsResult.data ?? []) as ActivitySession[])
     }
@@ -77,7 +75,8 @@ export default function AdminUsersScreen() {
   }, [])
 
   useEffect(() => {
-    void loadAccounts()
+    const initialLoad = setTimeout(loadAccounts, 0)
+    return () => clearTimeout(initialLoad)
   }, [loadAccounts])
 
   // Reconcile periodically in case the admin's Realtime connection was interrupted.
@@ -141,11 +140,8 @@ export default function AdminUsersScreen() {
 
   const pageSize = 8
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const page = Math.min(requestedPage, pageCount - 1)
   const visibleAccounts = filtered.slice(page * pageSize, (page + 1) * pageSize)
-
-  useEffect(() => {
-    if (page >= pageCount) setPage(Math.max(0, pageCount - 1))
-  }, [page, pageCount])
 
   const writeAudit = async (action: string) => {
     if (!profile) return
@@ -200,6 +196,7 @@ export default function AdminUsersScreen() {
           ? 'The account has been suspended. The user can no longer access the application.'
           : 'The account has been reactivated. The user can log in again using their existing credentials.',
       )
+      setLoading(true)
       await loadAccounts()
       setPending(null)
     } catch (err) {
@@ -380,13 +377,13 @@ export default function AdminUsersScreen() {
         <View style={styles.pagination}>
           <Text style={styles.paginationInfo}>Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, filtered.length)} of {filtered.length}</Text>
           <View style={styles.paginationActions}>
-            <Pressable onPress={() => setPage((current) => Math.max(0, current - 1))}
+            <Pressable onPress={() => setPage(page - 1)}
               disabled={page === 0} style={[styles.pageButton, page === 0 && styles.pageButtonDisabled]}
               accessibilityRole="button" accessibilityLabel="Previous page">
               <AppIcon name="back" color={page === 0 ? styles.pageButtonTextDisabled.color : styles.pageButtonText.color} size={18} />
             </Pressable>
             <Text style={styles.pageNumber}>{page + 1} / {pageCount}</Text>
-            <Pressable onPress={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
+            <Pressable onPress={() => setPage(page + 1)}
               disabled={page >= pageCount - 1} style={[styles.pageButton, page >= pageCount - 1 && styles.pageButtonDisabled]}
               accessibilityRole="button" accessibilityLabel="Next page">
               <AppIcon name="forward" color={page >= pageCount - 1 ? styles.pageButtonTextDisabled.color : styles.pageButtonText.color} size={18} />

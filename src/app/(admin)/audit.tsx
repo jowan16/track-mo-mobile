@@ -30,8 +30,6 @@ export default function AdminAuditScreen() {
   const [page, setPage] = useState(1)
 
   const loadLogs = useCallback(async () => {
-    setLoading(true)
-    setError('')
     try {
       const { data, error: queryError } = await supabase
         .from('audit_log')
@@ -50,7 +48,10 @@ export default function AdminAuditScreen() {
     }
   }, [])
 
-  useEffect(() => { void loadLogs() }, [loadLogs])
+  useEffect(() => {
+    const initialLoad = setTimeout(loadLogs, 0)
+    return () => clearTimeout(initialLoad)
+  }, [loadLogs])
 
   const filtered = useMemo(() => filterAuditActions(logs, filter), [logs, filter])
 

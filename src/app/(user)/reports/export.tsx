@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +19,7 @@ import { UserPageHeader } from '@/components/user-navigation'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
+import { queryPages } from '@/services/queryPages'
 import { csvCell, htmlText } from '@/utils/userHelpers'
 
 type ExportKind = 'detailed' | 'category' | 'monthly'
@@ -122,6 +124,13 @@ export default function ReportExportScreen() {
   const [kind, setKind] = useState<ExportKind>('detailed')
   const [includeArchived, setIncludeArchived] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [exportMessage, setExportMessage] = useState('')
+  const isWeb = Platform.OS === 'web'
+
+  const showExportMessage = (title: string, message: string) => {
+    if (isWeb) setExportMessage(message)
+    else Alert.alert(title, message)
+  }
 
   const loadRows = async (): Promise<ExportRow[]> => {
     if (!profile?.id) throw new Error('Please sign in again.')
@@ -141,30 +150,25 @@ export default function ReportExportScreen() {
     const from = dateKey(start)
     const to = dateKey(end)
 
-    const [categoryResult, trackedResult, expenseResult] = await Promise.all([
+    const [categoryResult, expenseResult] = await Promise.all([
       supabase.from('categories').select('id,name'),
-      supabase.from('user_categories').select('category_id').eq('user_id', profile.id),
-      supabase.from('expenses')
+      queryPages((start, end) => supabase.from('expenses')
         .select('id,category_id,amount,spent_on,payment_method,note,is_archived')
         .eq('user_id', profile.id)
         .gte('spent_on', from)
         .lt('spent_on', to)
         .order('spent_on', { ascending: true })
-        .order('id', { ascending: true }),
+        .order('id', { ascending: true })
+        .range(start, end)),
     ])
 
     if (categoryResult.error) throw categoryResult.error
-    if (trackedResult.error) throw trackedResult.error
     if (expenseResult.error) throw expenseResult.error
 
     const categories = (categoryResult.data || []) as CategoryRow[]
-    const trackedIds = new Set<number>(
-      (trackedResult.data || []).map((item: { category_id: number }) => item.category_id),
-    )
     const categoryNames = new Map<number, string>(categories.map((item): [number, string] => [item.id, item.name]))
 
     const expenses = ((expenseResult.data || []) as ExpenseRow[])
-      .filter((item) => trackedIds.has(item.category_id))
       .filter((item) => includeArchived || !item.is_archived)
 
     return expenses.map((item) => {
@@ -288,11 +292,12 @@ export default function ReportExportScreen() {
   }
 
   const exportCsv = async () => {
+    setExportMessage('')
     setLoading(true)
     try {
       const rows = await loadRows()
       if (!rows.length) {
-        Alert.alert('No records', 'There are no expenses to export for ' + reportPeriodLabel + '.')
+        showExportMessage('No records', 'There are no expenses to export for ' + reportPeriodLabel + '.')
         return
       }
 
@@ -300,6 +305,22 @@ export default function ReportExportScreen() {
       const csv = [headers, ...data]
         .map((line) => line.map(csvCell).join(','))
         .join('\r\n')
+
+      if (isWeb) {
+        const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+        const link = document.createElement('a')
+        link.href = url
+        link.download = getExportFileBase() + '.csv'
+        document.body.append(link)
+        try {
+          link.click()
+        } finally {
+          link.remove()
+          // Give the browser time to start reading the download.
+          setTimeout(() => URL.revokeObjectURL(url), 1000)
+        }
+        return
+      }
 
       if (!FileSystem.cacheDirectory) throw new Error('File storage is unavailable on this device.')
       const uri = FileSystem.cacheDirectory + getExportFileBase() + '.csv'
@@ -315,7 +336,7 @@ export default function ReportExportScreen() {
         dialogTitle: 'Share your Track Mo CSV report',
       })
     } catch (error) {
-      Alert.alert('CSV export failed', error instanceof Error ? error.message : 'Unable to create the CSV file.')
+      showExportMessage('CSV export failed', error instanceof Error ? error.message : 'Unable to create the CSV file.')
     } finally {
       setLoading(false)
     }
@@ -339,11 +360,21 @@ export default function ReportExportScreen() {
   }
 
   const exportPdf = async () => {
+    let printWindow: Window | null = null
+    setExportMessage('')
     setLoading(true)
     try {
+      if (isWeb) {
+        // Open in the user gesture before the report's network requests.
+        printWindow = window.open('', '_blank')
+        if (!printWindow) throw new Error('Allow pop-ups for Track Mo to print or save this report as PDF.')
+        printWindow.opener = null
+      }
+
       const rows = await loadRows()
       if (!rows.length) {
-        Alert.alert('No records', 'There are no expenses to export for ' + reportPeriodLabel + '.')
+        printWindow?.close()
+        showExportMessage('No records', 'There are no expenses to export for ' + reportPeriodLabel + '.')
         return
       }
 
@@ -394,7 +425,7 @@ export default function ReportExportScreen() {
         )
       } else {
         contentSections.push(
-          '<section><h2>Spending by category</h2><p class="section-note">Categories are limited to the categories currently tracked by your account.</p>' +
+          '<section><h2>Spending by category</h2><p class="section-note">Includes historical expenses from categories you stopped tracking.</p>' +
           buildPdfTable(
             ['Category', 'Total Spent', 'Share', 'Transactions'],
             visibleCategoryRows,
@@ -471,11 +502,23 @@ export default function ReportExportScreen() {
         '<div class="metric"><div class="metric-label">Largest expense</div><div class="metric-value">' + htmlText(money(largest.amount)) + '</div></div>',
         '</div>',
         contentSections.join(''),
-        '<div class="highlight"><strong>Report scope:</strong> Includes expenses from your tracked categories for the selected period. ' +
+        '<div class="highlight"><strong>Report scope:</strong> Includes your expenses for the selected period. ' +
           'The figures are calculated from the expense records available to your signed-in account.</div>',
         '<div class="footer">Track Mo, Pake Ko! · Personal financial report · ' + htmlText(reportPeriodLabel) + '</div>',
         '</body></html>',
       ].join('')
+
+      if (printWindow) {
+        if (printWindow.closed) return
+        const report = new DOMParser().parseFromString(html, 'text/html')
+        printWindow.document.replaceChild(
+          printWindow.document.importNode(report.documentElement, true),
+          printWindow.document.documentElement,
+        )
+        printWindow.focus()
+        printWindow.print()
+        return
+      }
 
       const printed = await Print.printToFileAsync({ html, width: 595, height: 842 })
       if (!FileSystem.cacheDirectory) throw new Error('File storage is unavailable on this device.')
@@ -492,7 +535,8 @@ export default function ReportExportScreen() {
         dialogTitle: 'Share your Track Mo PDF report',
       })
     } catch (error) {
-      Alert.alert('PDF export failed', error instanceof Error ? error.message : 'Unable to create the PDF file.')
+      printWindow?.close()
+      showExportMessage('PDF export failed', error instanceof Error ? error.message : 'Unable to create the PDF file.')
     } finally {
       setLoading(false)
     }
@@ -588,9 +632,15 @@ export default function ReportExportScreen() {
           <Text style={styles.periodCardTitle}>Report period</Text>
           <Text style={styles.periodCardValue}>{reportPeriodLabel}</Text>
           <Text style={styles.periodCardDescription}>
-            Only expenses from your tracked categories are included. Archived expenses are {includeArchived ? 'included' : 'excluded'}.
+            Archived expenses are {includeArchived ? 'included' : 'excluded'}.
           </Text>
         </View>
+
+        {isWeb && (
+          <Text aria-live="polite" style={exportMessage ? styles.periodCardDescription : undefined}>
+            {exportMessage}
+          </Text>
+        )}
 
         <Pressable accessibilityRole="button"
           disabled={loading}
@@ -602,7 +652,7 @@ export default function ReportExportScreen() {
           ) : (
             <>
               <Text style={styles.primaryButtonText}>Generate {format.toUpperCase()} report</Text>
-              <Text style={styles.primaryButtonHint}>Create and share your file</Text>
+              <Text style={styles.primaryButtonHint}>{isWeb ? (format === 'csv' ? 'Download CSV' : 'Print or save as PDF') : 'Create and share your file'}</Text>
             </>
           )}
         </Pressable>

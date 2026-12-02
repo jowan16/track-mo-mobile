@@ -99,11 +99,9 @@ export default function ArchiveScreen() {
     categories.map((category) => [category.id, category]),
   )
 
+  const userId = profile?.id
   const loadArchive = useCallback(async () => {
-    if (!profile?.id) {
-      setLoading(false)
-      return
-    }
+    if (!userId) return
 
     try {
       const [categoryResult, expenseResult, budgetResult] =
@@ -116,14 +114,14 @@ export default function ArchiveScreen() {
           supabase
             .from('expenses')
             .select('*')
-            .eq('user_id', profile.id)
+            .eq('user_id', userId)
             .eq('is_archived', true)
             .order('spent_on', { ascending: false }),
 
           supabase
             .from('budgets')
             .select('*')
-            .eq('user_id', profile.id)
+            .eq('user_id', userId)
             .eq('is_archived', true)
             .order('year', { ascending: false })
             .order('month', { ascending: false }),
@@ -145,10 +143,10 @@ export default function ArchiveScreen() {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [profile?.id])
+  }, [userId])
 
   useEffect(() => {
-    void loadArchive()
+    const initialLoad = setTimeout(loadArchive, 0)
 
     // Give each effect setup its own topic. This prevents a stale/reconnecting
     // channel with the same topic from being reused during React effect remounts.
@@ -165,6 +163,7 @@ export default function ArchiveScreen() {
       .subscribe()
 
     return () => {
+      clearTimeout(initialLoad)
       void supabase.removeChannel(channel)
     }
   }, [loadArchive])
@@ -276,7 +275,7 @@ export default function ArchiveScreen() {
         </Pressable>
       </View>
 
-      {loading ? (
+      {loading && userId ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={C.brand} />
           <Text style={styles.muted}>Loading archive...</Text>
