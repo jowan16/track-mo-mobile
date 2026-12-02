@@ -351,9 +351,7 @@ export default function ExpensesScreen() {
       console.error('Expenses loading error:', error)
 
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Unable to load your expenses.',
+        'Unable to load your expenses. Check your connection and retry.',
       )
     }
   }, [userId])
@@ -828,15 +826,7 @@ export default function ExpensesScreen() {
             : 'Your expense has been recorded.',
       )
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : typeof error === 'object' &&
-              error !== null &&
-              'message' in error &&
-              typeof error.message === 'string'
-            ? error.message
-            : 'Unable to save your expense. Please try again.'
+      const message = 'Unable to save your expense. Check your details and connection, then try again.'
 
       console.error('Expense save error:', error)
       setFormError(message)
@@ -876,8 +866,7 @@ export default function ExpensesScreen() {
             } catch (error) {
               Alert.alert(
                 'Archive Failed',
-                error instanceof Error                  ? error.message
-                  : 'Unable to archive this expense.',
+                'Unable to archive this expense. Please try again.',
               )
             }
           },
