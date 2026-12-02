@@ -148,6 +148,9 @@ export default function ScanReceiptScreen() {
         receipt_date: textDraft?.receipt_date || qrDraft?.receipt_date || '',
         reference_number: textDraft?.reference_number || qrDraft?.reference_number || '',
         invoice_number: textDraft?.invoice_number || qrDraft?.invoice_number || '',
+        payment_channel: textDraft?.payment_channel || qrDraft?.payment_channel || '',
+        trace_number: textDraft?.trace_number || qrDraft?.trace_number || '',
+        approval_code: textDraft?.approval_code || qrDraft?.approval_code || '',
         total: textDraft?.total ?? qrDraft?.total ?? null,
         // A QR merchant category code or an explicit QR category is more
         // reliable than generic words on a payment-app screenshot. Prefer
