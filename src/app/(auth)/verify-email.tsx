@@ -2,6 +2,7 @@ import { AppIcon } from '@/components/AppIcon'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
+import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 import {
   ActivityIndicator,
   Image,
@@ -59,6 +60,8 @@ export default function VerifyEmailScreen() {
   const [email, setEmail] = useState('')
   const [resending, setResending] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+
+  useAutoDismiss(feedback, () => setFeedback(null))
 
   const isSuccess = status === 'success'
   const errorContent = useMemo(() => {
