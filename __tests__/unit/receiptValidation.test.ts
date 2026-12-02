@@ -27,6 +27,53 @@ describe('receipt image acceptance', () => {
     expect(result.accepted).toBe(true)
   })
 
+  it('accepts a GCash payment confirmation screenshot with no QR code visible', () => {
+    const screenshot = [
+      'Payment',
+      'MCDO 964 CORDOVASOK1',
+      'Paid via GCash',
+      'Amount 177.00',
+      'Total ₱ 177.00',
+      'Your payment was successfully processed.',
+      'Date Dec 03, 2026 12:24 AM',
+      'Reference No. 544876638',
+      'QRPH Invoice No. 191188',
+      'Merry GCash',
+      'TikTok Shop',
+      'Get ₱20 OFF',
+    ].join('\n')
+
+    expect(check(screenshot).accepted).toBe(true)
+    expect(validateReceiptRoute({
+      draft: parseReceiptText(screenshot),
+      receiptRawText: screenshot,
+      receiptSource: 'image',
+    }).accepted).toBe(true)
+  })
+
+  it('accepts a completed payment screenshot with Reference No. and no printed date', () => {
+    expect(check([
+      'Payment',
+      'MCDO 964 CORDOVASOK1',
+      'Paid via GCash',
+      'Total ₱ 177.00',
+      'Payment Successful',
+      'Reference No. 544876638',
+    ].join('\n')).accepted).toBe(true)
+  })
+
+  it('rejects a pending GCash payment despite amount and reference number', () => {
+    const pending = [
+      'Payment',
+      'MCDO 964 CORDOVASOK1',
+      'Paid via GCash',
+      'Total ₱ 177.00',
+      'Payment Pending',
+      'Reference No. 544876638',
+    ].join('\n')
+    expect(check(pending).accepted).toBe(false)
+  })
+
   it('accepts a completed mobile payment receipt containing an amount and reference', () => {
     const result = check('BDO Pay\nPAYMENT SUCCESSFUL\nAmount Paid: PHP 500.00\nReference No: 123456789\n2026-11-17')
     expect(result.accepted).toBe(true)
