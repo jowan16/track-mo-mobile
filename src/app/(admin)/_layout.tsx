@@ -73,11 +73,7 @@ export default function AdminLayout() {
   }
 
   if (mfaStatus === 'error') {
-    return (
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <ActivityIndicator size="large" color="#3BE8AB" />
-      </SafeAreaView>
-    )
+    return <Redirect href="/(auth)/admin-mfa" />
   }
 
   return (
