@@ -263,7 +263,7 @@ export default function RegisterScreen() {
           value={password}
           onChangeText={(value) => {
             setPassword(value)
-            const passwordMessage = value ? getPasswordPolicyError(value) : ''
+            const passwordMessage = value ? (getPasswordPolicyError(value) ?? '') : ''
             setErrors((previous) => ({ ...previous, password: passwordMessage }))
             setPasswordMismatch(Boolean(value && confirmPassword) && value !== confirmPassword)
           }}
