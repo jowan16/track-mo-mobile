@@ -22,6 +22,7 @@ import { UserPageHeader } from '@/components/user-navigation'
 import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { queryPages } from '@/services/queryPages'
+import { isSavingsExpenseCategory } from '@/utils/categoryHelpers'
 import { supabase } from '@/services/supabase'
 
 type Category = {
@@ -236,7 +237,7 @@ export default function BudgetsScreen() {
 
       const trackedCategories = (
         (categoriesResult.data ?? []) as Category[]
-      ).filter((category) => selectedIds.has(category.id))
+      ).filter((category) => selectedIds.has(category.id) && !isSavingsExpenseCategory(category))
 
       const trackedIds = new Set(
         trackedCategories.map((category) => category.id),
@@ -375,7 +376,7 @@ export default function BudgetsScreen() {
 
   const freeCategories = categories.filter(
     (category) =>
-      category.slug !== 'savings' &&
+      !isSavingsExpenseCategory(category) &&
       !budgets.some(
         (budget) => budget.category_id === category.id,
       ),
