@@ -136,11 +136,15 @@ export default function ScanReceiptScreen() {
       const draft = {
         ...baseDraft,
         items: textDraft
-          ? recoverReceiptItemsFromDetections(
-              textDraft.items,
-              ocrResult?.detections ?? [],
-              textDraft.total ?? qrDraft?.total ?? null,
-            )
+          // QR Ph POS slips contain transaction identifiers, not a product
+          // list. Do not let an alternate OCR layout turn them into items.
+          ? textDraft.payment_channel === 'QR Ph'
+            ? []
+            : recoverReceiptItemsFromDetections(
+                textDraft.items,
+                ocrResult?.detections ?? [],
+                textDraft.total ?? qrDraft?.total ?? null,
+              )
           : qrDraft?.items ?? [],
         // Prefer the explicit payee embedded in QR data when available.
         // App branding picked up by OCR is not the merchant.
