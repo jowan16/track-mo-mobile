@@ -28,6 +28,8 @@ import { CategoryIcon } from '@/components/CategoryIcon'
 import { queryPages } from '@/services/queryPages'
 import { supabase, withValidSession } from '@/services/supabase'
 import { validateReceiptRoute } from '@/services/receiptValidation'
+import { formatReceiptItemNames } from '@/services/receiptParser'
+import { ReceiptValidationPopup } from '@/components/ReceiptValidationPopup'
 import {
   cleanAmount,
   getAmountError,
@@ -190,16 +192,6 @@ function emptyForm(): ExpenseForm {
   }
 }
 
-function formatReceiptDetails(value: string) {
-  return value
-    .replace(/\r/g, '\n')
-    .split('\n')
-    .map((line) => line.replace(/[\t ]+/g, ' ').trim())
-    .filter(Boolean)
-    .join('\n')
-    .slice(0, 10000)
-}
-
 
 
 
@@ -227,6 +219,8 @@ export default function ExpensesScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [validationMessage, setValidationMessage] = useState('')
+  const dismissValidationMessage = useCallback(() => setValidationMessage(''), [])
 
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<number | null>(
@@ -524,18 +518,16 @@ export default function ExpensesScreen() {
           receiptSource: params.receiptSource,
         })
         if (!receiptCheck.accepted) {
-          Alert.alert('Not a valid receipt', receiptCheck.reason)
+          setValidationMessage(receiptCheck.reason)
           return
         }
         // Match the OCR suggestion against the user's active, selected categories.
         // The form remains editable if no matching category is available.
         const category = findReceiptCategory(availableCategories, draft.suggestedCategory, params.receiptRawText || '')
-        // Preserve the complete OCR text in the Receipt Details field.
-        // Keep each detected receipt line separate for easier reading and editing.
+        // Receipt Details displays only recognized purchased item names.
+        // Raw OCR is preserved separately in receiptContext for audit/storage.
         const source = params.receiptSource === 'qr' ? 'qr' : 'image'
-        const qrPayload = params.receiptRawText || ''
-        const isStructuredQrPayload = source === 'qr' && (/^https?:\/\//i.test(qrPayload) || /^[\s]*[\[{]/.test(qrPayload))
-        const note = isStructuredQrPayload ? '' : formatReceiptDetails(qrPayload)
+        const note = formatReceiptItemNames(draft.items)
 
         setEditing(null)
         setReceiptContext({
@@ -1383,7 +1375,7 @@ export default function ExpensesScreen() {
                     style={[styles.input, styles.noteInput, styles.receiptDetailsInput]}
                     value={form.note}
                     onChangeText={(value) => updateForm({ note: value.slice(0, 10000) })}
-                    placeholder="The recognized receipt details will appear here..."
+                    placeholder="Purchased items (e.g. Biogesic, Neozep). Add names if none were detected."
                     placeholderTextColor="#84908b"
                     multiline
                     textAlignVertical="top"
@@ -1393,6 +1385,7 @@ export default function ExpensesScreen() {
                   {fieldErrors.note ? (
                     <Text style={styles.fieldError}>{fieldErrors.note}</Text>
                   ) : null}
+                  <Text style={styles.fieldHint}>Only purchased item names belong here, one per line. You can edit the list before saving.</Text>
                   <Text style={styles.characterCount}>{form.note.length}/10000 characters</Text>
 
                   {/* PAYMENT METHOD remains available after receipt details */}
@@ -1636,6 +1629,11 @@ export default function ExpensesScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      <ReceiptValidationPopup
+        message={validationMessage}
+        dark={dark}
+        onDismiss={dismissValidationMessage}
+      />
     </SafeAreaView>
   )
 }
