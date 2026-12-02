@@ -18,6 +18,7 @@ import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { supabase } from '@/services/supabase'
 import { retainValidSelections, toggleSelection } from '@/utils/userHelpers'
+import { isSavingsExpenseCategory } from '@/utils/categoryHelpers'
 
 type Category = {
   id: number
@@ -81,7 +82,9 @@ export default function CategoryDashboardScreen() {
         setCategories([])
         setSelectedIds(new Set())
       } else {
-        const nextCategories = (data ?? []) as Category[]
+        const nextCategories = ((data ?? []) as Category[]).filter(
+          (category) => !isSavingsExpenseCategory(category),
+        )
         setCategories(nextCategories)
         setSelectedIds((current) => retainValidSelections(current, nextCategories.map((category) => category.id)))
       }
@@ -192,7 +195,9 @@ export default function CategoryDashboardScreen() {
                     if (error) {
                       setLoadError('Unable to load categories. Please try again.')
                     } else {
-                      setCategories((data ?? []) as Category[])
+                      setCategories(((data ?? []) as Category[]).filter(
+                        (category) => !isSavingsExpenseCategory(category),
+                      ))
                     }
                     setLoading(false)
                   })
