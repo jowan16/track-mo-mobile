@@ -165,11 +165,15 @@ export default function AdminCategoriesScreen() {
       await loadCategories()
       Alert.alert('Saved', 'Category changes have been saved.')
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to save category.'
-      if (message.toLowerCase().includes('duplicate') || message.includes('23505')) {
-        setNameError('This category already exists.')
+      const code = err && typeof err === 'object' && 'code' in err
+        ? String((err as { code?: unknown }).code ?? '')
+        : ''
+      const message = err instanceof Error ? err.message.toLowerCase() : ''
+      if (code === '23505' || message.includes('duplicate') || message.includes('already exists')) {
+        setNameError('This category already exists. Please enter a different name.')
       } else {
-        Alert.alert('Save failed', message)
+        console.error('Admin category save error:', err)
+        Alert.alert('Save failed', 'Unable to save this category. Check your connection and try again.')
       }
     } finally {
       setSaving(false)
