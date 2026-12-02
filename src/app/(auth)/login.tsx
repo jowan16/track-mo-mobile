@@ -225,7 +225,12 @@ export default function LoginScreen() {
             until: 0,
           }),
         )
-        setBanner(`${GENERIC_ERROR} ${MAX_TRIES - tries} attempts left.`)
+
+        if (/invalid login credentials|invalid_credentials|invalid password|wrong password/i.test(message)) {
+          setPasswordError(GENERIC_ERROR + ` ${MAX_TRIES - tries} attempts left.`)
+        } else {
+          setBanner('Unable to log in right now. Please check your connection and try again.')
+        }
       }
     } finally {
       setLoading(false)
@@ -279,6 +284,7 @@ export default function LoginScreen() {
               onChangeText={(value) => {
                 setEmail(value)
                 setEmailError('')
+                setPasswordError('')
                 setBanner('')
               }}
               keyboardType="email-address"
