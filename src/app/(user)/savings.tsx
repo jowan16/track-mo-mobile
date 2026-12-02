@@ -81,7 +81,7 @@ export default function SavingsScreen() {
       const contributions = await listSavingsContributions(userId)
       setItems(contributions)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load savings.')
+      setError('Unable to load savings. Check your connection and retry.')
     } finally {
       setLoading(false)
     }
@@ -152,7 +152,7 @@ export default function SavingsScreen() {
       await load()
       Alert.alert('Saved', 'Your contribution has been added to your savings history.')
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Unable to save contribution.')
+      setFormError('Unable to save this contribution. Check your details and try again.')
     } finally {
       setSaving(false)
     }
@@ -174,7 +174,7 @@ export default function SavingsScreen() {
               await deleteSavingsContribution(profile.id, item.id)
               await load()
             } catch (err) {
-              Alert.alert('Delete failed', err instanceof Error ? err.message : 'Please try again.')
+              Alert.alert('Delete failed', 'Unable to delete this contribution. Please try again.')
             }
           },
         },
