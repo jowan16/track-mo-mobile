@@ -99,6 +99,18 @@ export function validateReceiptImage({
     }
   }
 
+  // QR Ph/POS terminal slips can show a requested sale amount before the
+  // transaction is complete. Do not accept one without an approval result,
+  // even when it has a terminal ID, merchant, amount and date.
+  const terminalSaleSlip = /\bSALE\s+AMOUNT\b/i.test(ocrText) &&
+    /\b(?:PAYMENT\s+CHANNEL|TERMINAL\s+ID|TRANS\.?\s*TYPE)\b/i.test(ocrText)
+  if (terminalSaleSlip && ocrDraft?.transaction_status !== 'Successful') {
+    return {
+      accepted: false,
+      reason: 'This terminal slip does not show an approved payment. Scan the approved payment receipt instead.',
+    }
+  }
+
   if (
     hasCompletedPaymentEvidence(ocrText, ocrDraft) ||
     hasPrintedReceiptEvidence(ocrText, ocrDraft) ||
