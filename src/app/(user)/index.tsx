@@ -545,14 +545,25 @@ export default function UserDashboard() {
     .filter((item) => item.saved_on.slice(0, 7) === localDateString(now).slice(0, 7))
     .reduce((sum, item) => sum + item.amount, 0)
 
-  const totalBudget = data.budgets.reduce(
+  // Older accounts may still have Savings in their selected expense
+  // categories or legacy monthly budgets. Keep those records untouched, but
+  // show only real expense categories in Spending by Category and budget health.
+  const expenseCategories = data.categories.filter((category) =>
+    category.slug?.trim().toLowerCase() !== 'savings' &&
+    category.name.trim().toLowerCase() !== 'savings',
+  )
+  const expenseCategoryIds = new Set(expenseCategories.map((category) => category.id))
+  const expenseBudgets = data.budgets.filter((budget) =>
+    expenseCategoryIds.has(budget.category_id),
+  )
+  const totalBudget = expenseBudgets.reduce(
     (total, budget) => total + budget.amount,
     0,
   )
 
   const budgetedCategoryIds = useMemo(
-    () => new Set(data.budgets.map((budget) => budget.category_id)),
-    [data.budgets],
+    () => new Set(expenseBudgets.map((budget) => budget.category_id)),
+    [data.budgets, data.categories],
   )
 
   // Budget Remaining only subtracts spending in categories that have an
@@ -574,9 +585,9 @@ export default function UserDashboard() {
   for (const expense of currentMonthExpenses) {
     spendingByCategory.set(expense.category_id, (spendingByCategory.get(expense.category_id) ?? 0) + expense.amount)
   }
-  const categorySpending = data.categories.map((category) => {
+  const categorySpending = expenseCategories.map((category) => {
     const spent = spendingByCategory.get(category.id) ?? 0
-    const budget = data.budgets.find((item) => item.category_id === category.id)?.amount ?? 0
+    const budget = expenseBudgets.find((item) => item.category_id === category.id)?.amount ?? 0
     return { category, spent, budget, percentage: budget ? (spent / budget) * 100 : 0 }
   })
 
@@ -600,7 +611,7 @@ export default function UserDashboard() {
     1,
   )
 
-  const trackedCategoryCount = data.categories.length
+  const trackedCategoryCount = expenseCategories.length
   const expenseEntryCount = currentMonthExpenses.length
 
   // Recent Transactions: only the current calendar month (by spent_on, never
