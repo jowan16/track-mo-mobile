@@ -32,6 +32,24 @@ export function validateSavingsDate(date: string): boolean {
   )
 }
 
+/**
+ * Savings are cumulative across months. Only the monthly-added subtotal
+ * changes when a new month begins; old contributions remain in the balance.
+ */
+export function summarizeSavingsContributions(
+  items: SavingsContribution[],
+  month: string,
+): { totalSaved: number; savedThisMonth: number } {
+  return items.reduce(
+    (summary, item) => {
+      summary.totalSaved += item.amount
+      if (item.saved_on.startsWith(month)) summary.savedThisMonth += item.amount
+      return summary
+    },
+    { totalSaved: 0, savedThisMonth: 0 },
+  )
+}
+
 export async function listSavingsContributions(
   userId: string,
 ): Promise<SavingsContribution[]> {
