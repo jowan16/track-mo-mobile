@@ -112,7 +112,7 @@ const RECEIPT_CATEGORY_ALIASES: Record<string, string[]> = {
   'Bills & Utilities': ['bills & utilities', 'bills and utilities', 'utilities', 'bills'],
   Transportation: ['transportation', 'transport', 'commute'],
   Medicine: ['medicine', 'medical', 'health'],
-  Others: ['others', 'other', 'others/savings', 'other/savings', 'savings'],
+  Others: ['others', 'other', 'miscellaneous'],
 }
 
 function normalizeCategoryName(value: string) {
@@ -317,7 +317,7 @@ export default function ExpensesScreen() {
       // after a category is removed from the user's tracked selection.
       const allCategories = (categoriesResult.data ?? []) as Category[]
       const trackedCategories = allCategories.filter(
-        (category) => category.is_active && selectedIds.has(category.id),
+        (category) => category.is_active && selectedIds.has(category.id) && category.name.toLowerCase() !== 'savings',
       )
 
       const trackedIds = new Set(
