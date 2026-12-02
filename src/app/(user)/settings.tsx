@@ -96,7 +96,7 @@ export default function SettingsScreen() {
           ? 'Your profile and password have been updated.'
           : 'Your profile has been updated.',
       )
-    } catch (error) {
+    } catch {
       Alert.alert(
         'Update failed',
         'Unable to update your account. Check your details and connection, then try again.',
@@ -113,7 +113,7 @@ export default function SettingsScreen() {
     try {
       setSavingPreference(true)
       await updateProfile({ [field]: value })
-    } catch (error) {
+    } catch {
       Alert.alert(
         'Update failed',
         'Unable to save this preference. Please try again.',
@@ -141,7 +141,7 @@ export default function SettingsScreen() {
           try {
             await signOut()
             router.replace('/(auth)/login')
-          } catch (error) {
+          } catch {
             Alert.alert(
               'Log out failed',
               'Unable to log out. Please try again.',
