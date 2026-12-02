@@ -1,7 +1,7 @@
 export const MIN_PASSWORD_LENGTH = 12
 
 export const PASSWORD_POLICY_MESSAGE =
-  'Password must be at least 12 characters and include uppercase and lowercase letters, a number, and a symbol.'
+  'Use 12 or more characters with uppercase and lowercase letters, a number, and a symbol.'
 
 export function getPasswordPolicyError(password: string): string | null {
   if (password.length < MIN_PASSWORD_LENGTH) {
