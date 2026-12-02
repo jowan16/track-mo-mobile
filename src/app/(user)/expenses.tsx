@@ -524,7 +524,7 @@ export default function ExpensesScreen() {
         // Match the OCR suggestion against the user's active, selected categories.
         // The form remains editable if no matching category is available.
         const category = findReceiptCategory(availableCategories, draft.suggestedCategory, params.receiptRawText || '')
-        // Receipt Details displays only recognized purchased item names.
+        // Receipt Details displays recognized product names and quantities only.
         // Raw OCR is preserved separately in receiptContext for audit/storage.
         const source = params.receiptSource === 'qr' ? 'qr' : 'image'
         const note = formatReceiptItemNames(draft.items)
@@ -1375,7 +1375,7 @@ export default function ExpensesScreen() {
                     style={[styles.input, styles.noteInput, styles.receiptDetailsInput]}
                     value={form.note}
                     onChangeText={(value) => updateForm({ note: value.slice(0, 10000) })}
-                    placeholder="Purchased items (e.g. Biogesic, Neozep). Add names if none were detected."
+                    placeholder={'Purchased items (e.g. Biogesic × 2\nNeozep × 1). Edit if needed.'}
                     placeholderTextColor="#84908b"
                     multiline
                     textAlignVertical="top"
@@ -1385,7 +1385,7 @@ export default function ExpensesScreen() {
                   {fieldErrors.note ? (
                     <Text style={styles.fieldError}>{fieldErrors.note}</Text>
                   ) : null}
-                  <Text style={styles.fieldHint}>Only purchased item names belong here, one per line. You can edit the list before saving.</Text>
+                  <Text style={styles.fieldHint}>Purchased product names and quantities only, one per line. Check and correct the scan before saving.</Text>
                   <Text style={styles.characterCount}>{form.note.length}/10000 characters</Text>
 
                   {/* PAYMENT METHOD remains available after receipt details */}
