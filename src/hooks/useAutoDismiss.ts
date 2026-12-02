@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-const DEFAULT_MESSAGE_DURATION = 10_000
+const DEFAULT_MESSAGE_DURATION = 5_000
 
 function hasMessage(value: unknown): boolean {
   if (typeof value === 'string') return value.length > 0
@@ -12,7 +12,7 @@ function hasMessage(value: unknown): boolean {
 }
 
 /**
- * Automatically clears visible authentication feedback after 10 seconds.
+ * Automatically clears visible authentication feedback after 5 seconds.
  * Effect cleanup cancels stale timers on updates and unmounts; the callback
  * ref keeps the timer independent from render-created setter functions.
  */
