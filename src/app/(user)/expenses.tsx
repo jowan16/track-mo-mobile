@@ -26,6 +26,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { queryPages } from '@/services/queryPages'
+import { isSavingsExpenseCategory } from '@/utils/categoryHelpers'
 import { supabase, withValidSession } from '@/services/supabase'
 import { validateReceiptRoute } from '@/services/receiptValidation'
 import { formatReceiptItemPrices } from '@/services/receiptParser'
@@ -310,7 +311,7 @@ export default function ExpensesScreen() {
       // after a category is removed from the user's tracked selection.
       const allCategories = (categoriesResult.data ?? []) as Category[]
       const trackedCategories = allCategories.filter(
-        (category) => category.is_active && selectedIds.has(category.id) && category.slug !== 'savings',
+        (category) => category.is_active && selectedIds.has(category.id) && !isSavingsExpenseCategory(category),
       )
 
       const trackedIds = new Set(
