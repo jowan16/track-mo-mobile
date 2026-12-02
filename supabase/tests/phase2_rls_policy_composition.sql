@@ -66,5 +66,24 @@ begin
   ) then
     raise exception 'Budget ownership policy is missing.';
   end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'categories'
+      and policyname in ('Require active account', 'categories read')
+  ) then
+    raise exception 'Legacy broad category policies must be removed.';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'categories'
+      and policyname = 'categories select visible'
+      and cmd = 'SELECT'
+  ) then
+    raise exception 'Category visibility policy is missing.';
+  end if;
 end;
 $$;
