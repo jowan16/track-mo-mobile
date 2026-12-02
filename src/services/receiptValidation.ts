@@ -49,7 +49,9 @@ function hasCompletedPaymentEvidence(text: string, draft: ParsedReceipt | null) 
   }
 
   const paymentContext = /\b(?:payment|transaction|transfer|paid|purchase)\b/i.test(text)
-  const reference = /\b(?:reference|ref\.?|transaction|confirmation|approval|auth)(?:\s*(?:no\.?|number|id|code))?\s*[:#-]\s*[A-Za-z0-9-]{3,}/i.test(text)
+  // Mobile-wallet screenshots often print "Reference No. 123456" or
+  // "QRPH Invoice No. 123456" without a colon.
+  const reference = /\b(?:reference\s*(?:no\.?|number|id)|ref\.?(?:\s*(?:no\.?|number|id))?|transaction\s*(?:no\.?|number|id)|confirmation\s*(?:no\.?|code)|approval\s*code|auth\s*code|(?:QR\s*PH|QRPH)\s*invoice\s*(?:no\.?|number))\s*[:#.-]?\s*[A-Za-z0-9-]*\d[A-Za-z0-9-]{3,}\b/i.test(text)
   return paymentContext &&
     (reference || (Boolean(draft.receipt_date) && Boolean(draft.bank_name || draft.merchant_name)))
 }
