@@ -63,6 +63,7 @@ type DashboardData = {
   categories: Category[]
   expenses: Expense[]
   budgets: Budget[]
+  savings: { amount: number; saved_on: string }[]
 }
 
 type SummaryCardProps = {
@@ -211,6 +212,7 @@ export default function UserDashboard() {
     categories: [],
     expenses: [],
     budgets: [],
+    savings: [],
   })
 
   const [loading, setLoading] = useState(true)
@@ -278,6 +280,12 @@ export default function UserDashboard() {
             .eq('is_archived', false)
             .eq('month', now.getMonth() + 1)
             .eq('year', now.getFullYear()),
+
+          supabase
+            .from('savings_contributions')
+            .select('amount,saved_on')
+            .eq('user_id', profile.id)
+            .lte('saved_on', localDateString(now)),
         ])
 
         // Return a single error to the session helper so it can refresh an
@@ -293,6 +301,7 @@ export default function UserDashboard() {
         userCategoriesResult,
         expensesResult,
         budgetsResult,
+        savingsResult,
       ] = results
 
       if (requestError) throw requestError
@@ -334,6 +343,8 @@ export default function UserDashboard() {
         categories: trackedCategories,
         expenses: trackedExpenses,
         budgets: activeBudgets,
+        savings: ((savingsResult.data ?? []) as { amount: number; saved_on: string }[])
+          .map((item) => ({ ...item, amount: Number(item.amount) })),
       })
     } catch (error) {
       console.error('Dashboard loading error:', error)
@@ -439,6 +450,16 @@ export default function UserDashboard() {
     0,
   )
 
+  // Savings contributions are stored independently of expenses.
+  // The balance persists from one month to the next.
+  const totalSavings = data.savings.reduce(
+    (sum, item) => sum + item.amount,
+    0,
+  )
+  const savingsThisMonth = data.savings
+    .filter((item) => item.saved_on.slice(0, 7) === localDateString(now).slice(0, 7))
+    .reduce((sum, item) => sum + item.amount, 0)
+
   const totalBudget = data.budgets.reduce(
     (total, budget) => total + budget.amount,
     0,
@@ -519,7 +540,7 @@ export default function UserDashboard() {
   // ------------------------------------------------
 
   const pickerOptions = availableCategories.filter(
-    (category) => category.is_active && category.show_in_picker,
+    (category) => category.is_active && category.show_in_picker && category.slug !== 'savings',
   )
 
   const openCategoryPicker = () => {
@@ -758,6 +779,30 @@ export default function UserDashboard() {
             styles={styles}
           />
         </View>
+
+        {/* SAVINGS: A SEPARATE BALANCE, NOT AN EXPENSE */}
+
+        <Pressable
+          onPress={() => router.push('/(user)/savings' as any)}
+          accessibilityRole="button"
+          accessibilityLabel="Open Savings"
+          style={{
+            padding: 18, borderRadius: 16,
+            borderWidth: 1, borderColor: COLORS.line,
+            backgroundColor: dark ? '#1b2a26' : '#ffffff',
+            marginBottom: 24,
+          }}
+        >
+          <Text style={{ color: COLORS.muted, fontWeight: '800', fontSize: 12 }}>
+            TOTAL ACCUMULATED SAVINGS
+          </Text>
+          <Text style={{ color: COLORS.brand, fontSize: 27, fontWeight: '900', marginTop: 8 }}>
+            {peso(totalSavings)}
+          </Text>
+          <Text style={{ color: COLORS.muted, marginTop: 6, fontSize: 13 }}>
+            {peso(savingsThisMonth)} saved this month · View savings ›
+          </Text>
+        </Pressable>
 
         {/* QUICK ACTIONS */}
 
