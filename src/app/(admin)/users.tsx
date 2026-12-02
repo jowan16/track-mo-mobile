@@ -143,16 +143,6 @@ export default function AdminUsersScreen() {
   const page = Math.min(requestedPage, pageCount - 1)
   const visibleAccounts = filtered.slice(page * pageSize, (page + 1) * pageSize)
 
-  const writeAudit = async (action: string) => {
-    if (!profile) return
-    const { error: auditError } = await supabase.from('audit_log').insert({
-      actor_id: profile.id,
-      actor_name: profile.full_name || profile.email,
-      action,
-    })
-    if (auditError) console.warn('Unable to write audit entry:', auditError.message)
-  }
-
   const askAction = (kind: 'suspend' | 'reactivate', target: Account) => {
     if (kind === 'suspend') {
       // Surface the block next to the button that triggered it (the list can
@@ -181,7 +171,7 @@ export default function AdminUsersScreen() {
         p_status: status,
       })
       if (statusError) throw statusError
-      await writeAudit(`${pending.kind === 'suspend' ? 'Suspended' : 'Reactivated'} ${pending.target.role} ${targetName}`)
+      // The database RPC writes the audit record in the same transaction.
 
       // Reflect the confirmed database update immediately in the admin list.
       setAccounts((current) =>
@@ -200,7 +190,15 @@ export default function AdminUsersScreen() {
       await loadAccounts()
       setPending(null)
     } catch (err) {
-      Alert.alert('Action failed', err instanceof Error ? err.message : 'Please try again.')
+      const message = err instanceof Error ? err.message.toLowerCase() : ''
+      Alert.alert(
+        'Action failed',
+        message.includes('last active administrator')
+          ? 'At least one active administrator must remain.'
+          : message.includes('cannot suspend your own')
+            ? 'You cannot suspend your own account.'
+            : 'Unable to update this account. Check your connection and try again.',
+      )
     } finally {
       setWorking(false)
     }
