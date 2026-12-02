@@ -83,20 +83,26 @@ export function validateReceiptImage({
   qrPayload,
   qrDraft,
 }: ReceiptEvidence): ReceiptValidationResult {
+  // An incomplete transfer screenshot must never pass merely because
+  // it contains receipt-like labels and an amount.
+  if (
+    ((ocrDraft?.transaction_status === 'Pending' || ocrDraft?.transaction_status === 'Failed') &&
+      ocrDraft.receipt_type === 'payment') ||
+    ((qrDraft?.transaction_status === 'Pending' || qrDraft?.transaction_status === 'Failed') &&
+      qrDraft.receipt_type === 'payment')
+  ) {
+    return {
+      accepted: false,
+      reason: 'This image shows an incomplete or failed payment, not a completed transaction receipt.',
+    }
+  }
+
   if (
     hasCompletedPaymentEvidence(ocrText, ocrDraft) ||
     hasPrintedReceiptEvidence(ocrText, ocrDraft) ||
     hasQrReceiptEvidence(qrPayload, qrDraft)
   ) {
     return { accepted: true, reason: '' }
-  }
-
-  if (ocrDraft?.transaction_status === 'Pending' || ocrDraft?.transaction_status === 'Failed' ||
-      qrDraft?.transaction_status === 'Pending' || qrDraft?.transaction_status === 'Failed') {
-    return {
-      accepted: false,
-      reason: 'This image shows an incomplete or failed payment, not a completed transaction receipt.',
-    }
   }
 
   return {
