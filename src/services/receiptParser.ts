@@ -304,8 +304,8 @@ export function formatReceiptItemPrices(items: ParsedReceiptItem[]): string {
     // Never turn order headings or unpriced OCR text into purchased items.
     if (
       !name || name.length > 200 ||
-      /^(?:order|quantity|qty|item|description|price|unit|product|total|amount|payment|cash|change)(?:\s|:|#|@|$)/i.test(name) ||
-      typeof price !== 'number' || !Number.isFinite(price) || price <= 0
+      /^(?:order|rder|claim|minor?|ptu|tin|inv|tm|s\/n|quantity|qty|item|description|price|unit|product|total|amount|payment|cash|change)(?:\s|:|#|@|$)/i.test(name) ||
+      typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || price > 9999999.99
     ) continue
 
     const key = name.toLowerCase() + '|' + price.toFixed(2)
