@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import React, { useState } from 'react'
@@ -145,7 +146,8 @@ export default function FinancialQAScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-          <Text style={styles.backText}>‹ Back</Text>
+          <AppIcon name="back" color={C.brand} size={14} />
+          <Text style={styles.backText}>Back</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Financial Q&A</Text>
         <View style={styles.headerSpacer} />
@@ -160,7 +162,7 @@ export default function FinancialQAScreen() {
 
         {finished ? (
           <View style={styles.resultCard}>
-            <Text style={styles.resultEmoji}>{score >= 9 ? '🏆' : score >= 6 ? '🌟' : '💪'}</Text>
+            <AppIcon name={score >= 9 ? "trophy" : score >= 6 ? "star" : "target"} color={C.brand} size={44} />
             <Text style={styles.resultTitle}>Quiz completed!</Text>
             <Text style={styles.resultScore}>{score} / {questions.length}</Text>
             <Text style={styles.resultText}>
@@ -190,6 +192,7 @@ export default function FinancialQAScreen() {
                 return (
                   <Pressable accessibilityRole="button"
                     key={option}
+                    accessibilityLabel={option + (isCorrect ? ", correct answer" : isWrong ? ", incorrect answer" : "")}
                     onPress={() => chooseAnswer(optionIndex)}
                     disabled={selected !== null}
                     style={[
@@ -204,7 +207,7 @@ export default function FinancialQAScreen() {
                       </Text>
                     </View>
                     <Text style={[styles.optionText, (isCorrect || isWrong) && styles.selectedOptionText]}>{option}</Text>
-                    {isCorrect ? <Text style={styles.optionMark}>✓</Text> : isWrong ? <Text style={styles.optionMark}>✕</Text> : null}
+                    {isCorrect || isWrong ? <AppIcon name={isCorrect ? "check" : "close"} color={C.ink} size={17} /> : null}
                   </Pressable>
                 )
               })}
@@ -254,7 +257,7 @@ function makeStyles(C: ReturnType<typeof getC>, dark: boolean) {
       borderBottomWidth: 1,
       borderBottomColor: dark ? '#30413a' : '#e4e8e5',
     },
-    backButton: { width: 48, minHeight: 44, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center' },
+    backButton: { width: 48, minHeight: 44, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
     backText: { color: C.brand, fontSize: 13, fontWeight: '800' },
     headerTitle: { flex: 1, minWidth: 0, paddingHorizontal: 5, textAlign: 'center', color: C.ink, fontSize: 16, lineHeight: 21, fontWeight: '900' },
     headerSpacer: { width: 44, height: 44, flexShrink: 0 },
@@ -284,7 +287,6 @@ function makeStyles(C: ReturnType<typeof getC>, dark: boolean) {
     wrongLetter: { backgroundColor: '#c94d48' },
     selectedLetterText: { color: '#ffffff' },
     selectedOptionText: { fontWeight: '800' },
-    optionMark: { color: C.ink, fontSize: 17, fontWeight: '900' },
     feedback: { borderRadius: 14, padding: 15, marginTop: 13 },
     feedbackCorrect: { backgroundColor: dark ? '#17392d' : '#e9f8f0' },
     feedbackWrong: { backgroundColor: dark ? '#422523' : '#fff0ef' },
@@ -294,7 +296,6 @@ function makeStyles(C: ReturnType<typeof getC>, dark: boolean) {
     primaryButtonText: { color: dark ? '#10201b' : '#ffffff', fontWeight: '900', fontSize: 15 },
     helperText: { color: C.muted, fontSize: 13, textAlign: 'center', marginTop: 15 },
     resultCard: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 22, alignItems: 'center' },
-    resultEmoji: { fontSize: 48 },
     resultTitle: { color: C.ink, fontSize: 22, fontWeight: '900', marginTop: 10 },
     resultScore: { color: C.brand, fontSize: 38, fontWeight: '900', marginTop: 8 },
     resultText: { color: C.muted, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8 },

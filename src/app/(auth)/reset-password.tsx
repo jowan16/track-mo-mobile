@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as ExpoLinking from 'expo-linking'
@@ -216,7 +217,7 @@ export default function ResetPasswordScreen() {
 
           <View style={styles.card}>
             <View style={styles.statusIcon}>
-              <Text style={styles.statusIconText}>!</Text>
+              <AppIcon name="error" color={styles.statusIconText.color} size={28} />
             </View>
             <Text style={styles.title}>Invalid or expired link</Text>
             <Text style={styles.description}>
@@ -331,7 +332,10 @@ export default function ResetPasswordScreen() {
           </View>
           {confirmError ? <Text style={styles.fieldError}>{confirmError}</Text> : null}
           {confirmPassword && passwordsMatch ? (
-            <Text style={styles.matchText}>✓ Passwords match</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="check" color={styles.matchText.color} size={16} />
+              <Text style={styles.matchText}>Passwords match</Text>
+            </View>
           ) : null}
 
           <Pressable

@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import React, { useState } from 'react'
 import {
@@ -278,26 +279,22 @@ export default function SettingsScreen() {
 
             <View style={styles.themeOptions}>
               {([
-                ['light', '☀', 'Light'],
-                ['dark', '☾', 'Dark'],
-              ] as const).map(([value, icon, label]) => {
+                ['light', 'Light'],
+                ['dark', 'Dark'],
+              ] as const).map(([value, label]) => {
                 const selected = preference === value
 
                 return (
                   <Pressable accessibilityRole="button"
                     key={value}
+                    accessibilityState={{ selected }}
                     style={[
                       styles.themeOption,
                       selected && styles.themeOptionSelected,
                     ]}
                     onPress={() => handleThemeChange(value)}
                   >
-                    <Text style={[
-                      styles.themeIcon,
-                      selected && styles.selectedText,
-                    ]}>
-                      {icon}
-                    </Text>
+                    <AppIcon name={value} color={selected ? styles.selectedText.color : styles.themeIcon.color} />
                     <Text style={[
                       styles.themeLabel,
                       selected && styles.selectedText,

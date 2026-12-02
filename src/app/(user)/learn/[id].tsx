@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import React, { useEffect, useState } from 'react'
@@ -130,7 +131,7 @@ export default function LessonDetailScreen() {
           accessibilityRole="button"
           accessibilityLabel="Back to topics"
         >
-          <Text style={styles.backArrow}>‹</Text>
+          <AppIcon name="back" color={C.brand} size={16} />
           <Text style={styles.backText}>Back to Topics</Text>
         </Pressable>
 
@@ -159,7 +160,10 @@ export default function LessonDetailScreen() {
               style={({ pressed }) => [styles.resourceButton, pressed && styles.resourceButtonPressed]}
               accessibilityRole="link"
             >
-              <Text style={styles.resourceText}>Read more from an official resource ↗</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.resourceText}>Read more from an official resource</Text>
+                <AppIcon name="external" color={styles.resourceText.color} size={16} />
+              </View>
             </Pressable>
 
             <View style={styles.disclaimer}>
@@ -183,7 +187,7 @@ export default function LessonDetailScreen() {
                     accessibilityRole="button"
                   >
                     <Text style={styles.relatedText}>{item.title}</Text>
-                    <Text style={styles.arrow}>›</Text>
+                    <AppIcon name="forward" color={C.muted} />
                   </Pressable>
                 ))}
               </View>
@@ -229,7 +233,6 @@ function makeStyles(dark: boolean, C: ReturnType<typeof getC>) { return StyleShe
     gap: 7,
   },
   backButtonPressed: { opacity: 0.72 },
-  backArrow: { color: C.brand, fontSize: 25, lineHeight: 35, fontWeight: '700', marginTop: -2 },
   backText: { color: C.brand, fontSize: 14, fontWeight: '800' },
   lessonHeading: {
     backgroundColor: C.card,
@@ -312,7 +315,6 @@ function makeStyles(dark: boolean, C: ReturnType<typeof getC>) { return StyleShe
     gap: 12,
   },
   relatedText: { color: C.ink, fontSize: 14, lineHeight: 19, fontWeight: '600', flex: 1, minWidth: 0 },
-  arrow: { color: C.muted, fontSize: 23 },
   error: { color: (dark ? '#ff8178' : '#b42318'), fontSize: 14, lineHeight: 20 },
   emptyTitle: { color: C.ink, fontSize: 17, fontWeight: '800' },
   emptyText: { color: C.muted, fontSize: 14, lineHeight: 20, marginTop: 7 },

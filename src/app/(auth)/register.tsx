@@ -12,7 +12,6 @@ import {
   AuthInfoBox,
   AuthInlineLink,
   AuthNotice,
-  AuthPersonIcon,
   AuthScreen,
   AuthStatusIcon,
   AuthTextField,
@@ -211,7 +210,7 @@ export default function RegisterScreen() {
 
         <AuthTextField
           label="Full Name"
-          icon={<AuthPersonIcon />}
+          icon="person"
           value={fullName}
           onChangeText={(value) => {
             setFullName(value)
@@ -227,7 +226,7 @@ export default function RegisterScreen() {
 
         <AuthTextField
           label="Email"
-          icon="✉"
+          icon="mail"
           value={email}
           onChangeText={(value) => {
             setEmail(value)
@@ -244,7 +243,7 @@ export default function RegisterScreen() {
 
         <AuthTextField
           label="Password"
-          icon="▣"
+          icon="lock"
           secure
           value={password}
           onChangeText={(value) => {
@@ -265,7 +264,7 @@ export default function RegisterScreen() {
 
         <AuthTextField
           label="Confirm Password"
-          icon="▣"
+          icon="lock"
           secure
           value={confirmPassword}
           onChangeText={(value) => {

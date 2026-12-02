@@ -1,3 +1,4 @@
+import { AppIcon, type AppIconName } from '@/components/AppIcon'
 import { useAppTheme } from '@/context/ThemeContext'
 
 import { LinearGradient } from 'expo-linear-gradient'
@@ -72,9 +73,7 @@ type SummaryCardProps = {
   title: string
   amount: string
   description: string
-  symbol: string
-  // Optional vector icon (CategoryIcon key) rendered instead of the text glyph.
-  icon?: string
+  icon: AppIconName
   color: string
   background: string
   styles: any
@@ -101,18 +100,6 @@ function getCOLORS(dark: boolean) { return dark ? {
   danger: '#ff8178',
 } : LIGHT_COLORS }
 
-
-const CATEGORY_SYMBOLS: Record<string, string> = {
-  bus: '↔',
-  'plus-square': '+',
-  utensils: '♨',
-  zap: 'ϟ',
-  play: '▶',
-  'shopping-bag': '▣',
-  home: '⌂',
-  coins: '◉',
-  'piggy-bank': '●',
-}
 
 function localDateString(date: Date) {
   const year = date.getFullYear()
@@ -189,15 +176,10 @@ function getCurrentMonth() {
   })
 }
 
-function getCategorySymbol(icon: string) {
-  return CATEGORY_SYMBOLS[icon] ?? '●'
-}
-
 function SummaryCard({
   title,
   amount,
   description,
-  symbol,
   icon,
   color,
   background,
@@ -216,11 +198,7 @@ function SummaryCard({
   return (
     <View style={styles.summaryCard}>
       <View style={[styles.summaryIcon, { backgroundColor: background }]}>
-        {icon ? (
-          <CategoryIcon icon={icon} color={color} size={42} />
-        ) : (
-          <Text style={[styles.summarySymbol, { color }]}>{symbol}</Text>
-        )}
+        <AppIcon name={icon} color={color} size={25} />
       </View>
 
       <Text
@@ -840,7 +818,7 @@ export default function UserDashboard() {
             </View>
 
             <View style={styles.welcomeBadge}>
-              <Text style={styles.welcomeBadgeText}>● Active</Text>
+              <Text style={styles.welcomeBadgeText}>Active</Text>
             </View>
           </View>
         </LinearGradient>
@@ -875,7 +853,7 @@ export default function UserDashboard() {
           style={styles.savingsCard}
         >
           <View style={styles.savingsIcon}>
-            <CategoryIcon icon="piggy-bank" color={dark ? '#6ee7a8' : '#16a34a'} size={34} />
+            <AppIcon name="piggy-bank" color={dark ? '#6ee7a8' : '#16a34a'} size={20} />
           </View>
 
           <Text
@@ -890,7 +868,7 @@ export default function UserDashboard() {
             {peso(totalSavings)}
           </Text>
           <Text style={styles.summaryDescription} numberOfLines={2}>
-            {peso(savingsThisMonth)} saved this month · View savings ›
+            {peso(savingsThisMonth)} saved this month · View savings
           </Text>
         </Pressable>
 
@@ -899,7 +877,7 @@ export default function UserDashboard() {
             title="Total Expense"
             amount={peso(totalExpense)}
             description="Spent this month"
-            symbol="₱"
+            icon="expenses"
             color={dark ? '#ff8b84' : '#dc2626'}
             background={dark ? '#452321' : '#fee8ea'}
             styles={styles}
@@ -911,7 +889,6 @@ export default function UserDashboard() {
             description={
               totalBudget > 0 ? 'From your monthly budgets' : 'No budget set'
             }
-            symbol="◉"
             icon="target"
             color={dark ? '#55c6b0' : '#0f766e'}
             background={dark ? '#1e3a33' : '#e6f4f1'}
@@ -922,7 +899,7 @@ export default function UserDashboard() {
             title="Tracked Categories"
             amount={String(trackedCategoryCount)}
             description="Active categories"
-            symbol="▦"
+            icon="categories"
             color={dark ? '#a5b4fc' : '#4338ca'}
             background={dark ? '#272a4d' : '#eaedff'}
             styles={styles}
@@ -932,7 +909,7 @@ export default function UserDashboard() {
             title="Expense Entries"
             amount={String(expenseEntryCount)}
             description="Entries this month"
-            symbol="↗"
+            icon="receipt"
             color={dark ? '#fdba74' : '#c2410c'}
             background={dark ? '#42291a' : '#fff1e0'}
             styles={styles}
@@ -974,9 +951,7 @@ export default function UserDashboard() {
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ color: COLORS.brand, fontSize: 25, fontWeight: '800' }}>
-                  +
-                </Text>
+                <AppIcon name="add" color={COLORS.brand} size={22} />
               </View>
 
               <View style={{ flex: 1 }}>
@@ -989,9 +964,7 @@ export default function UserDashboard() {
               </View>
             </View>
 
-            <Text style={{ color: COLORS.brand, fontSize: 24, fontWeight: '700' }}>
-              ›
-            </Text>
+            <AppIcon name="forward" color={COLORS.brand} size={22} />
           </Pressable>
 
           {/* RECEIPT SCANNER SHORTCUT */}
@@ -1023,15 +996,7 @@ export default function UserDashboard() {
                   justifyContent: 'center',
                 }}
               >
-                <Text
-                  style={{
-                    color: (dark ? '#1b2a26' : '#ffffff'),
-                    fontSize: 27,
-                    fontWeight: '800',
-                  }}
-                >
-                  ▧
-                </Text>
+                <AppIcon name="scan-receipt" color={(dark ? '#1b2a26' : '#ffffff')} size={22} />
               </View>
 
               <View style={{ flex: 1 }}>
@@ -1056,15 +1021,7 @@ export default function UserDashboard() {
               </View>
             </View>
 
-            <Text
-              style={{
-                color: (dark ? '#55c6b0' : '#0f766e'),
-                fontSize: 24,
-                fontWeight: '700',
-              }}
-            >
-              ›
-            </Text>
+            <AppIcon name="forward" color={(dark ? '#55c6b0' : '#0f766e')} size={22} />
           </Pressable>
         </View>
 
@@ -1141,7 +1098,7 @@ export default function UserDashboard() {
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ color: COLORS.brand, fontSize: 29, fontWeight: '500' }}>＋</Text>
+                <AppIcon name="add" color={COLORS.brand} size={26} />
               </View>
               <Text style={{ color: COLORS.brand, fontSize: 12.5, fontWeight: '700', marginTop: 8, textAlign: 'center' }}>
                 Add category
@@ -1181,15 +1138,11 @@ export default function UserDashboard() {
                 },
               ]}
             >
-              <Text style={styles.healthIconText}>
-                {totalBudget === 0
-                  ? '—'
-                  : budgetedExpensePercentage >= 100
-                    ? '!'
-                    : budgetedExpensePercentage >= 80
-                      ? '!'
-                      : '✓'}
-              </Text>
+              <AppIcon
+                name={totalBudget === 0 ? 'remove' : budgetedExpensePercentage >= 80 ? 'warning' : 'check'}
+                color={styles.healthIconText.color}
+                size={20}
+              />
             </View>
           </View>
 
@@ -1242,7 +1195,7 @@ export default function UserDashboard() {
 
           {categorySpending.length === 0 ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptySymbol}>▦</Text>
+              <AppIcon name="categories" color={styles.emptySymbol.color} size={26} />
               <Text style={styles.emptyTitle}>No tracked categories yet</Text>
               <Text style={styles.emptyDescription}>
                 Your selected categories will appear here.
@@ -1454,7 +1407,7 @@ export default function UserDashboard() {
 
           {categorySpending.filter((item) => item.budget > 0).length === 0 ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptySymbol}>◉</Text>
+              <AppIcon name="target" color={styles.emptySymbol.color} size={26} />
               <Text style={styles.emptyTitle}>No active budgets</Text>
               <Text style={styles.emptyDescription}>
                 Your active category budgets will appear here.
@@ -1546,7 +1499,7 @@ export default function UserDashboard() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
               <Text style={{ color: COLORS.ink, fontSize: 20, fontWeight: '800' }}>What do you want to track?</Text>
               <Pressable onPress={() => setCategoryModalVisible(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close category picker" disabled={savingCategories}>
-                <Text style={{ color: COLORS.muted, fontSize: 26, lineHeight: 30 }}>×</Text>
+                <AppIcon name="close" color={COLORS.muted} size={24} />
               </Pressable>
             </View>
             <Text style={{ color: COLORS.muted, fontSize: 14, marginBottom: 14 }}>Choose the categories you spend on. You can change them anytime.</Text>
@@ -1582,7 +1535,7 @@ export default function UserDashboard() {
                       {isSelected ? <Text style={{ color: COLORS.brand, fontSize: 12.5, fontWeight: '800', marginTop: 3 }}>Selected</Text> : null}
                     </View>
                     <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 1.5, borderColor: isSelected ? COLORS.brand : '#87938e', backgroundColor: isSelected ? COLORS.brand : (dark ? '#1b2a26' : '#ffffff'), alignItems: 'center', justifyContent: 'center' }}>
-                      {isSelected ? <Text style={{ color: (dark ? '#1b2a26' : '#ffffff'), fontSize: 15, fontWeight: '800', lineHeight: 18 }}>✓</Text> : null}
+                      {isSelected ? <AppIcon name="check" color={dark ? "#1b2a26" : "#ffffff"} size={15} /> : null}
                     </View>
                   </Pressable>
                 )
@@ -1790,10 +1743,6 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  summarySymbol: {
-    fontSize: 22,
-    fontWeight: '800',
-  },
   summaryTitle: {
     color: COLORS.ink,
     fontSize: 15,
@@ -1904,10 +1853,6 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  categorySymbol: {
-    fontSize: 21,
-    fontWeight: '800',
   },
   categoryContent: {
     flex: 1,

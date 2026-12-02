@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import React, { useState } from 'react'
@@ -161,7 +162,8 @@ export default function Financial2048Screen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Back to Financial Literacy">
-          <Text style={styles.backText}>‹ Back</Text>
+          <AppIcon name="back" color={C.brand} size={14} />
+          <Text style={styles.backText}>Back</Text>
         </Pressable>
         <Text style={styles.headerTitle}>2048 Money Mind</Text>
         <View style={styles.headerSpacer} />
@@ -170,7 +172,7 @@ export default function Financial2048Screen() {
       <View style={styles.playArea}>
         <View style={[styles.gameIntro, { width: boardSize }]}>
           <View style={styles.introCopy}>
-            <Text style={styles.eyebrow}>✦ PLAY & LEARN</Text>
+            <Text style={styles.eyebrow}>PLAY & LEARN</Text>
             <Text style={styles.introTitle}>Make every move count.</Text>
           </View>
           <View style={styles.goalBadge}>
@@ -189,7 +191,7 @@ export default function Financial2048Screen() {
             <Text style={styles.scoreValue}>{best}</Text>
           </View>
           <Pressable onPress={reset} style={styles.newGameButton} accessibilityRole="button" accessibilityLabel="Start a new 2048 game">
-            <Text style={styles.restartIcon}>↻</Text>
+            <AppIcon name="refresh" color={styles.restartIcon.color} size={18} />
             <Text style={styles.newGameText}>New game</Text>
           </Pressable>
         </View>
@@ -211,7 +213,8 @@ export default function Financial2048Screen() {
           ))}
           {won && !keepPlaying ? (
             <View style={styles.overlay}>
-              <Text style={styles.overlayTitle}>🎉 You reached 2048!</Text>
+              <AppIcon name="trophy" color={C.brand} size={28} />
+              <Text style={styles.overlayTitle}>You reached 2048!</Text>
               <Text style={styles.overlayText}>Great strategy. Keep playing or start a new round.</Text>
               <Pressable accessibilityRole="button" onPress={() => setKeepPlaying(true)} style={styles.primaryButton}>
                 <Text style={styles.primaryButtonText}>Keep playing</Text>
@@ -232,13 +235,16 @@ export default function Financial2048Screen() {
         </View>
 
         <View style={[styles.swipeHintCard, { width: boardSize }]}>
-          <Text style={styles.swipeHintIcon}>↕</Text>
+          <AppIcon name="swipe" color={C.brand} size={18} />
           <Text style={styles.swipeHint}>Swipe anywhere on the board to merge matching tiles</Text>
         </View>
 
         {!compact ? (
           <View style={[styles.tipCard, { width: boardSize }]}>
-            <Text style={styles.tipTitle}>💡 Money mindset</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="tip" color={C.brand} size={16} />
+              <Text style={styles.tipTitle}>Money mindset</Text>
+            </View>
             <Text style={styles.tipText}>A little planning makes every move count—on the board and with your budget.</Text>
           </View>
         ) : null}
@@ -272,7 +278,7 @@ function makeStyles(C: ReturnType<typeof getC>, dark: boolean) {
       borderBottomWidth: 1,
       borderBottomColor: dark ? '#30413a' : '#e4e8e5',
     },
-    backButton: { width: 48, minHeight: 44, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center' },
+    backButton: { width: 48, minHeight: 44, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
     backText: { color: C.brand, fontSize: 13, fontWeight: '800' },
     headerTitle: { flex: 1, minWidth: 0, paddingHorizontal: 5, textAlign: 'center', color: C.ink, fontSize: 16, lineHeight: 21, fontWeight: '900' },
     headerSpacer: { width: 44, height: 44, flexShrink: 0 },
@@ -303,7 +309,6 @@ function makeStyles(C: ReturnType<typeof getC>, dark: boolean) {
     secondaryButton: { borderWidth: 1, borderColor: '#dce8e1', borderRadius: 11, paddingVertical: 11, paddingHorizontal: 18, alignItems: 'center', marginTop: 9, width: '100%' },
     secondaryButtonText: { color: '#ffffff', fontWeight: '800', fontSize: 14 },
     swipeHintCard: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingVertical: 7 },
-    swipeHintIcon: { color: C.brand, fontSize: 20, fontWeight: '900' },
     swipeHint: { flex: 1, color: C.muted, fontSize: 12.5, lineHeight: 18, fontWeight: '700', textAlign: 'center' },
     tipCard: { backgroundColor: C.soft, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 11 },
     tipTitle: { color: C.ink, fontSize: 13, fontWeight: '900' },

@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -93,22 +94,6 @@ function peso(value: number) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`
-}
-
-function categorySymbol(icon: string) {
-  const symbols: Record<string, string> = {
-    bus: '↔',
-    'plus-square': '+',
-    utensils: '♨',
-    zap: 'ϟ',
-    play: '▶',
-    'shopping-bag': '▣',
-    home: '⌂',
-    coins: '◉',
-    'piggy-bank': '●',
-  }
-
-  return symbols[icon] ?? '●'
 }
 
 function cleanAmount(value: string) {
@@ -618,7 +603,10 @@ export default function BudgetsScreen() {
           onPress={openAdd}
           accessibilityRole="button"
         >
-          <Text style={styles.addButtonText}>＋ New Budget</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <AppIcon name="add" color={styles.addButtonText.color} size={16} />
+            <Text style={styles.addButtonText}>New Budget</Text>
+          </View>
         </Pressable>
 
         {/* ERROR */}
@@ -868,9 +856,10 @@ export default function BudgetsScreen() {
                       onPress={() => openEdit(budget)}
                       accessibilityRole="button"
                     >
-                      <Text style={styles.editButtonText}>
-                        ✎ Edit budget
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <AppIcon name="edit" color={styles.editButtonText.color} size={16} />
+                        <Text style={styles.editButtonText}>Edit budget</Text>
+                      </View>
                     </Pressable>
 
                     <Pressable
@@ -879,11 +868,10 @@ export default function BudgetsScreen() {
                       disabled={archivingId === budget.id}
                       accessibilityRole="button"
                     >
-                      <Text style={styles.archiveButtonText}>
-                        {archivingId === budget.id
-                          ? 'Archiving...'
-                          : '↗ Move to archive'}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <AppIcon name="archive" color={styles.archiveButtonText.color} size={16} />
+                        <Text style={styles.archiveButtonText}>{archivingId === budget.id ? 'Archiving...' : 'Move to archive'}</Text>
+                      </View>
                     </Pressable>
                   </View>
                 </View>
@@ -955,11 +943,12 @@ export default function BudgetsScreen() {
               </View>
 
               <Pressable accessibilityRole="button"
+                accessibilityLabel="Close budget form"
                 style={styles.closeButton}
                 onPress={closeForm}
                 disabled={saving}
               >
-                <Text style={styles.closeButtonText}>×</Text>
+                <AppIcon name="close" color={styles.closeButtonText.color} size={22} />
               </Pressable>
             </View>
 
@@ -1011,7 +1000,7 @@ export default function BudgetsScreen() {
                       </Text>
 
                       {selected ? (
-                        <Text style={styles.selectedCheck}>✓</Text>
+                        <AppIcon name="check" color={styles.selectedCheck.color} size={15} />
                       ) : null}
                     </Pressable>
                   )
@@ -1364,10 +1353,6 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  categorySymbol: {
-    fontSize: 20,
-    fontWeight: '800',
   },
   categoryText: {
     flex: 1,

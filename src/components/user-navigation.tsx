@@ -1,3 +1,5 @@
+import { AppIcon } from '@/components/AppIcon'
+import { LogoutIcon } from '@/components/LogoutIcon'
 import React, { createContext, useContext, useState } from 'react'
 import {
   Image,
@@ -12,7 +14,6 @@ import {
 import { router, usePathname } from 'expo-router'
 import { useAuth } from '@/context/AuthContext'
 import { useAppTheme } from '@/context/ThemeContext'
-import { CategoryIcon } from '@/components/CategoryIcon'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type DrawerContextType = {
@@ -144,7 +145,7 @@ export function UserDrawerProvider({
       path: '/(user)/settings',
       available: true,
     },
-  ]
+  ] as const
 
   return (
     <DrawerContext.Provider value={{ openDrawer: () => setVisible(true) }}>
@@ -180,7 +181,7 @@ export function UserDrawerProvider({
                 accessibilityRole="button"
                 accessibilityLabel="Close menu"
               >
-                <Text style={styles.closeText}>×</Text>
+                <AppIcon name="close" color={styles.closeText.color} size={22} />
               </Pressable>
             </View>
 
@@ -212,9 +213,9 @@ export function UserDrawerProvider({
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
                   >
-                    <CategoryIcon
-                      icon={item.icon}
-                      size={30}
+                    <AppIcon
+                      name={item.icon}
+                      size={18}
                       color={isMenuItemActive(item.path) ? '#0f766e' : (dark ? '#a0ada7' : '#4b5754')}
                     />
                   </View>
@@ -258,10 +259,10 @@ export function UserDrawerProvider({
                 accessibilityLabel="Log out of Track Mo"
               >
                 <View style={styles.logoutIconBox}>
-                  <Text style={styles.logoutIcon}>⇥</Text>
+                  <LogoutIcon color={styles.logoutIcon.color} size={18} />
                 </View>
                 <Text style={styles.logoutText}>Log out</Text>
-                <Text style={styles.logoutChevron}>›</Text>
+                <AppIcon name="forward" color={styles.logoutChevron.color} size={16} />
               </Pressable>
             </View>
           </View>
@@ -283,7 +284,7 @@ export function UserMenuButton() {
       accessibilityRole="button"
       accessibilityLabel="Open navigation menu"
     >
-      <Text style={styles.menuButtonText}>☰</Text>
+      <AppIcon name="menu" color={styles.menuButtonText.color} size={22} />
     </Pressable>
   )
 }

@@ -16,6 +16,7 @@ import {
 } from 'react-native'
 
 import { AdminShell, adminColors } from '@/components/admin/AdminShell'
+import { AppIcon } from '@/components/AppIcon'
 import { CategoryIcon, CATEGORY_ICON_OPTIONS } from '@/components/CategoryIcon'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
@@ -187,7 +188,10 @@ export default function AdminCategoriesScreen() {
   return (
     <AdminShell title="Default categories" subtitle="Manage the category options users can select after their first login.">
       <Pressable accessibilityRole="button" style={styles.newButton} onPress={openNew}>
-        <Text style={styles.newButtonText}>+ New category</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <AppIcon name="add" color={styles.newButtonText.color} size={16} />
+          <Text style={styles.newButtonText}>New category</Text>
+        </View>
       </Pressable>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -271,7 +275,10 @@ export default function AdminCategoriesScreen() {
                   <Text style={styles.previewTitle}>Selected icon</Text>
                   <Text style={styles.previewHex}>{draft?.icon?.startsWith('custom:') ? 'Saved custom image' : CATEGORY_ICON_OPTIONS.find((item) => item.key === draft?.icon)?.name || 'Choose an icon'}</Text>
                 </View>
-                <Text style={styles.iconPickerAction}>{iconPickerOpen ? 'Close  −' : 'Choose  +'}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text style={styles.iconPickerAction}>{iconPickerOpen ? 'Close' : 'Choose'}</Text>
+                  <AppIcon name={iconPickerOpen ? 'remove' : 'add'} color={styles.iconPickerAction.color} size={14} />
+                </View>
               </Pressable>
               {iconPickerOpen ? (
                 <View style={styles.iconPickerPanel}>
@@ -316,6 +323,7 @@ export default function AdminCategoriesScreen() {
                           style={styles.iconChoice}
                           accessibilityRole="button"
                           accessibilityLabel={item.name + ', ' + item.group}
+                          accessibilityState={{ selected: draft?.icon === item.key }}
                         >
                           <CategoryIcon icon={item.key} color={draft?.icon === item.key ? adminColors.primary : '#4B5754'} size={29} />
                           <Text style={[styles.iconChoiceText, draft?.icon === item.key && styles.iconChoiceLabelActive]} numberOfLines={1}>{item.name}</Text>

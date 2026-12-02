@@ -1,3 +1,4 @@
+import { AppIcon, type AppIconName } from '@/components/AppIcon'
 import { LinearGradient } from 'expo-linear-gradient'
 import {
   createContext,
@@ -163,7 +164,6 @@ function createAuthStyles(width: number, height: number) {
     },
     statusSuccess: { backgroundColor: 'rgba(59,232,171,0.14)', borderColor: 'rgba(59,232,171,0.4)' },
     statusError: { backgroundColor: 'rgba(180,35,24,0.18)', borderColor: 'rgba(253,162,155,0.4)' },
-    statusGlyph: { ...text, fontSize: 30, fontWeight: '800' },
 
     // Notices
     notice: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 18 },
@@ -203,11 +203,7 @@ function createAuthStyles(width: number, height: number) {
     },
     inputFocused: { borderColor: C.mint, backgroundColor: 'rgba(255,255,255,0.1)' },
     inputInvalid: { borderColor: C.error },
-    inputIcon: { ...text, color: C.muted, fontSize: 17, width: 28 },
     inputIconBox: { width: 28, justifyContent: 'center' },
-    personIcon: { alignItems: 'center' },
-    personHead: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: C.muted },
-    personBody: { width: 14, height: 7, marginTop: 1.5, borderTopLeftRadius: 7, borderTopRightRadius: 7, borderWidth: 1.5, borderBottomWidth: 0, borderColor: C.muted },
     input: { flex: 1, height: '100%', color: C.ink, fontSize: 15, paddingRight: 6 },
     showButton: { minWidth: 52, minHeight: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
     showText: { ...text, color: C.link, fontSize: 13, fontWeight: '700' },
@@ -443,7 +439,7 @@ export function AuthStatusIcon({ tone }: { tone: 'success' | 'error' }) {
   const success = tone === 'success'
   return (
     <View style={[s.statusIcon, success ? s.statusSuccess : s.statusError]} accessible={false}>
-      <Text style={[s.statusGlyph, { color: success ? C.mint : C.error }]}>{success ? '✓' : '!'}</Text>
+      <AppIcon name={success ? 'check' : 'error'} color={success ? C.mint : C.error} size={28} />
     </View>
   )
 }
@@ -484,20 +480,9 @@ export function AuthInfoBox({ label, value }: { label: string; value: string }) 
   )
 }
 
-// Simple person outline for the Full Name field (matches the muted style of the other field icons).
-export function AuthPersonIcon() {
-  const s = useAuthStyles()
-  return (
-    <View style={s.personIcon}>
-      <View style={s.personHead} />
-      <View style={s.personBody} />
-    </View>
-  )
-}
-
 type AuthTextFieldProps = TextInputProps & {
   label: string
-  icon?: ReactNode
+  icon?: AppIconName
   error?: string
   hint?: string
   hintTone?: 'default' | 'success'
@@ -517,10 +502,10 @@ export const AuthTextField = forwardRef<ComponentRef<typeof TextInput>, AuthText
     <View style={s.field}>
       <Text style={s.label}>{label}</Text>
       <View style={[s.inputContainer, focused ? s.inputFocused : null, error ? s.inputInvalid : null]}>
-        {typeof icon === 'string' ? (
-          <Text style={s.inputIcon}>{icon}</Text>
-        ) : icon ? (
-          <View style={s.inputIconBox}>{icon}</View>
+        {icon ? (
+          <View style={s.inputIconBox}>
+            <AppIcon name={icon} color={C.muted} size={18} />
+          </View>
         ) : null}
         <TextInput
           placeholderTextColor={C.placeholder}
@@ -587,7 +572,7 @@ export function AuthCheckbox({
           accessibilityState={{ checked, disabled }}
           style={[s.checkbox, checked ? s.checkboxChecked : null, error ? s.checkboxInvalid : null]}
         >
-          {checked ? <Text style={s.checkmark}>✓</Text> : null}
+          {checked ? <AppIcon name="check" color={s.checkmark.color} size={14} /> : null}
         </Pressable>
         <Text style={s.checkText}>{children}</Text>
       </View>

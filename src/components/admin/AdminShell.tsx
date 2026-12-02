@@ -1,3 +1,5 @@
+import { AppIcon } from '@/components/AppIcon'
+import { LogoutIcon } from '@/components/LogoutIcon'
 // ui-polish: type-scale
 import { router, useSegments } from 'expo-router'
 import { useState, type ReactNode } from 'react'
@@ -16,11 +18,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuth } from '@/context/AuthContext'
 
 const links = [
-  { label: 'Overview', route: '/(admin)', icon: '⌂' },
-  { label: 'Users', route: '/(admin)/users', icon: '♙' },
-  { label: 'Default categories', route: '/(admin)/categories', icon: '▦' },
-  { label: 'Reports', route: '/(admin)/reports', icon: '▥' },
-  { label: 'Audit log', route: '/(admin)/audit', icon: '▤' },
+  { label: 'Overview', route: '/(admin)', icon: 'home' },
+  { label: 'Users', route: '/(admin)/users', icon: 'users' },
+  { label: 'Default categories', route: '/(admin)/categories', icon: 'categories' },
+  { label: 'Reports', route: '/(admin)/reports', icon: 'chart' },
+  { label: 'Audit log', route: '/(admin)/audit', icon: 'audit' },
 ] as const
 
 export function AdminShell({
@@ -78,7 +80,7 @@ export function AdminShell({
             accessibilityRole="button"
             accessibilityLabel="Open admin navigation menu"
           >
-            <Text style={styles.menuButtonText}>☰</Text>
+            <AppIcon name="menu" color={styles.menuButtonText.color} size={22} />
           </Pressable>
           <View style={styles.brandText}>
             <Text style={styles.brand} numberOfLines={2}>{title}</Text>
@@ -125,7 +127,7 @@ export function AdminShell({
                 accessibilityRole="button"
                 accessibilityLabel="Close menu"
               >
-                <Text style={styles.closeText}>×</Text>
+                <AppIcon name="close" color={styles.closeText.color} size={22} />
               </Pressable>
             </View>
 
@@ -153,9 +155,9 @@ export function AdminShell({
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
                   >
-                    <Text style={[styles.menuIcon, active && styles.activeMenuIcon]}>
-                      {item.icon}
-                    </Text>
+                    <View style={{ width: 30 }}>
+                      <AppIcon name={item.icon} color={active ? styles.activeMenuIcon.color : styles.menuIcon.color} />
+                    </View>
                     <Text style={[styles.menuText, active && styles.activeMenuText]}>
                       {item.label}
                     </Text>
@@ -191,12 +193,12 @@ export function AdminShell({
                 accessibilityLabel="Sign out of Track Mo administration"
               >
                 <View style={styles.drawerSignOutIconBox}>
-                  <Text style={styles.drawerSignOutIcon}>⇥</Text>
+                  <LogoutIcon color={styles.drawerSignOutIcon.color} size={18} />
                 </View>
                 <Text style={styles.drawerSignOutText}>
                   {signingOut ? 'Signing out…' : 'Sign out'}
                 </Text>
-                <Text style={styles.drawerSignOutChevron}>›</Text>
+                <AppIcon name="forward" color={styles.drawerSignOutChevron.color} size={16} />
               </Pressable>
             </View>
           </View>

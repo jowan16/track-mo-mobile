@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 
@@ -254,7 +255,7 @@ export default function ArchiveScreen() {
           onPress={() => setTab('expenses')}
           style={[styles.tab, tab === 'expenses' && styles.activeTab]}
         >
-          <Text style={[styles.tabIcon, tab === 'expenses' && styles.activeTabIcon]}>↗</Text>
+          <AppIcon name="receipt" color={tab === 'expenses' ? styles.activeTabIcon.color : styles.tabIcon.color} size={18} />
           <Text style={[styles.tabText, tab === 'expenses' && styles.activeTabText]}>Expenses</Text>
           <View style={[styles.tabCount, tab === 'expenses' && styles.activeTabCount]}>
             <Text style={[styles.tabCountText, tab === 'expenses' && styles.activeTabCountText]}>{expenses.length}</Text>
@@ -267,7 +268,7 @@ export default function ArchiveScreen() {
           onPress={() => setTab('budgets')}
           style={[styles.tab, tab === 'budgets' && styles.activeTab]}
         >
-          <Text style={[styles.tabIcon, tab === 'budgets' && styles.activeTabIcon]}>▤</Text>
+          <AppIcon name="wallet" color={tab === 'budgets' ? styles.activeTabIcon.color : styles.tabIcon.color} size={18} />
           <Text style={[styles.tabText, tab === 'budgets' && styles.activeTabText]}>Budgets</Text>
           <View style={[styles.tabCount, tab === 'budgets' && styles.activeTabCount]}>
             <Text style={[styles.tabCountText, tab === 'budgets' && styles.activeTabCountText]}>{budgets.length}</Text>
@@ -418,7 +419,7 @@ export default function ArchiveScreen() {
 function EmptyState({ message, styles }: { message: string; styles: ReturnType<typeof makeStyles> }) {
   return (
     <View style={styles.empty}>
-      <Text style={styles.emptyIcon}>▣</Text>
+      <AppIcon name="archive" color={styles.emptyIcon.color} size={28} />
       <Text style={styles.emptyTitle}>Nothing here yet</Text>
       <Text style={styles.muted}>{message}</Text>
     </View>
