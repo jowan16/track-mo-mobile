@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { parseReceiptQR, parseReceiptText } from '@/services/receiptParser'
+import { formatReceiptItemNames, parseReceiptQR, parseReceiptText } from '@/services/receiptParser'
 
 describe('receipt parsing', () => {
   it('extracts merchant, date, total, and payment method from OCR text', () => {
@@ -88,5 +88,54 @@ describe('receipt parsing', () => {
     const parsed = parseReceiptText('GCash\nPayment Failed\nAmount: PHP 75.00')
     expect(parsed.bank_name).toBe('GCash')
     expect(parsed.transaction_status).toBe('Failed')
+  })
+})
+
+describe('receipt item-only details', () => {
+  it('shows medicine product names instead of the whole receipt text', () => {
+    const parsed = parseReceiptText([
+      'MERCURY DRUG',
+      'SALES INVOICE',
+      'DATE: 2026-12-02',
+      'BIOGESIC 15.00',
+      'NEOZEP 30.00',
+      'TOTAL PHP 45.00',
+      'CASH 50.00',
+      'CHANGE 5.00',
+    ].join('\n'))
+    expect(formatReceiptItemNames(parsed.items)).toBe('BIOGESIC\nNEOZEP')
+    expect(formatReceiptItemNames(parsed.items)).not.toMatch(/CASH|TOTAL|DATE|MERCURY/i)
+  })
+
+  it('recognizes separate quantity, product, and price OCR rows', () => {
+    const parsed = parseReceiptText([
+      'OFFICIAL RECEIPT',
+      'BIOGESIC 500MG',
+      '2 PCS',
+      '30.00',
+      'NEOZEP',
+      '20.00',
+      'TOTAL 50.00',
+    ].join('\n'))
+    expect(formatReceiptItemNames(parsed.items)).toContain('BIOGESIC 500MG')
+    expect(formatReceiptItemNames(parsed.items)).toContain('NEOZEP')
+  })
+
+  it('formats structured QR line-item names without transaction metadata', () => {
+    const draft = parseReceiptQR(JSON.stringify({
+      merchant: 'Pharmacy',
+      total: 55,
+      status: 'SUCCESS',
+      items: [
+        { name: 'Biogesic', price: 15 },
+        { name: 'Neozep', price: 40 },
+      ],
+    }))
+    expect(formatReceiptItemNames(draft.items)).toBe('Biogesic\nNeozep')
+  })
+
+  it('leaves Receipt Details blank when the scan contains no product names', () => {
+    const draft = parseReceiptText('GCash\nPAYMENT SUCCESSFUL\nAmount Paid: PHP 500.00\nReference No: 123456\n2026-12-02')
+    expect(formatReceiptItemNames(draft.items)).toBe('')
   })
 })
