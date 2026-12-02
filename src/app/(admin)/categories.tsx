@@ -90,16 +90,6 @@ export default function AdminCategoriesScreen() {
     }
   }, [loadCategories])
 
-  const writeAudit = async (action: string) => {
-    if (!profile) return
-    const { error: auditError } = await supabase.from('audit_log').insert({
-      actor_id: profile.id,
-      actor_name: profile.full_name || profile.email,
-      action,
-    })
-    if (auditError) console.warn('Unable to write audit entry:', auditError.message)
-  }
-
   const openNew = () => {
     setNameError('')
     setColorError('')
@@ -153,13 +143,29 @@ export default function AdminCategoriesScreen() {
         const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
         const slug = `${slugBase}-${Date.now().toString(36)}`
         const sort_order = Math.max(0, ...categories.map((c) => c.sort_order)) + 1
-        const { error: insertError } = await supabase.from('categories').insert({ ...row, slug, sort_order })
+        const { error: insertError } = await supabase.rpc('admin_save_default_category', {
+          p_category_id: null,
+          p_name: name,
+          p_slug: slug,
+          p_icon: row.icon,
+          p_color: row.color,
+          p_bg: row.bg,
+          p_show_in_picker: row.show_in_picker,
+          p_sort_order: sort_order,
+        })
         if (insertError) throw insertError
-        await writeAudit(`Added category "${name}"`)
       } else {
-        const { error: updateError } = await supabase.from('categories').update(row).eq('id', draft.id)
+        const { error: updateError } = await supabase.rpc('admin_save_default_category', {
+          p_category_id: draft.id,
+          p_name: name,
+          p_slug: null,
+          p_icon: row.icon,
+          p_color: row.color,
+          p_bg: row.bg,
+          p_show_in_picker: row.show_in_picker,
+          p_sort_order: null,
+        })
         if (updateError) throw updateError
-        await writeAudit(`Updated category "${name}"`)
       }
       setDraft(null)
       await loadCategories()
@@ -182,20 +188,50 @@ export default function AdminCategoriesScreen() {
 
 
   const softDeleteCategory = (category: Category) => {
-    if (category.is_active && categories.filter((item) => item.id !== category.id && item.is_active && item.show_in_picker).length === 0) {
+    if (
+      category.is_active &&
+      categories.filter((item) => item.id !== category.id && item.is_active && item.show_in_picker).length === 0
+    ) {
       Alert.alert('Keep one category available', 'At least one active category must remain available to users.')
       return
     }
-    Alert.alert('Delete category?', '“' + category.name + '” will be hidden from category selection. Existing expenses and budgets will be preserved.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => { void (async () => {
-        setSaving(true)
-        const { error: deleteError } = await supabase.from('categories').update({ is_active: false }).eq('id', category.id).is('user_id', null)
-        if (deleteError) Alert.alert('Unable to delete category', deleteError.message)
-        else { await writeAudit('Deleted category "' + category.name + '" (soft delete)'); await loadCategories(); Alert.alert('Category deleted', 'The category is hidden. Historical records remain unchanged.') }
-        setSaving(false)
-      })() } },
-    ])
+
+    Alert.alert(
+      'Delete category?',
+      `“${category.name}” will be hidden from category selection. Existing expenses and budgets will be preserved.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              if (saving) return
+              setSaving(true)
+              try {
+                const { error: deleteError } = await supabase.rpc('admin_soft_delete_default_category', {
+                  p_category_id: category.id,
+                })
+                if (deleteError) throw deleteError
+                await loadCategories()
+                Alert.alert('Category deleted', 'The category is hidden. Historical records remain unchanged.')
+              } catch (error) {
+                console.error('Admin category deletion error:', error)
+                const message = error instanceof Error ? error.message.toLowerCase() : ''
+                Alert.alert(
+                  'Unable to delete category',
+                  message.includes('remain visible')
+                    ? 'At least one active category must remain visible in the picker.'
+                    : 'Unable to delete this category. Check your connection and try again.',
+                )
+              } finally {
+                setSaving(false)
+              }
+            })()
+          },
+        },
+      ],
+    )
   }
 
 
