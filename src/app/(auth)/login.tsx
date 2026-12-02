@@ -21,6 +21,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/context/AuthContext'
+import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 import { supabase } from '@/services/supabase'
 
 const LOCK_KEY = 'tmpk_login_lock'
@@ -96,6 +97,10 @@ export default function LoginScreen() {
   const [passwordError, setPasswordError] = useState('')
   const [focused, setFocused] = useState<'email' | 'password' | null>(null)
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null)
+
+  useAutoDismiss(banner, () => setBanner(''))
+  useAutoDismiss(emailError, () => setEmailError(''))
+  useAutoDismiss(passwordError, () => setPasswordError(''))
 
   const handleLogin = async () => {
     Keyboard.dismiss()
