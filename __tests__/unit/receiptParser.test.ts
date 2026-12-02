@@ -91,6 +91,89 @@ describe('receipt parsing', () => {
   })
 })
 
+describe('GCash payment screenshot recognition', () => {
+  const exampleConfirmation = [
+    'Payment',
+    'MCDO 964 CORDOVASOK1',
+    'Paid via GCash',
+    'Amount 177.00',
+    'Total ₱ 177.00',
+    'Your payment was successfully processed. You may present',
+    'reference number below as your proof of payment.',
+    'Date Dec 03, 2026 12:24 AM',
+    'Reference No. 544876638',
+    'QRPH Invoice No. 191188',
+    'Merry GCash',
+    'TikTok Shop',
+    'Get ₱20 OFF',
+    'No minimum spend',
+    'Pay Online With GCash',
+    'Download',
+    'Share',
+  ].join('\n')
+
+  it('reads the visible GCash confirmation details without taking a promotional offer as a purchase', () => {
+    const receipt = parseReceiptText(exampleConfirmation)
+
+    expect(receipt.merchant_name).toBe('MCDO 964 CORDOVASOK1')
+    expect(receipt.bank_name).toBe('GCash')
+    expect(receipt.payment_method).toBe('E-wallet')
+    expect(receipt.suggestedCategory).toBe('Food & Water')
+    expect(receipt.total).toBe(177)
+    expect(receipt.receipt_date).toBe('2026-12-03')
+    expect(receipt.transaction_status).toBe('Successful')
+    expect(receipt.receipt_type).toBe('payment')
+    expect(receipt.reference_number).toBe('544876638')
+    expect(receipt.invoice_number).toBe('191188')
+    expect(formatReceiptItemPrices(receipt.items)).toBe('')
+  })
+
+  it('retains the paid-to merchant even if a different known store is advertised below', () => {
+    const receipt = parseReceiptText([
+      'Payment',
+      'MCDO 964 CORDOVASOK1',
+      'Paid via GCash',
+      'Total ₱ 177.00',
+      'Payment Successfully Processed',
+      'Reference No. 544876638',
+      'Promotional offer from WATSONS',
+    ].join('\n'))
+    expect(receipt.merchant_name).toBe('MCDO 964 CORDOVASOK1')
+    expect(receipt.suggestedCategory).toBe('Food & Water')
+  })
+
+  it('recognizes reference and invoice numbers on lines after their labels', () => {
+    const receipt = parseReceiptText([
+      'Payment',
+      'MCDO 964 CORDOVASOK1',
+      'Paid via GCash',
+      'Total ₱177.00',
+      'Payment Successful',
+      'Reference No.',
+      '544876638',
+      'QRPH Invoice No.',
+      '191188',
+    ].join('\n'))
+    expect(receipt.reference_number).toBe('544876638')
+    expect(receipt.invoice_number).toBe('191188')
+  })
+
+  it('reads invoice and reference fields from structured completed-payment QR data', () => {
+    const receipt = parseReceiptQR(JSON.stringify({
+      merchant: 'MCDO 964 CORDOVASOK1',
+      bank: 'GCash',
+      amount: 177,
+      status: 'SUCCESS',
+      transactionId: 'ref12345',
+      qrph_invoice_no: 'inv12345',
+    }))
+    expect(receipt.reference_number).toBe('ref12345')
+    expect(receipt.invoice_number).toBe('inv12345')
+    expect(receipt.bank_name).toBe('GCash')
+    expect(receipt.suggestedCategory).toBe('Food & Water')
+  })
+})
+
 describe('QR payment merchant and provider separation', () => {
   it('detects the actual store separately from GCash on an OCR payment confirmation', () => {
     const parsed = parseReceiptText([
