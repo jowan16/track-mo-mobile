@@ -84,6 +84,7 @@ function thenableQuery(table: string) {
     order: jest.fn(() => query),
     limit: jest.fn(() => query),
     eq: jest.fn(() => query),
+    is: jest.fn(() => query),
     then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
       Promise.resolve(mockTableResults[table]).then(resolve, reject),
   }
@@ -291,6 +292,24 @@ describe('Admin System Reports screen validation and retry', () => {
     expect(html).toContain('>12</strong>')
     expect(html).toContain('Jun 2026')
     expect(html).toContain('Food')
+  })
+})
+
+describe('Admin Overview legacy Savings category', () => {
+  it('hides Savings from default categories without removing regular categories', async () => {
+    const { default: Overview } = require('@/app/(admin)/index') as typeof import('@/app/(admin)/index')
+    mockTableResults.categories = {
+      data: [
+        { id: 3, slug: 'savings', name: 'Savings', icon: 'piggy-bank', color: '#123456' },
+        { id: 7, slug: 'food-water', name: 'Food & Water', icon: 'restaurant', color: '#123456' },
+        { id: 9, slug: 'others', name: 'Others', icon: 'dots', color: '#123456' },
+      ],
+      error: null,
+    }
+    await renderScreen(Overview)
+    expect(host.textContent).toContain('Food & Water')
+    expect(host.textContent).toContain('Others')
+    expect(host.textContent).not.toContain('Savings')
   })
 })
 
