@@ -1327,6 +1327,12 @@ export default function ExpensesScreen() {
 
                   {/* CATEGORY */}
                   <Text style={styles.fieldLabel}>Category</Text>
+                  {receiptContext.draft.suggestedCategory !== 'Others' &&
+                    !findReceiptCategory(availableCategories, receiptContext.draft.suggestedCategory) ? (
+                    <Text style={styles.fieldHint}>
+                      Suggested category: {receiptContext.draft.suggestedCategory}. This category is not in your tracked categories. Enable it in your category settings or choose an available category.
+                    </Text>
+                  ) : null}
                   {availableCategories.length === 0 ? (
                     <Text style={styles.fieldHint}>No active categories are available right now.</Text>
                   ) : (
@@ -1507,12 +1513,6 @@ export default function ExpensesScreen() {
                   !availableCategories.some((category) => category.id === editing.category_id) ? (
                     <Text style={styles.fieldHint}>
                       This expense uses a category you no longer track. You can keep it unchanged or choose a currently tracked category.
-                    </Text>
-                  ) : null}
-                  {receiptContext && receiptContext.draft.suggestedCategory !== 'Others' &&
-                    !findReceiptCategory(availableCategories, receiptContext.draft.suggestedCategory) ? (
-                    <Text style={styles.fieldHint}>
-                      Suggested category: {receiptContext.draft.suggestedCategory}. This category is not in your tracked categories. Enable it in your category settings or choose an available category.
                     </Text>
                   ) : null}
                   {availableCategories.length === 0 ? (
