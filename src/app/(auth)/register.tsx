@@ -61,8 +61,10 @@ export default function RegisterScreen() {
       nextErrors.password = passwordMessage
     }
 
-    if (!confirmPassword || password !== confirmPassword) {
-      nextErrors.confirmPassword = 'Passwords do not match.'
+    const hasPasswordMismatch = Boolean(confirmPassword) && password !== confirmPassword
+    setPasswordMismatch(hasPasswordMismatch)
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = 'Please confirm your password.'
     }
 
     if (!acceptedTerms) {
@@ -262,6 +264,7 @@ export default function RegisterScreen() {
           onChangeText={(value) => {
             setPassword(value)
             setErrors((previous) => ({ ...previous, password: '' }))
+            setPasswordMismatch(Boolean(confirmPassword) && value !== confirmPassword)
           }}
           placeholder="Create a password"
           // Prevent Android/iOS password autofill from inserting different
@@ -283,6 +286,7 @@ export default function RegisterScreen() {
           onChangeText={(value) => {
             setConfirmPassword(value)
             setErrors((previous) => ({ ...previous, confirmPassword: '' }))
+            setPasswordMismatch(Boolean(value) && password !== value)
           }}
           placeholder="Re-enter your password"
           autoComplete="off"
