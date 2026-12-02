@@ -1,5 +1,5 @@
 import { useAppTheme } from '@/context/ThemeContext'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -10,11 +10,12 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 
 import { UserPageHeader } from '@/components/user-navigation'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
+import { listSavingsContributions } from '@/services/savings'
 
 type Mode = 'weekly' | 'monthly' | 'yearly'
 
@@ -85,6 +86,7 @@ export default function ReportsScreen() {
   const styles = makeStyles(dark, C)
 
   const { profile } = useAuth()
+  const hasFocusedOnce = useRef(false)
   const today = new Date()
 
   const [mode, setMode] = useState<Mode>('weekly')
@@ -141,20 +143,17 @@ export default function ReportsScreen() {
             .eq('user_id', profile.id).eq('is_archived', false)
             .eq('month', month).eq('year', year),
 
-          supabase.from('savings_contributions').select('amount,saved_on')
-            .eq('user_id', profile.id)
-            .lte('saved_on', dateKey(new Date())),
+          listSavingsContributions(profile.id),
         ])
 
       if (categoryResult.error) throw categoryResult.error
       if (trackedResult.error) throw trackedResult.error
       if (expenseResult.error) throw expenseResult.error
       if (budgetResult.error) throw budgetResult.error
-      if (savingsResult.error) throw savingsResult.error
-
       setSavings(
-        ((savingsResult.data ?? []) as { amount: number; saved_on: string }[])
-          .map((item) => ({ ...item, amount: Number(item.amount) })),
+        savingsResult
+          .filter((item) => item.saved_on <= dateKey(new Date()))
+          .map((item) => ({ amount: item.amount, saved_on: item.saved_on })),
       )
 
       const trackedIds = new Set(
@@ -219,6 +218,15 @@ export default function ReportsScreen() {
       void supabase.removeChannel(channel)
     }
   }, [loadReport, profile?.id])
+
+  // Returning from the Savings page should refresh report figures.
+  useFocusEffect(useCallback(() => {
+    if (!hasFocusedOnce.current) {
+      hasFocusedOnce.current = true
+      return
+    }
+    void loadReport()
+  }, [loadReport]))
 
   const refresh = async () => {
     setRefreshing(true)
