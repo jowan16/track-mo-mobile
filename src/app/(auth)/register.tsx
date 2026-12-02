@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
+import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 
 import {
   AuthBrand,
@@ -34,6 +35,12 @@ export default function RegisterScreen() {
   const [resending, setResending] = useState(false)
   const [resendFeedback, setResendFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [passwordMismatch, setPasswordMismatch] = useState(false)
+
+  useAutoDismiss(banner, () => setBanner(''))
+  useAutoDismiss(errors, () => setErrors({}))
+  useAutoDismiss(passwordMismatch, () => setPasswordMismatch(false))
+  useAutoDismiss(resendFeedback, () => setResendFeedback(null))
 
   const handleRegister = async () => {
     if (loading) return
@@ -283,7 +290,7 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           editable={!loading}
-          error={errors.confirmPassword}
+          error={errors.confirmPassword || (passwordMismatch ? 'Passwords do not match.' : '')}
         />
 
         <AuthCheckbox
