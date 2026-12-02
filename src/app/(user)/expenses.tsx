@@ -782,6 +782,8 @@ export default function ExpensesScreen() {
               raw_text: receiptContext.rawText,
               qr_payload: receiptContext.qrPayload || null,
               bank_name: receiptContext.draft.bank_name?.trim() || null,
+              reference_number: receiptContext.draft.reference_number?.trim() || null,
+              invoice_number: receiptContext.draft.invoice_number?.trim() || null,
               transaction_status: receiptContext.draft.transaction_status || null,
               confirmed_at: new Date().toISOString(),
             },
@@ -1325,6 +1327,37 @@ export default function ExpensesScreen() {
                     The bank or e-wallet used for payment, not the recipient.
                   </Text>
 
+                  {receiptContext.draft.receipt_type === 'payment' ? (
+                    <>
+                      <Text style={styles.fieldLabel}>Reference No. (optional)</Text>
+                      <TextInput
+                        style={styles.input}
+                        value={receiptContext.draft.reference_number || ''}
+                        onChangeText={(value) => setReceiptContext((current) => current ? ({
+                          ...current,
+                          draft: { ...current.draft, reference_number: value.slice(0, 100) },
+                        }) : current)}
+                        placeholder="Payment reference number"
+                        placeholderTextColor="#84908b"
+                        editable={!saving}
+                        maxLength={100}
+                      />
+                      <Text style={styles.fieldLabel}>QRPH Invoice No. (optional)</Text>
+                      <TextInput
+                        style={styles.input}
+                        value={receiptContext.draft.invoice_number || ''}
+                        onChangeText={(value) => setReceiptContext((current) => current ? ({
+                          ...current,
+                          draft: { ...current.draft, invoice_number: value.slice(0, 100) },
+                        }) : current)}
+                        placeholder="Invoice number, if shown"
+                        placeholderTextColor="#84908b"
+                        editable={!saving}
+                        maxLength={100}
+                      />
+                    </>
+                  ) : null}
+
                   {/* CATEGORY */}
                   <Text style={styles.fieldLabel}>Category</Text>
                   {receiptContext.draft.suggestedCategory !== 'Others' &&
@@ -1397,12 +1430,16 @@ export default function ExpensesScreen() {
                   <Text style={styles.fieldHint}>Enter a positive amount. Up to 2 decimal places.</Text>
 
                   {/* RECEIPT DETAILS */}
-                  <Text style={styles.fieldLabel}>Receipt Details</Text>
+                  <Text style={styles.fieldLabel}>
+                    {receiptContext.draft.receipt_type === 'payment' ? 'Payment Note (optional)' : 'Receipt Details'}
+                  </Text>
                   <TextInput
                     style={[styles.input, styles.noteInput, styles.receiptDetailsInput]}
                     value={form.note}
                     onChangeText={(value) => updateForm({ note: value.slice(0, 10000) })}
-                    placeholder={'Enter purchased items and prices, one per line.'}
+                    placeholder={receiptContext.draft.receipt_type === 'payment'
+                      ? 'Optional note about this payment'
+                      : 'Enter purchased items and prices, one per line.'}
                     placeholderTextColor="#84908b"
                     multiline
                     textAlignVertical="top"
@@ -1413,9 +1450,11 @@ export default function ExpensesScreen() {
                     <Text style={styles.fieldError}>{fieldErrors.note}</Text>
                   ) : null}
                   <Text style={styles.fieldHint}>
-                    {form.note.trim()
-                      ? 'Purchased items and their prices only. If any text is blurry, incorrect, or missing, you can edit or type the details manually before saving.'
-                      : 'No purchased items or prices were detected. If the receipt is blurry, scan it again or type the purchased items and prices manually.'}
+                    {receiptContext.draft.receipt_type === 'payment'
+                      ? 'Payment confirmations may not show individual products. You can add an optional note.'
+                      : form.note.trim()
+                        ? 'Purchased items and their prices only. If any text is blurry, incorrect, or missing, you can edit or type the details manually before saving.'
+                        : 'No purchased items or prices were detected. If the receipt is blurry, scan it again or type the purchased items and prices manually.'}
                   </Text>
                   <Text style={styles.characterCount}>{form.note.length}/10000 characters</Text>
 
