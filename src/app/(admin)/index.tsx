@@ -13,6 +13,7 @@ import {
 import { AdminShell, adminColors } from '@/components/admin/AdminShell'
 import { supabase } from '@/services/supabase'
 import { adminStatCards } from '@/utils/adminHelpers'
+import { isSavingsExpenseCategory } from '@/utils/categoryHelpers'
 import { adminStatsFromRpc } from '@/utils/adminDashboardCounts'
 
 type Stats = {
@@ -33,6 +34,7 @@ type Account = {
 
 type Category = {
   id: number
+  slug: string
   name: string
   icon: string
   color: string
@@ -61,10 +63,10 @@ export default function AdminOverviewScreen() {
           .limit(5),
         supabase
           .from('categories')
-          .select('id, name, icon, color, is_active')
+          .select('id, slug, name, icon, color, is_active')
+          .is('user_id', null)
           .eq('is_active', true)
-          .order('sort_order')
-          .limit(4),
+          .order('sort_order'),
       ])
       if (currentRequestId !== requestId.current) return
 
@@ -79,7 +81,9 @@ export default function AdminOverviewScreen() {
 
       setStats(validStats)
       setAccounts((accountsResult.data ?? []) as Account[])
-      setCategories((categoriesResult.data ?? []) as Category[])
+      setCategories(((categoriesResult.data ?? []) as Category[])
+        .filter((category) => !isSavingsExpenseCategory(category))
+        .slice(0, 4))
     } catch (err) {
       if (currentRequestId === requestId.current) {
         setStats(null)
