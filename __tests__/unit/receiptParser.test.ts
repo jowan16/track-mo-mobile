@@ -103,7 +103,7 @@ describe('receipt item-only details', () => {
       'CASH 50.00',
       'CHANGE 5.00',
     ].join('\n'))
-    expect(formatReceiptItemNames(parsed.items)).toBe('BIOGESIC\nNEOZEP')
+    expect(formatReceiptItemNames(parsed.items)).toBe('BIOGESIC × 1\nNEOZEP × 1')
     expect(formatReceiptItemNames(parsed.items)).not.toMatch(/CASH|TOTAL|DATE|MERCURY/i)
   })
 
@@ -117,8 +117,8 @@ describe('receipt item-only details', () => {
       '20.00',
       'TOTAL 50.00',
     ].join('\n'))
-    expect(formatReceiptItemNames(parsed.items)).toContain('BIOGESIC 500MG')
-    expect(formatReceiptItemNames(parsed.items)).toContain('NEOZEP')
+    expect(formatReceiptItemNames(parsed.items)).toContain('BIOGESIC 500MG × 2')
+    expect(formatReceiptItemNames(parsed.items)).toContain('NEOZEP × 1')
   })
 
   it('formats structured QR line-item names without transaction metadata', () => {
@@ -131,7 +131,7 @@ describe('receipt item-only details', () => {
         { name: 'Neozep', price: 40 },
       ],
     }))
-    expect(formatReceiptItemNames(draft.items)).toBe('Biogesic\nNeozep')
+    expect(formatReceiptItemNames(draft.items)).toBe('Biogesic × 1\nNeozep × 1')
   })
 
   it('ignores payment summary labels as item names', () => {
@@ -155,7 +155,52 @@ describe('receipt item-only details', () => {
       'Amount Paid: PHP 50.00',
       'CHANGE 5.00',
     ].join('\n'))
-    expect(formatReceiptItemNames(receipt.items)).toBe('BIOGESIC\nNEOZEP')
+    expect(formatReceiptItemNames(receipt.items)).toBe('BIOGESIC × 1\nNEOZEP × 1')
+  })
+
+  it('rejects the ORDER X @ column heading as an item', () => {
+    const draft = parseReceiptText([
+      'PHARMACY SALES INVOICE',
+      'ORDER X @',
+      '225.00',
+      'TOTAL 225.00',
+      'CASH',
+    ].join('\n'))
+    expect(formatReceiptItemNames(draft.items)).toBe('')
+  })
+
+  it('extracts quantities from two-price product rows without keeping their prices', () => {
+    const draft = parseReceiptText([
+      'MERCURY DRUG',
+      'ORDER X @',
+      'BIOGESIC 2 PCS 15.00 30.00',
+      'NEOZEP 3 20.00 60.00',
+      'TOTAL 90.00',
+    ].join('\n'))
+    expect(formatReceiptItemNames(draft.items)).toBe('BIOGESIC × 2\nNEOZEP × 3')
+  })
+
+  it('extracts quantities written before names or with an x suffix', () => {
+    const draft = parseReceiptText([
+      'MERCURY DRUG',
+      '2 BIOGESIC 30.00',
+      'NEOZEP x3 60.00',
+      'TOTAL 90.00',
+    ].join('\n'))
+    expect(formatReceiptItemNames(draft.items)).toBe('BIOGESIC × 2\nNEOZEP × 3')
+  })
+
+  it('shows structured QR quantities and excludes item prices', () => {
+    const draft = parseReceiptQR(JSON.stringify({
+      merchant: 'Pharmacy',
+      amount: 150,
+      status: 'SUCCESS',
+      items: [
+        { name: 'Biogesic', quantity: 2, price: 15, line_total: 30 },
+        { name: 'Neozep', quantity: 3, price: 40, line_total: 120 },
+      ],
+    }))
+    expect(formatReceiptItemNames(draft.items)).toBe('Biogesic × 2\nNeozep × 3')
   })
 
   it('leaves Receipt Details blank when the scan contains no product names', () => {
