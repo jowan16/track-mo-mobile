@@ -27,6 +27,7 @@ import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { queryPages } from '@/services/queryPages'
 import { supabase, withValidSession } from '@/services/supabase'
+import { validateReceiptRoute } from '@/services/receiptValidation'
 import {
   cleanAmount,
   getAmountError,
@@ -514,6 +515,18 @@ export default function ExpensesScreen() {
     const timer = setTimeout(() => {
       try {
         const draft = JSON.parse(receiptDraft) as import('@/services/receiptParser').ParsedReceipt
+        // Defense in depth: old cached scanner routes may still carry raw OCR
+        // from a non-receipt image. Never open the form for those payloads.
+        const receiptCheck = validateReceiptRoute({
+          draft,
+          receiptRawText: params.receiptRawText,
+          receiptQrPayload: params.receiptQrPayload,
+          receiptSource: params.receiptSource,
+        })
+        if (!receiptCheck.accepted) {
+          Alert.alert('Not a valid receipt', receiptCheck.reason)
+          return
+        }
         // Match the OCR suggestion against the user's active, selected categories.
         // The form remains editable if no matching category is available.
         const category = findReceiptCategory(availableCategories, draft.suggestedCategory, params.receiptRawText || '')
