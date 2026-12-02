@@ -65,7 +65,7 @@ export async function listSavingsContributions(
     .order('id', { ascending: false })
     .range(start, end))
 
-  if (error) throw new Error('Unable to load savings: ' + error.message)
+  if (error) throw new Error('Unable to load savings. Please try again.')
 
   return ((data ?? []) as SavingsContribution[]).map((item) => ({
     ...item,
@@ -106,7 +106,7 @@ export async function addSavingsContribution(
     .select(SELECT_COLUMNS)
     .single()
 
-  if (error) throw new Error('Unable to save contribution: ' + error.message)
+  if (error) throw new Error('Unable to save this contribution. Please try again.')
   if (!data) throw new Error('No savings record was returned.')
   return { ...(data as SavingsContribution), amount: Number(data.amount) }
 }
@@ -121,6 +121,6 @@ export async function deleteSavingsContribution(userId: string, id: string) {
     .eq('user_id', userId)
     .select('id')
 
-  if (error) throw new Error('Unable to delete contribution: ' + error.message)
+  if (error) throw new Error('Unable to delete this contribution. Please try again.')
   if (!data?.length) throw new Error('Savings entry was not found or already deleted.')
 }
