@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import React, { useState } from 'react'
 import {
@@ -591,7 +592,7 @@ export default function ReportExportScreen() {
           </Text>
         </View>
 
-        <Pressable
+        <Pressable accessibilityRole="button"
           disabled={loading}
           onPress={exportReport}
           style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryButtonPressed, loading && styles.disabledButton]}
@@ -606,7 +607,7 @@ export default function ReportExportScreen() {
           )}
         </Pressable>
 
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
           <Text style={styles.backText}>Back to Reports</Text>
         </Pressable>
       </ScrollView>
@@ -616,55 +617,58 @@ export default function ReportExportScreen() {
 
 function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.background },
-  content: { padding: 16, paddingBottom: 36, gap: 14 },
+  content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center', padding: 16, paddingBottom: 36, gap: 14 },
   introCard: { backgroundColor: C.card, borderRadius: 17, borderWidth: 1, borderColor: C.line, padding: 16, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
   introIcon: { width: 48, height: 48, borderRadius: 13, backgroundColor: dark ? '#203d36' : '#e5f3ef', alignItems: 'center', justifyContent: 'center' },
-  introIconText: { color: C.brand, fontSize: 12, fontWeight: '900' },
+  introIconText: { color: C.brand, fontSize: 13, fontWeight: '900' },
   introCopy: { flex: 1, minWidth: 150, gap: 4 },
   introTitle: { color: C.ink, fontSize: 17, fontWeight: '900' },
-  introDescription: { color: C.muted, fontSize: 12, lineHeight: 17 },
+  introDescription: { color: C.muted, fontSize: 13, lineHeight: 17 },
   periodPill: { backgroundColor: dark ? '#203d36' : '#e5f3ef', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
-  periodPillText: { color: C.brand, fontSize: 11, fontWeight: '800' },
+  periodPillText: { color: C.brand, fontSize: 12.5, fontWeight: '800' },
   sectionCard: { backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 15, gap: 12 },
   sectionHeading: { gap: 4 },
   sectionTitle: { color: C.ink, fontSize: 15, fontWeight: '900' },
-  sectionHint: { color: C.muted, fontSize: 11, lineHeight: 16 },
+  sectionHint: { color: C.muted, fontSize: 12.5, lineHeight: 18 },
   formatGrid: { flexDirection: 'row', gap: 10 },
   formatCard: { flex: 1, minWidth: 0, minHeight: 142, borderWidth: 1, borderColor: C.line, borderRadius: 13, padding: 11, gap: 7, backgroundColor: C.background },
   formatCardSelected: { borderColor: C.brand, backgroundColor: dark ? '#203d36' : '#f0f8f5' },
   formatIcon: { width: 40, height: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   csvIcon: { backgroundColor: dark ? '#29483f' : '#e0f2eb' },
   pdfIcon: { backgroundColor: dark ? '#4a302d' : '#fff0ed' },
-  formatIconText: { color: C.brand, fontSize: 11, fontWeight: '900' },
+  formatIconText: { color: C.brand, fontSize: 12.5, fontWeight: '900' },
   pdfText: { color: dark ? '#ff9b8e' : '#bd3e32' },
-  formatName: { color: C.ink, fontSize: 12, fontWeight: '800' },
-  formatDescription: { color: C.muted, fontSize: 10, lineHeight: 14 },
+  formatName: { color: C.ink, fontSize: 13, fontWeight: '800' },
+  formatDescription: { color: C.muted, fontSize: 12, lineHeight: 17 },
   selectionMark: { position: 'absolute', top: 9, right: 9, width: 19, height: 19, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   selectionMarkActive: { backgroundColor: C.brand, borderColor: C.brand },
-  checkMark: { color: '#ffffff', fontSize: 12, fontWeight: '900' },
+  checkMark: { color: '#ffffff', fontSize: 13, fontWeight: '900' },
   reportType: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, backgroundColor: C.background },
   reportTypeSelected: { borderColor: C.brand, backgroundColor: dark ? '#203d36' : '#f0f8f5' },
   reportTypeCopy: { flex: 1, gap: 4 },
-  reportTypeTitle: { color: C.ink, fontSize: 13, fontWeight: '800' },
-  reportTypeDescription: { color: C.muted, fontSize: 11, lineHeight: 16 },
+  reportTypeTitle: { color: C.ink, fontSize: 14, fontWeight: '800' },
+  reportTypeDescription: { color: C.muted, fontSize: 12.5, lineHeight: 18 },
   radioOuter: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   radioOuterSelected: { borderColor: C.brand },
   radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.brand },
   archiveOptions: { flexDirection: 'row', gap: 10 },
   archiveOption: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, gap: 4, backgroundColor: C.background },
   archiveOptionSelected: { borderColor: C.brand, backgroundColor: dark ? '#203d36' : '#f0f8f5' },
-  archiveOptionTitle: { color: C.ink, fontSize: 13, fontWeight: '800' },
-  archiveOptionHint: { color: C.muted, fontSize: 10, lineHeight: 14 },
+  archiveOptionTitle: { color: C.ink, fontSize: 14, fontWeight: '800' },
+  archiveOptionHint: { color: C.muted, fontSize: 12, lineHeight: 17 },
   selectedText: { color: C.brand },
   periodCard: { backgroundColor: C.card, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 15, gap: 5 },
-  periodCardTitle: { color: C.muted, fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },
+  periodCardTitle: { color: C.muted, fontSize: 12.5, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },
   periodCardValue: { color: C.ink, fontSize: 19, fontWeight: '900' },
-  periodCardDescription: { color: C.muted, fontSize: 11, lineHeight: 17 },
+  periodCardDescription: { color: C.muted, fontSize: 12.5, lineHeight: 17 },
   primaryButton: { backgroundColor: C.brand, borderRadius: 13, paddingVertical: 15, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 58 },
   primaryButtonPressed: { opacity: 0.88 },
   disabledButton: { opacity: 0.65 },
-  primaryButtonText: { color: '#ffffff', fontSize: 14, fontWeight: '900' },
-  primaryButtonHint: { color: '#d8efeb', fontSize: 10, fontWeight: '600' },
+  primaryButtonText: { color: '#ffffff', fontSize: 15, fontWeight: '900' },
+  primaryButtonHint: { color: '#d8efeb', fontSize: 12, fontWeight: '600' },
   backButton: { alignItems: 'center', padding: 12 },
-  backText: { color: C.brand, fontWeight: '800', fontSize: 13 },
+  backText: { color: C.brand, fontWeight: '800', fontSize: 14 },
 }) }

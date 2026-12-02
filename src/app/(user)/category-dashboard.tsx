@@ -1,3 +1,5 @@
+import { AppIcon } from '@/components/AppIcon'
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
@@ -29,18 +31,6 @@ type Category = {
   sort_order: number
 }
 
-const CATEGORY_SYMBOLS: Record<string, string> = {
-  bus: '↔',
-  'plus-square': '+',
-  utensils: '♨',
-  zap: 'ϟ',
-  play: '▶',
-  'shopping-bag': '▣',
-  home: '⌂',
-  coins: '◉',
-  'piggy-bank': '●',
-}
-
 const HINTS: Record<string, string> = {
   transportation: 'Fare, fuel, commute',
   medicine: 'Meds, checkups',
@@ -49,7 +39,8 @@ const HINTS: Record<string, string> = {
   entertainment: 'Movies, games, outings',
   shopping: 'Clothes, gadgets, other items',
   rent: 'Housing and dorm',
-  'others-savings': 'Other costs and savings',
+  others: 'Miscellaneous expenses',
+  savings: 'Use the separate Savings page instead',
 }
 
 export default function CategoryDashboardScreen() {
@@ -79,6 +70,7 @@ export default function CategoryDashboardScreen() {
         .select('id, slug, name, icon, color, bg, is_active, show_in_picker, sort_order')
         .eq('is_active', true)
         .eq('show_in_picker', true)
+        .neq('slug', 'savings')
         .order('sort_order')
 
       if (!mounted) return
@@ -185,7 +177,7 @@ export default function CategoryDashboardScreen() {
         ) : loadError ? (
           <View style={styles.errorCard}>
             <Text style={styles.errorText}>{loadError}</Text>
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={styles.retryButton}
               onPress={() => {
                 setLoadError('')
@@ -195,6 +187,7 @@ export default function CategoryDashboardScreen() {
                   .select('id, slug, name, icon, color, bg, is_active, show_in_picker, sort_order')
                   .eq('is_active', true)
                   .eq('show_in_picker', true)
+                  .neq('slug', 'savings')
                   .order('sort_order')
                   .then(({ data, error }) => {
                     if (error) {
@@ -221,7 +214,7 @@ export default function CategoryDashboardScreen() {
               <Text style={styles.selectionCount}>
                 {selectedCount} {selectedCount === 1 ? 'category' : 'categories'} selected
               </Text>
-              <Pressable onPress={toggleAll} disabled={saving}>
+              <Pressable accessibilityRole="button" onPress={toggleAll} disabled={saving}>
                 <Text style={styles.selectAllText}>
                   {allSelected ? 'Clear all' : 'Select all'}
                 </Text>
@@ -231,7 +224,6 @@ export default function CategoryDashboardScreen() {
             <View style={styles.grid}>
               {categories.map((category) => {
                 const selected = selectedIds.has(category.id)
-                const symbol = CATEGORY_SYMBOLS[category.icon] ?? '●'
 
                 return (
                   <Pressable
@@ -261,7 +253,7 @@ export default function CategoryDashboardScreen() {
                           selected && styles.checkboxSelected,
                         ]}
                       >
-                        {selected ? <Text style={styles.checkmark}>✓</Text> : null}
+                        {selected ? <AppIcon name="check" color={styles.checkmark.color} size={16} /> : null}
                       </View>
                     </View>
 
@@ -280,7 +272,7 @@ export default function CategoryDashboardScreen() {
         )}
 
         <View style={styles.footer}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[
               styles.continueButton,
               (saving || loading || categories.length === 0 || !!loadError) &&
@@ -306,7 +298,10 @@ export default function CategoryDashboardScreen() {
 
 function makeStyles(dark: boolean) { return StyleSheet.create({
   screen: { flex: 1, backgroundColor: (dark ? '#101a18' : '#F6F7F5') },
-  content: { padding: 20, paddingBottom: 36, flexGrow: 1 },
+  content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center', padding: 20, paddingBottom: 36, flexGrow: 1 },
   brand: { alignItems: 'center', marginBottom: 28 },
   brandMark: {
     width: 46,
@@ -320,10 +315,10 @@ function makeStyles(dark: boolean) { return StyleSheet.create({
   brandMarkText: { color: (dark ? '#1b2a26' : '#FFFFFF'), fontSize: 25, fontWeight: '900' },
   brandName: { color: (dark ? '#edf5f1' : '#14201C'), fontSize: 18, fontWeight: '800' },
   heading: { marginBottom: 22 },
-  title: { color: (dark ? '#edf5f1' : '#14201C'), fontSize: 24, lineHeight: 31, fontWeight: '800' },
-  subtitle: { color: (dark ? '#a9b8b1' : '#64716B'), fontSize: 13, lineHeight: 20, marginTop: 8 },
+  title: { color: (dark ? '#edf5f1' : '#14201C'), fontSize: 24, lineHeight: 34, fontWeight: '800' },
+  subtitle: { color: (dark ? '#a9b8b1' : '#64716B'), fontSize: 14, lineHeight: 20, marginTop: 8 },
   loading: { minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { color: (dark ? '#a9b8b1' : '#64716B'), fontSize: 13 },
+  loadingText: { color: (dark ? '#a9b8b1' : '#64716B'), fontSize: 14 },
   errorCard: {
     padding: 18,
     borderRadius: 14,
@@ -332,17 +327,17 @@ function makeStyles(dark: boolean) { return StyleSheet.create({
     borderColor: (dark ? '#30413a' : '#E4E8E5'),
     gap: 12,
   },
-  errorText: { color: (dark ? '#ff8178' : '#B42318'), fontSize: 13, lineHeight: 20 },
+  errorText: { color: (dark ? '#ff8178' : '#B42318'), fontSize: 14, lineHeight: 20 },
   retryButton: { alignSelf: 'flex-start', paddingVertical: 8 },
-  retryText: { color: (dark ? '#55c6b0' : '#0F766E'), fontSize: 13, fontWeight: '800' },
+  retryText: { color: (dark ? '#55c6b0' : '#0F766E'), fontSize: 14, fontWeight: '800' },
   selectionSummary: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  selectionCount: { color: (dark ? '#a9b8b1' : '#64716B'), fontSize: 12, fontWeight: '600' },
-  selectAllText: { color: (dark ? '#55c6b0' : '#0F766E'), fontSize: 12, fontWeight: '800' },
+  selectionCount: { color: (dark ? '#a9b8b1' : '#64716B'), fontSize: 13, fontWeight: '600' },
+  selectAllText: { color: (dark ? '#55c6b0' : '#0F766E'), fontSize: 13, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   categoryCard: {
     width: '47%',
@@ -372,7 +367,6 @@ function makeStyles(dark: boolean) { return StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  categorySymbol: { fontSize: 23, fontWeight: '800' },
   checkbox: {
     width: 21,
     height: 21,
@@ -384,10 +378,10 @@ function makeStyles(dark: boolean) { return StyleSheet.create({
     backgroundColor: (dark ? '#1b2a26' : '#FFFFFF'),
   },
   checkboxSelected: { backgroundColor: (dark ? '#55c6b0' : '#0F766E'), borderColor: (dark ? '#55c6b0' : '#0F766E') },
-  checkmark: { color: (dark ? '#1b2a26' : '#FFFFFF'), fontSize: 14, fontWeight: '900', lineHeight: 17 },
-  categoryName: { color: (dark ? '#edf5f1' : '#14201C'), fontSize: 13, fontWeight: '800' },
-  categoryHint: { color: (dark ? '#a9b8b1' : '#64716B'), fontSize: 10, lineHeight: 15, marginTop: 4 },
-  selectedLabel: { color: (dark ? '#55c6b0' : '#0F766E'), fontSize: 10, fontWeight: '800', marginTop: 7 },
+  checkmark: { color: (dark ? '#1b2a26' : '#FFFFFF'), fontSize: 15, fontWeight: '900', lineHeight: 21 },
+  categoryName: { color: (dark ? '#edf5f1' : '#14201C'), fontSize: 14, fontWeight: '800' },
+  categoryHint: { color: (dark ? '#a9b8b1' : '#64716B'), fontSize: 12, lineHeight: 17, marginTop: 4 },
+  selectedLabel: { color: (dark ? '#55c6b0' : '#0F766E'), fontSize: 12, fontWeight: '800', marginTop: 7 },
   footer: { marginTop: 24 },
   continueButton: {
     minHeight: 50,
@@ -398,6 +392,6 @@ function makeStyles(dark: boolean) { return StyleSheet.create({
     paddingHorizontal: 16,
   },
   continueButtonDisabled: { opacity: 0.55 },
-  continueButtonText: { color: (dark ? '#1b2a26' : '#FFFFFF'), fontSize: 14, fontWeight: '800' },
-  footerNote: { color: (dark ? '#9aaba3' : '#718078'), fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 11 },
+  continueButtonText: { color: (dark ? '#1b2a26' : '#FFFFFF'), fontSize: 15, fontWeight: '800' },
+  footerNote: { color: (dark ? '#9aaba3' : '#718078'), fontSize: 12.5, lineHeight: 17, textAlign: 'center', marginTop: 11 },
 }) }

@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { Redirect, Stack } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet } from 'react-native'
@@ -43,7 +44,7 @@ export default function AdminLayout() {
   if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <ActivityIndicator size="large" color="#3BE8AB" />
+        <ActivityIndicator size="large" color="#0F766E" />
       </SafeAreaView>
     )
   }
@@ -63,7 +64,7 @@ export default function AdminLayout() {
   if (mfaStatus === 'checking') {
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <ActivityIndicator size="large" color="#3BE8AB" />
+        <ActivityIndicator size="large" color="#0F766E" />
       </SafeAreaView>
     )
   }
@@ -92,6 +93,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#04120F',
+    backgroundColor: '#F8FAF9',
   },
 })

@@ -1,3 +1,5 @@
+import { AppIcon } from '@/components/AppIcon'
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import { useState } from 'react'
 import { Camera } from 'expo-camera'
@@ -158,7 +160,7 @@ export default function ScanReceiptScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.intro}>
           <View style={styles.introIcon}>
-            <Text style={styles.introIconText}>✦</Text>
+            <AppIcon name="scan-receipt" color={styles.introIconText.color} size={28} />
           </View>
           <Text style={styles.title}>Turn receipts into expenses</Text>
           <Text style={styles.description}>
@@ -170,19 +172,25 @@ export default function ScanReceiptScreen() {
           <Text style={styles.selectionTitle}>Add your receipt</Text>
           <Text style={styles.cardDescription}>Keep the receipt clear and well lit. After taking or selecting a photo, adjust the crop to include the receipt edges, date, total, and any QR code.</Text>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.primaryButton, processing && styles.disabled]}
             onPress={() => void chooseImage('camera')}
             disabled={processing}
           >
-            <Text style={styles.primaryText}>▣  Take a Photo / Scan QR</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="camera" color={styles.primaryText.color} size={16} />
+              <Text style={styles.primaryText}>Take a Photo / Scan QR</Text>
+            </View>
           </Pressable>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.secondaryButton, processing && styles.disabled]}
             onPress={() => void chooseImage('gallery')}
             disabled={processing}
           >
-            <Text style={styles.secondaryText}>▧  Upload from Gallery</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="gallery" color={styles.secondaryText.color} size={16} />
+              <Text style={styles.secondaryText}>Upload from Gallery</Text>
+            </View>
           </Pressable>
 
           <Text style={styles.hint}>JPG or PNG · Maximum 10 MB · Crop before scanning · QR receipt codes supported</Text>
@@ -209,7 +217,7 @@ export default function ScanReceiptScreen() {
             <Text style={styles.errorTitle}>Unable to read receipt</Text>
             <Text style={styles.errorText}>{errorMessage}</Text>
             {image ? (
-              <Pressable style={styles.retryButton} onPress={() => void uploadAndRecognize(image)}>
+              <Pressable accessibilityRole="button" style={styles.retryButton} onPress={() => void uploadAndRecognize(image)}>
                 <Text style={styles.retryText}>Try Again</Text>
               </Pressable>
             ) : null}
@@ -222,31 +230,34 @@ export default function ScanReceiptScreen() {
 
 function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.canvas },
-  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 36, gap: 16 },
+  content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 36, gap: 16 },
   intro: { alignItems: 'center', paddingVertical: 16 },
   introIcon: { width: 58, height: 58, borderRadius: 18, backgroundColor: COLORS.brandLight, alignItems: 'center', justifyContent: 'center', marginBottom: 13 },
   introIconText: { color: COLORS.brand, fontSize: 30, fontWeight: '800' },
   title: { fontSize: 22, fontWeight: '800', color: COLORS.ink, textAlign: 'center' },
-  description: { color: COLORS.muted, textAlign: 'center', fontSize: 13, lineHeight: 21, marginTop: 8 },
+  description: { color: COLORS.muted, textAlign: 'center', fontSize: 14, lineHeight: 21, marginTop: 8 },
   card: { backgroundColor: COLORS.white, borderRadius: 17, padding: 18, borderWidth: 1, borderColor: COLORS.line },
   selectionTitle: { fontSize: 18, fontWeight: '800', color: COLORS.ink, textAlign: 'center' },
-  cardDescription: { color: COLORS.muted, fontSize: 12, lineHeight: 19, textAlign: 'center', marginTop: 6, marginBottom: 8 },
+  cardDescription: { color: COLORS.muted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 6, marginBottom: 8 },
   primaryButton: { minHeight: 49, borderRadius: 11, backgroundColor: COLORS.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15, marginTop: 13 },
-  primaryText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
+  primaryText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
   secondaryButton: { minHeight: 49, borderRadius: 11, borderWidth: 1, borderColor: COLORS.line, backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15, marginTop: 10 },
-  secondaryText: { color: COLORS.ink, fontSize: 13, fontWeight: '700' },
+  secondaryText: { color: COLORS.ink, fontSize: 14, fontWeight: '700' },
   disabled: { opacity: 0.55 },
-  hint: { color: COLORS.muted, fontSize: 10, textAlign: 'center', marginTop: 12 },
+  hint: { color: COLORS.muted, fontSize: 12, textAlign: 'center', marginTop: 12 },
   previewCard: { backgroundColor: COLORS.white, borderRadius: 17, padding: 16, borderWidth: 1, borderColor: COLORS.line },
-  previewTitle: { color: COLORS.ink, fontSize: 14, fontWeight: '800', marginBottom: 10 },
+  previewTitle: { color: COLORS.ink, fontSize: 15, fontWeight: '800', marginBottom: 10 },
   previewImage: { width: '100%', height: 300, backgroundColor: (dark ? '#101a18' : '#f8faf9'), borderRadius: 10 },
-  fileName: { color: COLORS.muted, fontSize: 11, marginTop: 9 },
+  fileName: { color: COLORS.muted, fontSize: 12.5, marginTop: 9 },
   processingCard: { backgroundColor: COLORS.white, borderRadius: 17, padding: 22, alignItems: 'center', borderWidth: 1, borderColor: COLORS.line },
   processingTitle: { color: COLORS.ink, fontSize: 15, fontWeight: '800', marginTop: 13 },
-  processingText: { color: COLORS.muted, fontSize: 12, lineHeight: 19, textAlign: 'center', marginTop: 6 },
+  processingText: { color: COLORS.muted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 6 },
   errorCard: { backgroundColor: (dark ? '#402725' : '#fff0ef'), borderRadius: 13, borderWidth: 1, borderColor: (dark ? '#75423e' : '#f4c7c3'), padding: 14 },
-  errorTitle: { color: COLORS.danger, fontSize: 13, fontWeight: '800' },
-  errorText: { color: (dark ? '#ffaaa3' : '#7f1d1d'), fontSize: 12, lineHeight: 18, marginTop: 5 },
+  errorTitle: { color: COLORS.danger, fontSize: 14, fontWeight: '800' },
+  errorText: { color: (dark ? '#ffaaa3' : '#7f1d1d'), fontSize: 13, lineHeight: 18, marginTop: 5 },
   retryButton: { alignSelf: 'flex-start', marginTop: 12, paddingVertical: 8, paddingHorizontal: 13, borderRadius: 9, backgroundColor: COLORS.white },
-  retryText: { color: COLORS.brand, fontSize: 12, fontWeight: '800' },
+  retryText: { color: COLORS.brand, fontSize: 13, fontWeight: '800' },
 }) }

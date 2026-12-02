@@ -1,3 +1,5 @@
+import { AppIcon } from '@/components/AppIcon'
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import React, { useState } from 'react'
 import {
@@ -143,8 +145,9 @@ export default function FinancialQAScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <Text style={styles.backText}>‹ Back</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
+          <AppIcon name="back" color={C.brand} size={14} />
+          <Text style={styles.backText}>Back</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Financial Q&A</Text>
         <View style={styles.headerSpacer} />
@@ -159,13 +162,13 @@ export default function FinancialQAScreen() {
 
         {finished ? (
           <View style={styles.resultCard}>
-            <Text style={styles.resultEmoji}>{score >= 9 ? '🏆' : score >= 6 ? '🌟' : '💪'}</Text>
+            <AppIcon name={score >= 9 ? "trophy" : score >= 6 ? "star" : "target"} color={C.brand} size={44} />
             <Text style={styles.resultTitle}>Quiz completed!</Text>
             <Text style={styles.resultScore}>{score} / {questions.length}</Text>
             <Text style={styles.resultText}>
               {score >= 9 ? 'Excellent work! You have a strong understanding of these money basics.' : score >= 6 ? 'Good effort! Review the explanations and keep building your money skills.' : 'Keep practicing. Every question is a chance to learn something useful.'}
             </Text>
-            <Pressable onPress={restart} style={styles.primaryButton}>
+            <Pressable accessibilityRole="button" onPress={restart} style={styles.primaryButton}>
               <Text style={styles.primaryButtonText}>Play again</Text>
             </Pressable>
           </View>
@@ -187,8 +190,9 @@ export default function FinancialQAScreen() {
                 const isCorrect = selected !== null && optionIndex === current.answer
                 const isWrong = isSelected && optionIndex !== current.answer
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={option}
+                    accessibilityLabel={option + (isCorrect ? ", correct answer" : isWrong ? ", incorrect answer" : "")}
                     onPress={() => chooseAnswer(optionIndex)}
                     disabled={selected !== null}
                     style={[
@@ -203,7 +207,7 @@ export default function FinancialQAScreen() {
                       </Text>
                     </View>
                     <Text style={[styles.optionText, (isCorrect || isWrong) && styles.selectedOptionText]}>{option}</Text>
-                    {isCorrect ? <Text style={styles.optionMark}>✓</Text> : isWrong ? <Text style={styles.optionMark}>✕</Text> : null}
+                    {isCorrect || isWrong ? <AppIcon name={isCorrect ? "check" : "close"} color={C.ink} size={17} /> : null}
                   </Pressable>
                 )
               })}
@@ -213,7 +217,7 @@ export default function FinancialQAScreen() {
               <View style={[styles.feedback, selected === current.answer ? styles.feedbackCorrect : styles.feedbackWrong]}>
                 <Text style={styles.feedbackTitle}>{selected === current.answer ? 'Correct answer!' : 'Not quite. Keep learning!'}</Text>
                 <Text style={styles.feedbackText}>{current.explanation}</Text>
-                <Pressable onPress={nextQuestion} style={styles.primaryButton}>
+                <Pressable accessibilityRole="button" onPress={nextQuestion} style={styles.primaryButton}>
                   <Text style={styles.primaryButtonText}>{index === questions.length - 1 ? 'See my result' : 'Next question'}</Text>
                 </Pressable>
               </View>
@@ -253,47 +257,48 @@ function makeStyles(C: ReturnType<typeof getC>, dark: boolean) {
       borderBottomWidth: 1,
       borderBottomColor: dark ? '#30413a' : '#e4e8e5',
     },
-    backButton: { width: 48, minHeight: 44, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center' },
-    backText: { color: C.brand, fontSize: 12, fontWeight: '800' },
+    backButton: { width: 48, minHeight: 44, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+    backText: { color: C.brand, fontSize: 13, fontWeight: '800' },
     headerTitle: { flex: 1, minWidth: 0, paddingHorizontal: 5, textAlign: 'center', color: C.ink, fontSize: 16, lineHeight: 21, fontWeight: '900' },
     headerSpacer: { width: 44, height: 44, flexShrink: 0 },
-    content: { padding: 17, paddingBottom: 36 },
+    content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center', padding: 17, paddingBottom: 36 },
     hero: { backgroundColor: C.soft, borderRadius: 18, padding: 19, marginBottom: 18 },
-    eyebrow: { color: C.brand, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
+    eyebrow: { color: C.brand, fontSize: 12, fontWeight: '900', letterSpacing: 1.1 },
     heroTitle: { color: C.ink, fontSize: 23, fontWeight: '900', marginTop: 7 },
-    heroText: { color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 7 },
+    heroText: { color: C.muted, fontSize: 14, lineHeight: 20, marginTop: 7 },
     statsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 9 },
-    progressLabel: { color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
-    scoreLabel: { color: C.brand, fontSize: 12, fontWeight: '900' },
+    progressLabel: { color: C.muted, fontSize: 12.5, fontWeight: '800', letterSpacing: 0.5 },
+    scoreLabel: { color: C.brand, fontSize: 13, fontWeight: '900' },
     progressTrack: { height: 7, backgroundColor: C.line, borderRadius: 10, overflow: 'hidden', marginBottom: 15 },
     progressFill: { height: 7, backgroundColor: C.brand, borderRadius: 10 },
     questionCard: { backgroundColor: C.card, borderRadius: 17, borderWidth: 1, borderColor: C.line, padding: 16 },
-    topicLabel: { color: C.brand, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+    topicLabel: { color: C.brand, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
     questionText: { color: C.ink, fontSize: 18, lineHeight: 26, fontWeight: '800', marginTop: 8, marginBottom: 15 },
     option: { minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 10, marginTop: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
     optionLetter: { width: 30, height: 30, borderRadius: 9, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
-    optionLetterText: { color: C.brand, fontWeight: '900', fontSize: 12 },
-    optionText: { color: C.ink, fontSize: 13, lineHeight: 19, fontWeight: '600', flex: 1 },
+    optionLetterText: { color: C.brand, fontWeight: '900', fontSize: 13 },
+    optionText: { color: C.ink, fontSize: 14, lineHeight: 19, fontWeight: '600', flex: 1 },
     correctOption: { borderColor: '#1b9a65', backgroundColor: dark ? '#17392d' : '#e9f8f0' },
     wrongOption: { borderColor: '#d65a54', backgroundColor: dark ? '#422523' : '#fff0ef' },
     correctLetter: { backgroundColor: '#1b9a65' },
     wrongLetter: { backgroundColor: '#c94d48' },
     selectedLetterText: { color: '#ffffff' },
     selectedOptionText: { fontWeight: '800' },
-    optionMark: { color: C.ink, fontSize: 17, fontWeight: '900' },
     feedback: { borderRadius: 14, padding: 15, marginTop: 13 },
     feedbackCorrect: { backgroundColor: dark ? '#17392d' : '#e9f8f0' },
     feedbackWrong: { backgroundColor: dark ? '#422523' : '#fff0ef' },
-    feedbackTitle: { color: C.ink, fontSize: 14, fontWeight: '900' },
-    feedbackText: { color: C.ink, fontSize: 13, lineHeight: 20, marginTop: 5 },
+    feedbackTitle: { color: C.ink, fontSize: 15, fontWeight: '900' },
+    feedbackText: { color: C.ink, fontSize: 14, lineHeight: 20, marginTop: 5 },
     primaryButton: { backgroundColor: C.brand, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 13 },
-    primaryButtonText: { color: dark ? '#10201b' : '#ffffff', fontWeight: '900', fontSize: 14 },
-    helperText: { color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 15 },
+    primaryButtonText: { color: dark ? '#10201b' : '#ffffff', fontWeight: '900', fontSize: 15 },
+    helperText: { color: C.muted, fontSize: 13, textAlign: 'center', marginTop: 15 },
     resultCard: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 22, alignItems: 'center' },
-    resultEmoji: { fontSize: 48 },
     resultTitle: { color: C.ink, fontSize: 22, fontWeight: '900', marginTop: 10 },
     resultScore: { color: C.brand, fontSize: 38, fontWeight: '900', marginTop: 8 },
-    resultText: { color: C.muted, fontSize: 13, lineHeight: 20, textAlign: 'center', marginTop: 8 },
-    disclaimer: { color: C.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 22 },
+    resultText: { color: C.muted, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8 },
+    disclaimer: { color: C.muted, fontSize: 12.5, lineHeight: 17, textAlign: 'center', marginTop: 22 },
   })
 }

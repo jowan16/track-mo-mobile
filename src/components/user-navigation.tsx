@@ -1,3 +1,5 @@
+import { AppIcon } from '@/components/AppIcon'
+import { LogoutIcon } from '@/components/LogoutIcon'
 import React, { createContext, useContext, useState } from 'react'
 import {
   Image,
@@ -40,7 +42,8 @@ export function UserDrawerProvider({
   const { profile, signOut } = useAuth()
   const pathname = usePathname()
   const { resolvedTheme } = useAppTheme()
-  const styles = makeStyles(resolvedTheme === 'dark')
+  const dark = resolvedTheme === 'dark'
+  const styles = makeStyles(dark)
 
   const closeDrawer = () => setVisible(false)
 
@@ -96,47 +99,53 @@ export function UserDrawerProvider({
   const menuItems = [
     {
       label: 'Dashboard',
-      icon: '⌂',
+      icon: 'home',
       path: '/(user)',
       available: true,
     },
     {
       label: 'Budgets',
-      icon: '▤',
+      icon: 'wallet',
       path: '/(user)/budgets',
       available: true,
     },
     {
       label: 'Expenses',
-      icon: '₱',
+      icon: 'receipt',
       path: '/(user)/expenses',
       available: true,
     },
     {
+      label: 'Savings',
+      icon: 'piggy-bank',
+      path: '/(user)/savings',
+      available: true,
+    },
+    {
       label: 'Reports',
-      icon: '▥',
+      icon: 'chart',
       path: '/(user)/reports',
       available: true,
     },
     {
       label: 'Financial Literacy',
-      icon: '▱',
+      icon: 'education',
       path: '/(user)/learn',
       available: true,
     },
     {
       label: 'Archive',
-      icon: '▣',
+      icon: 'archive',
       path: '/(user)/archive',
       available: true,
     },
     {
       label: 'Settings',
-      icon: '⚙',
+      icon: 'settings',
       path: '/(user)/settings',
       available: true,
     },
-  ]
+  ] as const
 
   return (
     <DrawerContext.Provider value={{ openDrawer: () => setVisible(true) }}>
@@ -150,13 +159,13 @@ export function UserDrawerProvider({
         statusBarTranslucent
       >
         <View style={styles.overlay}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.backdrop}
             onPress={closeDrawer}
             accessibilityLabel="Close navigation menu"
           />
 
-          <View style={[styles.drawer, { paddingTop: Math.max(insets.top, 16) + 12, paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
+          <View accessibilityViewIsModal style={[styles.drawer, { paddingTop: Math.max(insets.top, 16) + 12, paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
             {/* BRAND */}
 
             <View style={styles.brandHeader}>
@@ -172,7 +181,7 @@ export function UserDrawerProvider({
                 accessibilityRole="button"
                 accessibilityLabel="Close menu"
               >
-                <Text style={styles.closeText}>×</Text>
+                <AppIcon name="close" color={styles.closeText.color} size={22} />
               </Pressable>
             </View>
 
@@ -197,15 +206,19 @@ export function UserDrawerProvider({
                     handleMenuPress(item.label, item.path, item.available)
                   }
                   accessibilityRole="button"
+                  accessibilityState={{ selected: isMenuItemActive(item.path) }}
                 >
-                  <Text
-                    style={[
-                      styles.menuIcon,
-                      isMenuItemActive(item.path) && styles.activeMenuIcon,
-                    ]}
+                  <View
+                    style={styles.menuIconSlot}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
                   >
-                    {item.icon}
-                  </Text>
+                    <AppIcon
+                      name={item.icon}
+                      size={18}
+                      color={isMenuItemActive(item.path) ? '#0f766e' : (dark ? '#a0ada7' : '#4b5754')}
+                    />
+                  </View>
                   <Text
                     style={[
                       styles.menuText,
@@ -246,10 +259,10 @@ export function UserDrawerProvider({
                 accessibilityLabel="Log out of Track Mo"
               >
                 <View style={styles.logoutIconBox}>
-                  <Text style={styles.logoutIcon}>⇥</Text>
+                  <LogoutIcon color={styles.logoutIcon.color} size={18} />
                 </View>
                 <Text style={styles.logoutText}>Log out</Text>
-                <Text style={styles.logoutChevron}>›</Text>
+                <AppIcon name="forward" color={styles.logoutChevron.color} size={16} />
               </Pressable>
             </View>
           </View>
@@ -271,7 +284,7 @@ export function UserMenuButton() {
       accessibilityRole="button"
       accessibilityLabel="Open navigation menu"
     >
-      <Text style={styles.menuButtonText}>☰</Text>
+      <AppIcon name="menu" color={styles.menuButtonText.color} size={22} />
     </Pressable>
   )
 }
@@ -363,6 +376,7 @@ function makeStyles(dark: boolean) {
     minHeight: 49,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 11,
     paddingHorizontal: 13,
     borderRadius: 11,
   },
@@ -372,18 +386,15 @@ function makeStyles(dark: boolean) {
   menuItemPressed: {
     backgroundColor: palette.subtle,
   },
-  menuIcon: {
+  menuIconSlot: {
     width: 30,
-    color: palette.muted,
-    fontSize: 21,
-    fontWeight: '700',
-  },
-  activeMenuIcon: {
-    color: '#0f766e',
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   menuText: {
     color: palette.text,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
   },
   activeMenuText: {
@@ -422,13 +433,13 @@ function makeStyles(dark: boolean) {
   },
   signedInLabel: {
     color: palette.muted,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.7,
   },
   profileName: {
     color: palette.text,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
     marginTop: 4,
   },
@@ -461,7 +472,7 @@ function makeStyles(dark: boolean) {
   },
   logoutText: {
     color: palette.danger,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
     flex: 1,
   },
@@ -523,11 +534,12 @@ export function UserPageHeader({
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.78}
+          accessibilityRole="header"
         >{title}</Text>
         <Text
           style={{
             color: dark ? '#a0ada7' : '#64716b',
-            fontSize: 11,
+            fontSize: 12.5,
             lineHeight: 15,
             marginTop: 2,
             textAlign: 'center',

@@ -1,3 +1,5 @@
+import { AppIcon } from '@/components/AppIcon'
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 
 
@@ -37,6 +39,7 @@ import {
 
 type Category = {
   id: number
+  slug: string
   name: string
   icon: string
   color: string
@@ -112,7 +115,7 @@ const RECEIPT_CATEGORY_ALIASES: Record<string, string[]> = {
   'Bills & Utilities': ['bills & utilities', 'bills and utilities', 'utilities', 'bills'],
   Transportation: ['transportation', 'transport', 'commute'],
   Medicine: ['medicine', 'medical', 'health'],
-  Others: ['others', 'other', 'others/savings', 'other/savings', 'savings'],
+  Others: ['others', 'other', 'miscellaneous'],
 }
 
 function normalizeCategoryName(value: string) {
@@ -176,22 +179,6 @@ function shortDate(value: string) {
   })
 }
 
-function categorySymbol(icon: string) {
-  const symbols: Record<string, string> = {
-    bus: '↔',
-    'plus-square': '+',
-    utensils: '♨',
-    zap: 'ϟ',
-    play: '▶',
-    'shopping-bag': '▣',
-    home: '⌂',
-    coins: '◉',
-    'piggy-bank': '●',
-  }
-
-  return symbols[icon] ?? '●'
-}
-
 function emptyForm(): ExpenseForm {
   return {
     amount: '',
@@ -251,6 +238,7 @@ export default function ExpensesScreen() {
   const [editing, setEditing] = useState<Expense | null>(null)
   const [form, setForm] = useState<ExpenseForm>(emptyForm())
   const [formError, setFormError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; date?: string; category?: string; payment_method?: string; note?: string }>({})
   const [saving, setSaving] = useState(false)
   const [budgetWarning, setBudgetWarning] = useState(false)
   const [receiptContext, setReceiptContext] = useState<{ path: string | null; source: 'image' | 'qr'; draft: import('@/services/receiptParser').ParsedReceipt; model: string; rawText: string; qrPayload: string; detections: unknown[] } | null>(null)
@@ -317,7 +305,7 @@ export default function ExpensesScreen() {
       // after a category is removed from the user's tracked selection.
       const allCategories = (categoriesResult.data ?? []) as Category[]
       const trackedCategories = allCategories.filter(
-        (category) => category.is_active && selectedIds.has(category.id),
+        (category) => category.is_active && selectedIds.has(category.id) && category.slug !== 'savings',
       )
 
       const trackedIds = new Set(
@@ -488,6 +476,7 @@ export default function ExpensesScreen() {
     setReceiptContext(null)
     setForm(emptyForm())
     setFormError('')
+    setFieldErrors({})
     setBudgetWarning(false)
     setFormVisible(true)
   }
@@ -535,6 +524,7 @@ export default function ExpensesScreen() {
         note,
       })
       setFormError('')
+      setFieldErrors({})
       setBudgetWarning(false)
       setFormVisible(true)
     } catch (error) {
@@ -560,6 +550,7 @@ export default function ExpensesScreen() {
     })
 
     setFormError('')
+    setFieldErrors({})
     setBudgetWarning(false)
     setFormVisible(true)
   }
@@ -571,6 +562,7 @@ export default function ExpensesScreen() {
     setEditing(null)
     setReceiptContext(null)
     setFormError('')
+    setFieldErrors({})
     setBudgetWarning(false)
   }
 
@@ -579,6 +571,18 @@ export default function ExpensesScreen() {
       ...previous,
       ...values,
     }))
+
+    setFieldErrors((previous) => {
+      if (Object.keys(values).length === 0) return previous
+
+      const next = { ...previous }
+      if ('amount' in values) delete next.amount
+      if ('spent_on' in values) delete next.date
+      if ('category_id' in values) delete next.category
+      if ('payment_method' in values) delete next.payment_method
+      if ('note' in values) delete next.note
+      return next
+    })
 
     setFormError('')
     setBudgetWarning(false)
@@ -656,43 +660,44 @@ export default function ExpensesScreen() {
     const amountError = getAmountError(form.amount)
     const dateError = getDateError(form.spent_on)
 
-    if (amountError) {
-      setFormError(amountError)
-      return
-    }
-
-    if (dateError) {
-      setFormError(dateError)
-      return
-    }
-
-    if (!form.category_id) {
-      setFormError('Please select a category.')
-      return
-    }
-
     const isUnchangedHistoricalCategory =
       editing !== null &&
       form.category_id === editing.category_id &&
       categories.some((category) => category.id === editing.category_id)
 
-    if (
+    const nextFieldErrors: typeof fieldErrors = {}
+
+    if (amountError) {
+      nextFieldErrors.amount = amountError
+    }
+
+    if (dateError) {
+      nextFieldErrors.date = dateError
+    }
+
+    if (!form.category_id) {
+      nextFieldErrors.category = 'Please select a category.'
+    } else if (
       !availableCategories.some((item) => item.id === form.category_id) &&
       !isUnchangedHistoricalCategory
     ) {
-      setFormError('Please select a valid tracked category.')
-      return
+      nextFieldErrors.category = 'Please select a valid tracked category.'
     }
 
     if (!METHODS.includes(form.payment_method)) {
-      setFormError('Please select a payment method.')
-      return
+      nextFieldErrors.payment_method = 'Please select a payment method.'
     }
 
     if (form.note.length > (receiptContext ? 10000 : 200)) {
-      setFormError(receiptContext ? 'Receipt details are too long.' : 'Note cannot exceed 200 characters.')
+      nextFieldErrors.note = receiptContext ? 'Receipt details are too long.' : 'Note cannot exceed 200 characters.'
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors)
       return
     }
+
+    setFieldErrors({})
 
     if (
       !skipWarning &&
@@ -879,7 +884,7 @@ export default function ExpensesScreen() {
             onPress={openAdd}
             accessibilityRole="button"
           >
-            <Text style={styles.expenseActionIcon}>＋</Text>
+            <AppIcon name="add" color={styles.expenseActionIcon.color} size={20} />
             <Text style={styles.expenseActionTitle}>Add Expense</Text>
             <Text style={styles.expenseActionDescription}>
               Record an expense manually
@@ -891,7 +896,7 @@ export default function ExpensesScreen() {
             onPress={() => router.push('/(user)/scan-receipt')}
             accessibilityRole="button"
           >
-            <Text style={styles.expenseActionIcon}>▧</Text>
+            <AppIcon name="scan-receipt" color={styles.expenseActionIcon.color} size={20} />
             <Text style={styles.expenseActionTitle}>Scan Receipts</Text>
             <Text style={styles.expenseActionDescription}>
               Scan or upload a receipt
@@ -908,7 +913,7 @@ export default function ExpensesScreen() {
             </Text>
             <Text style={styles.errorMessage}>{errorMessage}</Text>
 
-            <Pressable onPress={onRefresh}>
+            <Pressable accessibilityRole="button" onPress={onRefresh}>
               <Text style={styles.retryText}>Try again</Text>
             </Pressable>
           </View>
@@ -929,7 +934,7 @@ export default function ExpensesScreen() {
         {/* SEARCH */}
 
         <View style={styles.searchContainer}>
-          <Text style={styles.searchIcon}>⌕</Text>
+          <AppIcon name="search" color={styles.searchIcon.color} size={18} />
 
           <TextInput
             style={styles.searchInput}
@@ -941,8 +946,8 @@ export default function ExpensesScreen() {
           />
 
           {search.length > 0 ? (
-            <Pressable onPress={() => setSearch('')}>
-              <Text style={styles.clearSearch}>×</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear expense search" hitSlop={10} onPress={() => setSearch('')}>
+              <AppIcon name="close" color={styles.clearSearch.color} size={18} />
             </Pressable>
           ) : null}
         </View>
@@ -956,7 +961,7 @@ export default function ExpensesScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterList}
         >
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[
               styles.filterChip,
               selectedCategory === null && styles.filterChipActive,
@@ -977,7 +982,7 @@ export default function ExpensesScreen() {
             const active = selectedCategory === category.id
 
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={category.id}
                 style={[
                   styles.filterChip,
@@ -1028,7 +1033,7 @@ export default function ExpensesScreen() {
             </Text>
 
             {expenses.length > 0 ? (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => {
                   setSearch('')
                   setSelectedCategory(null)
@@ -1077,9 +1082,10 @@ export default function ExpensesScreen() {
                       <Text style={styles.expenseAmount}>
                         -{peso(expense.amount)}
                       </Text>
-                      <Text style={styles.expandHint}>
-                        {expanded ? 'Hide details －' : 'View details ＋'}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <AppIcon name={expanded ? "remove" : "add"} color={styles.expandHint.color} size={16} />
+                        <Text style={styles.expandHint}>{expanded ? 'Hide details' : 'View details'}</Text>
+                      </View>
                     </View>
                   </Pressable>
 
@@ -1117,18 +1123,24 @@ export default function ExpensesScreen() {
                       )}
 
                       <View style={styles.actionRow}>
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           style={styles.editButton}
                           onPress={() => openEdit(expense)}
                         >
-                          <Text style={styles.editButtonText}>✎ Edit</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <AppIcon name="edit" color={styles.editButtonText.color} size={16} />
+                            <Text style={styles.editButtonText}>Edit</Text>
+                          </View>
                         </Pressable>
 
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           style={styles.archiveButton}
                           onPress={() => archiveExpense(expense)}
                         >
-                          <Text style={styles.archiveButtonText}>▣ Archive</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <AppIcon name="archive" color={styles.archiveButtonText.color} size={16} />
+                            <Text style={styles.archiveButtonText}>Archive</Text>
+                          </View>
                         </Pressable>
                       </View>
                     </View>
@@ -1153,7 +1165,8 @@ export default function ExpensesScreen() {
             </Text>
 
             <View style={styles.paginationControls}>
-              <Pressable
+              <Pressable accessibilityRole="button"
+                accessibilityLabel="Previous expense page"
                 disabled={currentPage <= 1}
                 style={[
                   styles.pageButton,
@@ -1161,14 +1174,15 @@ export default function ExpensesScreen() {
                 ]}
                 onPress={() => setPage((value) => Math.max(1, value - 1))}
               >
-                <Text style={styles.pageButtonText}>‹</Text>
+                <AppIcon name="back" color={styles.pageButtonText.color} size={18} />
               </Pressable>
 
               <Text style={styles.pageNumber}>
                 {currentPage} / {totalPages}
               </Text>
 
-              <Pressable
+              <Pressable accessibilityRole="button"
+                accessibilityLabel="Next expense page"
                 disabled={currentPage >= totalPages}
                 style={[
                   styles.pageButton,
@@ -1178,7 +1192,7 @@ export default function ExpensesScreen() {
                   setPage((value) => Math.min(totalPages, value + 1))
                 }
               >
-                <Text style={styles.pageButtonText}>›</Text>
+                <AppIcon name="forward" color={styles.pageButtonText.color} size={18} />
               </Pressable>
             </View>
           </View>
@@ -1222,12 +1236,13 @@ export default function ExpensesScreen() {
                 </Text>
               </View>
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={closeForm}
                 disabled={saving}
+                accessibilityLabel="Close expense form"
                 style={styles.closeButton}
               >
-                <Text style={styles.closeButtonText}>×</Text>
+                <AppIcon name="close" color={styles.closeButtonText.color} size={22} />
               </Pressable>
             </View>
 
@@ -1273,7 +1288,7 @@ export default function ExpensesScreen() {
                       {availableCategories.map((category) => {
                         const active = form.category_id === category.id
                         return (
-                          <Pressable
+                          <Pressable accessibilityRole="button"
                             key={category.id}
                             style={[styles.categoryChoice, active && styles.categoryChoiceActive]}
                             onPress={() => updateForm({ category_id: category.id })}
@@ -1283,12 +1298,15 @@ export default function ExpensesScreen() {
                               <CategoryIcon icon={category.icon} color={category.color || COLORS.brand} size={26} />
                             </View>
                             <Text style={[styles.categoryChoiceText, active && styles.categoryChoiceTextActive]}>{category.name}</Text>
-                            {active ? <Text style={styles.selectedCheck}>✓</Text> : null}
+                            {active ? <AppIcon name="check" color={styles.selectedCheck.color} size={15} /> : null}
                           </Pressable>
                         )
                       })}
                     </View>
                   )}
+                  {fieldErrors.category ? (
+                    <Text style={styles.fieldError}>{fieldErrors.category}</Text>
+                  ) : null}
                   <Text style={styles.fieldHint}>
                     Only categories you selected on your dashboard are available here. The closest matching selected category is preselected when detected.
                   </Text>
@@ -1305,6 +1323,9 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={10}
                   />
+                  {fieldErrors.date ? (
+                    <Text style={styles.fieldError}>{fieldErrors.date}</Text>
+                  ) : null}
                   <Text style={styles.fieldHint}>Use YYYY-MM-DD format. Future dates are not allowed.</Text>
 
                   {/* RECEIPT TOTAL */}
@@ -1318,6 +1339,10 @@ export default function ExpensesScreen() {
                     keyboardType="decimal-pad"
                     editable={!saving}
                   />
+                  {fieldErrors.amount ? (
+                    <Text style={styles.fieldError}>{fieldErrors.amount}</Text>
+                  ) : null}
+                  <Text style={styles.fieldHint}>Enter a positive amount. Up to 2 decimal places.</Text>
 
                   {/* RECEIPT DETAILS */}
                   <Text style={styles.fieldLabel}>Receipt Details</Text>
@@ -1332,6 +1357,9 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={10000}
                   />
+                  {fieldErrors.note ? (
+                    <Text style={styles.fieldError}>{fieldErrors.note}</Text>
+                  ) : null}
                   <Text style={styles.characterCount}>{form.note.length}/10000 characters</Text>
 
                   {/* PAYMENT METHOD remains available after receipt details */}
@@ -1340,7 +1368,7 @@ export default function ExpensesScreen() {
                     {METHODS.map((method) => {
                       const active = form.payment_method === method
                       return (
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           key={method}
                           style={[styles.methodChip, active && styles.methodChipActive]}
                           onPress={() => updateForm({ payment_method: method })}
@@ -1351,6 +1379,9 @@ export default function ExpensesScreen() {
                       )
                     })}
                   </View>
+                  {fieldErrors.payment_method ? (
+                    <Text style={styles.fieldError}>{fieldErrors.payment_method}</Text>
+                  ) : null}
                 </>
               ) : (
                 <>
@@ -1365,6 +1396,9 @@ export default function ExpensesScreen() {
                     keyboardType="decimal-pad"
                     editable={!saving}
                   />
+                  {fieldErrors.amount ? (
+                    <Text style={styles.fieldError}>{fieldErrors.amount}</Text>
+                  ) : null}
                   <Text style={styles.fieldHint}>Enter a positive amount. Up to 2 decimal places.</Text>
 
                   {/* DATE */}
@@ -1379,6 +1413,9 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={10}
                   />
+                  {fieldErrors.date ? (
+                    <Text style={styles.fieldError}>{fieldErrors.date}</Text>
+                  ) : null}
                   <Text style={styles.fieldHint}>Use YYYY-MM-DD format. Future dates are not allowed.</Text>
 
                   {/* CATEGORY */}
@@ -1397,7 +1434,7 @@ export default function ExpensesScreen() {
                       {availableCategories.map((category) => {
                         const active = form.category_id === category.id
                         return (
-                          <Pressable
+                          <Pressable accessibilityRole="button"
                             key={category.id}
                             style={[styles.categoryChoice, active && styles.categoryChoiceActive]}
                             onPress={() => updateForm({ category_id: category.id })}
@@ -1407,12 +1444,15 @@ export default function ExpensesScreen() {
                               <CategoryIcon icon={category.icon} color={category.color || COLORS.brand} size={26} />
                             </View>
                             <Text style={[styles.categoryChoiceText, active && styles.categoryChoiceTextActive]}>{category.name}</Text>
-                            {active ? <Text style={styles.selectedCheck}>✓</Text> : null}
+                            {active ? <AppIcon name="check" color={styles.selectedCheck.color} size={15} /> : null}
                           </Pressable>
                         )
                       })}
                     </View>
                   )}
+                  {fieldErrors.category ? (
+                    <Text style={styles.fieldError}>{fieldErrors.category}</Text>
+                  ) : null}
 
                   {/* PAYMENT METHOD */}
                   <Text style={styles.fieldLabel}>Payment Method</Text>
@@ -1420,7 +1460,7 @@ export default function ExpensesScreen() {
                     {METHODS.map((method) => {
                       const active = form.payment_method === method
                       return (
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           key={method}
                           style={[styles.methodChip, active && styles.methodChipActive]}
                           onPress={() => updateForm({ payment_method: method })}
@@ -1431,6 +1471,9 @@ export default function ExpensesScreen() {
                       )
                     })}
                   </View>
+                  {fieldErrors.payment_method ? (
+                    <Text style={styles.fieldError}>{fieldErrors.payment_method}</Text>
+                  ) : null}
 
                   {/* NOTE */}
                   <Text style={styles.fieldLabel}>Note (Optional)</Text>
@@ -1446,6 +1489,9 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={200}
                   />
+                  {fieldErrors.note ? (
+                    <Text style={styles.fieldError}>{fieldErrors.note}</Text>
+                  ) : null}
                   <Text style={styles.characterCount}>{form.note.length}/200 characters</Text>
                 </>
               )}
@@ -1453,9 +1499,10 @@ export default function ExpensesScreen() {
               {/* BUDGET CHECK */}
 
               <View style={styles.budgetCheckCard}>
-                <Text style={styles.budgetCheckTitle}>
-                  ◉ Budget Check
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <AppIcon name="target" color={styles.budgetCheckTitle.color} size={16} />
+                  <Text style={styles.budgetCheckTitle}>Budget Check</Text>
+                </View>
 
                 {projectedBudget === null ? (
                   <Text style={styles.budgetCheckDescription}>
@@ -1476,9 +1523,10 @@ export default function ExpensesScreen() {
 
               {budgetWarning ? (
                 <View style={styles.warningCard}>
-                  <Text style={styles.warningTitle}>
-                    ⚠ Budget Warning
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <AppIcon name="warning" color={styles.warningTitle.color} size={16} />
+                    <Text style={styles.warningTitle}>Budget Warning</Text>
+                  </View>
 
                   <Text style={styles.warningDescription}>
                     This expense will bring{' '}
@@ -1488,7 +1536,7 @@ export default function ExpensesScreen() {
                   </Text>
 
                   <View style={styles.warningActions}>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={styles.cancelButton}
                       onPress={() => setBudgetWarning(false)}
                       disabled={saving}
@@ -1498,7 +1546,7 @@ export default function ExpensesScreen() {
                       </Text>
                     </Pressable>
 
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={styles.recordAnywayButton}
                       onPress={() => void saveExpense(true)}
                       disabled={saving}
@@ -1525,7 +1573,7 @@ export default function ExpensesScreen() {
 
               {!budgetWarning ? (
                 <View style={styles.formActions}>
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     style={styles.cancelButton}
                     onPress={closeForm}
                     disabled={saving}
@@ -1533,7 +1581,7 @@ export default function ExpensesScreen() {
                     <Text style={styles.cancelButtonText}>Cancel</Text>
                   </Pressable>
 
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     style={[
                       styles.saveButton,
                       saving && styles.disabledButton,
@@ -1577,11 +1625,14 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   loadingText: {
     color: COLORS.muted,
-    fontSize: 14,
+    fontSize: 15,
   },
   scrollView: {    flex: 1,
   },
   scrollContent: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
     paddingHorizontal: 20,
     paddingTop: 15,
     paddingBottom: 36,
@@ -1636,14 +1687,14 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   expenseActionTitle: {
     color: (dark ? '#1b2a26' : '#ffffff'),
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     textAlign: 'center',
   },
   expenseActionDescription: {
     color: '#e6fffb',
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 17,
     textAlign: 'center',
     marginTop: 5,
   },
@@ -1656,7 +1707,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   addButtonText: {
     color: (dark ? '#1b2a26' : '#ffffff'),
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
   },
   errorCard: {
@@ -1670,17 +1721,17 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   errorTitle: {
     color: COLORS.danger,
     fontWeight: '800',
-    fontSize: 14,
+    fontSize: 15,
   },
   errorMessage: {
     color: (dark ? '#ffaaa3' : '#7f1d1d'),
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 5,
     marginBottom: 9,
   },
   retryText: {
     color: COLORS.brand,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   summaryCard: {
@@ -1693,7 +1744,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   summaryLabel: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
@@ -1705,7 +1756,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   summaryDescription: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     marginTop: 2,
   },
   searchContainer: {
@@ -1727,7 +1778,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     flex: 1,
     minHeight: 48,
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
   },
   clearSearch: {
     fontSize: 23,
@@ -1736,7 +1787,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   filterLabel: {
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     marginBottom: 10,
   },
@@ -1757,7 +1808,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     borderColor: COLORS.brand,
   },
   filterChipText: {
-    fontSize: 11,
+    fontSize: 12.5,
     color: COLORS.muted,
     fontWeight: '600',
   },
@@ -1775,7 +1826,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   sectionSubtitle: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     marginTop: 4,
   },
   listCard: {
@@ -1802,7 +1853,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   expandHint: {
     color: COLORS.brand,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
   },
   expandedExpenseDetails: {
@@ -1824,19 +1875,19 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   detailLabel: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '600',
   },
   detailValue: {
     color: COLORS.ink,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
     textAlign: 'right',
     flexShrink: 1,
   },
   detailAmount: {
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '900',
   },
   expandedNoteBlock: {
@@ -1847,13 +1898,13 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   expandedNoteText: {
     color: COLORS.ink,
-    fontSize: 11,
+    fontSize: 12.5,
     lineHeight: 18,
     marginTop: 6,
   },
   noNoteText: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     fontStyle: 'italic',
     marginTop: 9,
   },
@@ -1864,16 +1915,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  categorySymbol: {
-    fontSize: 21,
-    fontWeight: '800',
-  },
   expenseContent: {
     flex: 1,
   },
   expenseName: {
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   expenseNoteContainer: {
@@ -1881,18 +1928,18 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   expenseNoteLabel: {
     color: COLORS.brand,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     marginBottom: 3,
   },
   expenseNote: {
     color: COLORS.muted,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   expenseMeta: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
   },
   expenseAmount: {
@@ -1914,7 +1961,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   editButtonText: {
     color: (dark ? '#aab4ff' : '#3b49df'),
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   archiveButton: {
@@ -1925,7 +1972,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   archiveButtonText: {
     color: (dark ? '#ffad70' : '#c2410c'),
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   emptyCard: {
@@ -1948,7 +1995,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     marginTop: 10,
   },
   emptyDescription: {
-    fontSize: 12,
+    fontSize: 13,
     color: COLORS.muted,
     textAlign: 'center',
     lineHeight: 19,
@@ -1963,7 +2010,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   clearFiltersText: {
     color: COLORS.brand,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   pagination: {
@@ -1974,7 +2021,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   paginationInfo: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
   },
   paginationControls: {
     flexDirection: 'row',
@@ -1982,8 +2029,8 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     gap: 10,
   },
   pageButton: {
-    width: 34,
-    height: 34,
+    width: 44,
+    height: 44,
     backgroundColor: (dark ? '#1b2a26' : '#ffffff'),
     borderWidth: 1,
     borderColor: COLORS.line,
@@ -2000,7 +2047,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   pageNumber: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   footer: {
@@ -2010,11 +2057,11 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   footerBrand: {
     color: COLORS.brand,
     fontWeight: '800',
-    fontSize: 12,
+    fontSize: 13,
   },
   footerText: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
   },
 
@@ -2047,12 +2094,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   modalSubtitle: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     marginTop: 4,
   },
   closeButton: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     backgroundColor: (dark ? '#1b2a26' : '#ffffff'),
     justifyContent: 'center',
@@ -2075,7 +2122,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   addReceiptItemText: {
     color: COLORS.brand,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   receiptEditableRow: {
@@ -2088,13 +2135,13 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 43,
-    fontSize: 11,
+    fontSize: 12.5,
     paddingHorizontal: 9,
   },
   receiptEditableAmount: {
     width: 100,
     minHeight: 43,
-    fontSize: 11,
+    fontSize: 12.5,
     paddingHorizontal: 8,
     textAlign: 'right',
   },
@@ -2124,7 +2171,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   receiptSectionTitle: {
     color: COLORS.ink,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
     marginBottom: 12,
   },
@@ -2137,7 +2184,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   receiptTableHeading: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   receiptItemColumn: {
@@ -2156,22 +2203,22 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   receiptItemName: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
   },
   receiptItemQuantity: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 3,
   },
   receiptItemAmount: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
   receiptEmptyItems: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     lineHeight: 17,
     paddingVertical: 13,
   },
@@ -2184,7 +2231,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   receiptTotalLabel: {
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   receiptTotalValue: {
@@ -2215,25 +2262,25 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   receiptInfoLabel: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     flex: 1,
   },
   receiptInfoValue: {
     color: COLORS.ink,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
     flex: 1.5,
     textAlign: 'right',
   },
   receiptEditHint: {
     color: COLORS.muted,
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 17,
     marginTop: 10,
   },
   fieldLabel: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
     marginTop: 14,
     marginBottom: 8,
@@ -2246,12 +2293,18 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     minHeight: 47,
     paddingHorizontal: 13,
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
   },
   fieldHint: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 6,
+  },
+  fieldError: {
+    color: COLORS.danger,
+    fontSize: 11.5,
+    marginTop: 6,
+    lineHeight: 16,
   },
   categoryChoices: {
     gap: 8,
@@ -2280,7 +2333,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   categoryChoiceText: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     flex: 1,
   },
@@ -2312,7 +2365,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   methodText: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '600',
   },
   methodTextActive: {
@@ -2331,7 +2384,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   characterCount: {
     textAlign: 'right',
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 5,
   },
   budgetCheckCard: {
@@ -2344,12 +2397,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   budgetCheckTitle: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   budgetCheckDescription: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     lineHeight: 18,
     marginTop: 6,
   },
@@ -2363,12 +2416,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   warningTitle: {
     color: (dark ? '#f6c17b' : '#92400e'),
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   warningDescription: {
     color: (dark ? '#f6c17b' : '#92400e'),
-    fontSize: 11,
+    fontSize: 12.5,
     lineHeight: 18,
     marginTop: 7,
   },
@@ -2387,7 +2440,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   formErrorText: {
     color: COLORS.danger,
-    fontSize: 11,
+    fontSize: 12.5,
   },
   formActions: {
     flexDirection: 'row',
@@ -2405,7 +2458,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   cancelButtonText: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
   saveButton: {
@@ -2416,7 +2469,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   saveButtonText: {
     color: (dark ? '#1b2a26' : '#ffffff'),
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   disabledButton: {
@@ -2430,7 +2483,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   recordAnywayText: {
     color: (dark ? '#1b2a26' : '#ffffff'),
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
 }) }

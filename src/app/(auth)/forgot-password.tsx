@@ -1,8 +1,9 @@
+import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -23,9 +24,11 @@ export default function ForgotPasswordScreen() {
   const [emailError, setEmailError] = useState('')
   const [sentEmail, setSentEmail] = useState('')
   const [loading, setLoading] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const sendResetLink = async (address: string) => {
     setEmailError('')
+    setFormError('')
     setLoading(true)
 
     try {
@@ -35,11 +38,13 @@ export default function ForgotPasswordScreen() {
 
       // Match the web app: do not reveal whether an email is registered.
       if (error) {
-        Alert.alert('Unable to send reset link', error.message || 'Please try again.')
+        setFormError(error.message || 'Unable to send the reset link. Please try again.')
         return
       }
 
       setSentEmail(address)
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to send the reset link. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -63,6 +68,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <LinearGradient colors={['rgba(59,232,171,0.22)', 'rgba(59,232,171,0)']} style={styles.glow} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -72,7 +78,11 @@ export default function ForgotPasswordScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.brand}>
+          <View style={styles.brandIcon}>
+            <Image source={require('../../../assets/images/trackmo-mark.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Track Mo logo" />
+          </View>
           <Text style={styles.brandName}>Track Mo, Pake Ko!</Text>
+          <Text style={styles.brandTagline}>Your money. Your control.</Text>
         </View>
 
         <View style={styles.card}>
@@ -80,6 +90,30 @@ export default function ForgotPasswordScreen() {
           <Text style={styles.description}>
             Enter your email and we will send you a link to choose a new one.
           </Text>
+
+          {formError ? (
+            <View style={styles.errorBanner} accessibilityRole="alert">
+              <Text style={styles.errorBannerText}>{formError}</Text>
+            </View>
+          ) : null}
+
+          {sentEmail ? (
+            <View style={[styles.successBanner, { marginTop: 0, alignSelf: 'stretch' }]}>
+              <Text style={styles.successTitle}>Check your email</Text>
+              <Text style={styles.successText}>
+                If this email is registered, a reset link is on its way. The link expires in 30 minutes.
+              </Text>
+              <Pressable
+                style={styles.resendButton}
+                onPress={() => void sendResetLink(sentEmail)}
+                disabled={loading}
+              >
+                <Text style={styles.resendText}>
+                  {loading ? 'Sending...' : 'Resend link'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           <Text style={styles.label}>Email</Text>
           <TextInput
@@ -91,7 +125,7 @@ export default function ForgotPasswordScreen() {
               setSentEmail('')
             }}
             placeholder="you@example.com"
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#7F9A91"
             keyboardType="email-address"
             autoComplete="email"
             autoCapitalize="none"
@@ -106,7 +140,7 @@ export default function ForgotPasswordScreen() {
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color="#E8F3EF" />
             ) : (
               <Text style={styles.buttonText}>Send reset link</Text>
             )}
@@ -120,24 +154,6 @@ export default function ForgotPasswordScreen() {
             <Text style={styles.backText}>Back to log in</Text>
           </Pressable>
         </View>
-
-        {sentEmail ? (
-          <View style={styles.successBanner} >
-            <Text style={styles.successTitle}>Check your email</Text>
-            <Text style={styles.successText}>
-              If this email is registered, a reset link is on its way. The link expires in 30 minutes.
-            </Text>
-            <Pressable
-              style={styles.resendButton}
-              onPress={() => void sendResetLink(sentEmail)}
-              disabled={loading}
-            >
-              <Text style={styles.resendText}>
-                {loading ? 'Sending...' : 'Resend link'}
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
       </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -145,44 +161,54 @@ export default function ForgotPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A211C' },
+  container: { flex: 1, backgroundColor: '#04120F' },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 340, pointerEvents: 'none' },
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 22 },
   brand: { alignItems: 'center', marginBottom: 24 },
-  brandName: { color: '#FFFFFF', fontSize: 23, fontWeight: '800' },
+  brandIcon: { width: 68, height: 68, borderRadius: 19, backgroundColor: '#E6F4ED', alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: '#3BE8AB', shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  brandLogo: { width: 60, height: 60 },
+  brandTagline: { color: '#93AEA5', fontSize: 13, marginTop: 6, textAlign: 'center' },
+  brandName: { color: '#E8F3EF', fontSize: 23, fontWeight: '800', textAlign: 'center' },
   card: {
     width: '100%',
     maxWidth: 460,
     alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: 22,
     padding: 24,
     borderWidth: 1,
-    borderColor: '#DCE8E3',
+    borderColor: 'rgba(255,255,255,0.12)',
   },
-  title: { fontSize: 23, fontWeight: '800', color: '#10231D' },
-  description: { fontSize: 14, color: '#64776F', lineHeight: 21, marginTop: 8, marginBottom: 24 },
-  label: { fontSize: 13, fontWeight: '700', color: '#334B41', marginBottom: 7 },
+  title: { fontSize: 23, fontWeight: '800', color: '#E8F3EF' },
+  description: { fontSize: 14, color: '#93AEA5', lineHeight: 21, marginTop: 8, marginBottom: 24 },
+  label: { fontSize: 13, fontWeight: '700', color: '#E8F3EF', marginBottom: 7 },
   input: {
-    height: 50, borderWidth: 1, borderColor: '#CBD8D1', borderRadius: 11,
-    paddingHorizontal: 13, fontSize: 14, color: '#10231D', marginBottom: 18,
+    height: 50, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 11,
+    paddingHorizontal: 13, fontSize: 14, color: '#E8F3EF', marginBottom: 18,
   },
-  inputInvalid: { borderColor: '#DC2626', marginBottom: 6 },
-  fieldError: { color: '#DC2626', fontSize: 12, marginBottom: 14 },
+  inputInvalid: { borderColor: '#FDA29B', marginBottom: 6 },
+  fieldError: { color: '#FDA29B', fontSize: 12, marginBottom: 14 },
+  errorBanner: {
+    borderWidth: 1, borderColor: '#FDA29B', backgroundColor: 'rgba(253,162,155,0.10)',
+    borderRadius: 12, padding: 14, marginBottom: 18,
+  },
+  errorBannerText: { color: '#FDA29B', fontSize: 13, lineHeight: 19 },
   button: {
-    height: 50, borderRadius: 11, backgroundColor: '#0F8A72',
+    height: 50, borderRadius: 11, backgroundColor: '#3BE8AB',
     alignItems: 'center', justifyContent: 'center',
   },
   disabledButton: { opacity: 0.7 },
-  buttonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  buttonText: {
+    color: '#04211A', fontSize: 14, fontWeight: '800' },
   backButton: { alignItems: 'center', marginTop: 20 },
-  backText: { color: '#0F766E', fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
+  backText: { color: '#6FF0C2', fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
   successBanner: {
     width: '100%', maxWidth: 460, alignSelf: 'center', marginTop: 16,
-    borderWidth: 1, borderColor: '#86EFAC', backgroundColor: '#F0FDF4',
+    borderWidth: 1, borderColor: '#86EFAC', backgroundColor: 'rgba(59,232,171,0.10)',
     borderRadius: 12, padding: 16,
   },
-  successTitle: { color: '#166534', fontSize: 15, fontWeight: '800', marginBottom: 6 },
-  successText: { color: '#166534', fontSize: 13, lineHeight: 19 },
+  successTitle: { color: '#6FF0C2', fontSize: 15, fontWeight: '800', marginBottom: 6 },
+  successText: { color: '#6FF0C2', fontSize: 13, lineHeight: 19 },
   resendButton: { alignSelf: 'flex-start', marginTop: 12 },
-  resendText: { color: '#0F766E', fontSize: 13, fontWeight: '800', textDecorationLine: 'underline' },
+  resendText: { color: '#6FF0C2', fontSize: 13, fontWeight: '800', textDecorationLine: 'underline' },
 })

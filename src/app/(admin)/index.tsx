@@ -1,3 +1,5 @@
+import { AppIcon } from '@/components/AppIcon'
+// ui-polish: type-scale
 import { useCallback, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import {
@@ -115,7 +117,10 @@ export default function AdminOverviewScreen() {
         >
           {loading
             ? <ActivityIndicator size="small" color={adminColors.primary} />
-            : <Text style={styles.refreshText}>↻ Refresh</Text>}
+            : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="refresh" color={styles.refreshText.color} size={16} />
+              <Text style={styles.refreshText}>Refresh</Text>
+            </View>}
         </Pressable>
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -179,28 +184,28 @@ export default function AdminOverviewScreen() {
 
 const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  toolbarHint: { color: adminColors.muted, fontSize: 11, fontWeight: '600' },
-  refreshButton: { minHeight: 34, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: adminColors.border, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  toolbarHint: { color: adminColors.muted, fontSize: 12.5, fontWeight: '600' },
+  refreshButton: { minHeight: 44, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: adminColors.border, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   refreshButtonPressed: { opacity: 0.55 },
-  refreshText: { color: adminColors.primary, fontSize: 11, fontWeight: '800' },
-  error: { color: adminColors.danger, backgroundColor: '#FEECEC', padding: 12, borderRadius: 9, fontSize: 12 },
+  refreshText: { color: adminColors.primary, fontSize: 12.5, fontWeight: '800' },
+  error: { color: adminColors.danger, backgroundColor: '#FEECEC', padding: 12, borderRadius: 9, fontSize: 13 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   statCard: { flexGrow: 1, flexBasis: '45%', minWidth: 130, minHeight: 104, backgroundColor: '#FFFFFF', borderRadius: 13, borderWidth: 1, borderColor: adminColors.border, padding: 14 },
-  statLabel: { color: adminColors.muted, fontSize: 11, fontWeight: '600' },
+  statLabel: { color: adminColors.muted, fontSize: 12.5, fontWeight: '600' },
   statValue: { color: adminColors.text, fontSize: 27, fontWeight: '900', marginTop: 12 },
   section: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: adminColors.border, padding: 15 },
   sectionTitle: { color: adminColors.text, fontSize: 15, fontWeight: '900' },
-  sectionHint: { color: adminColors.muted, fontSize: 11, marginTop: 4, marginBottom: 8 },
-  empty: { color: adminColors.muted, fontSize: 12, paddingVertical: 18, textAlign: 'center' },
-  accountRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderTopWidth: 1, borderTopColor: '#EEF0F5', gap: 9 },
-  avatar: { width: 35, height: 35, borderRadius: 18, backgroundColor: '#E8EAFE', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: adminColors.primary, fontSize: 14, fontWeight: '900' },
+  sectionHint: { color: adminColors.muted, fontSize: 12.5, marginTop: 4, marginBottom: 8 },
+  empty: { color: adminColors.muted, fontSize: 13, paddingVertical: 18, textAlign: 'center' },
+  accountRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderTopWidth: 1, borderTopColor: '#EAF1EE', gap: 9 },
+  avatar: { width: 35, height: 35, borderRadius: 18, backgroundColor: '#DCEFEA', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: adminColors.primary, fontSize: 15, fontWeight: '900' },
   accountInfo: { flex: 1 },
-  accountName: { color: adminColors.text, fontSize: 12, fontWeight: '800' },
-  accountEmail: { color: adminColors.muted, fontSize: 10, marginTop: 2 },
-  accountMeta: { color: adminColors.muted, fontSize: 10, marginTop: 3, textTransform: 'capitalize' },
-  accountDate: { color: adminColors.muted, fontSize: 9 },
+  accountName: { color: adminColors.text, fontSize: 13, fontWeight: '800' },
+  accountEmail: { color: adminColors.muted, fontSize: 12, marginTop: 2 },
+  accountMeta: { color: adminColors.muted, fontSize: 12, marginTop: 3, textTransform: 'capitalize' },
+  accountDate: { color: adminColors.muted, fontSize: 11 },
   categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12 },
   categoryDot: { width: 11, height: 11, borderRadius: 6 },
-  categoryName: { color: adminColors.text, fontSize: 12, fontWeight: '700' },
+  categoryName: { color: adminColors.text, fontSize: 13, fontWeight: '700' },
 })

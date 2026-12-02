@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -272,19 +273,19 @@ export default function AdminReportsScreen() {
         top.length === 0 ? 'There is no category usage data for the selected reporting period.' : `The most frequently used category is ${categoryById.get(top[0].category_id)?.name ?? 'Category'} with ${top[0].uses.toLocaleString()} use(s).`,
       ]
       const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-        @page{size:A4;margin:18mm 16mm 20mm}body{font-family:Arial,sans-serif;color:#172033;font-size:11px;line-height:1.5}
-        h1{color:#4F46E5;font-size:23px;margin:0}h2{font-size:15px;margin:22px 0 8px;color:#172033}
-        .eyebrow{color:#64748B;font-size:10px;letter-spacing:2px;font-weight:bold;margin:0 0 6px}
-        .subtitle{color:#64748B;margin:4px 0 16px}.meta{background:#F6F7FB;padding:12px;border-radius:8px}
+        @page{size:A4;margin:18mm 16mm 20mm}body{font-family:Arial,sans-serif;color:#14201C;font-size:11px;line-height:1.5}
+        h1{color:#0F766E;font-size:23px;margin:0}h2{font-size:15px;margin:22px 0 8px;color:#14201C}
+        .eyebrow{color:#4B5754;font-size:10px;letter-spacing:2px;font-weight:bold;margin:0 0 6px}
+        .subtitle{color:#4B5754;margin:4px 0 16px}.meta{background:#F6F7F5;padding:12px;border-radius:8px}
         .meta p{margin:3px 0}.cards{width:100%;border-collapse:separate;border-spacing:7px 0;margin:14px 0}
-        .cards td{background:#F6F7FB;border:0;padding:12px;width:33%;vertical-align:top}
-        .metric{font-size:22px;font-weight:bold;color:#4F46E5}.metric-label{font-size:9px;color:#64748B}
+        .cards td{background:#F6F7F5;border:0;padding:12px;width:33%;vertical-align:top}
+        .metric{font-size:22px;font-weight:bold;color:#0F766E}.metric-label{font-size:9px;color:#4B5754}
         table.data{width:100%;border-collapse:collapse;margin:8px 0 14px}
-        .data td,.data th{padding:8px;border-bottom:1px solid #E2E8F0;text-align:left}
-        .data th{background:#F1F5F9;color:#334155;font-size:10px}
+        .data td,.data th{padding:8px;border-bottom:1px solid #E4E8E5;text-align:left}
+        .data th{background:#F1F5F3;color:#30413A;font-size:10px}
         .number{text-align:right!important;font-variant-numeric:tabular-nums}
-        .note{background:#F8FAFC;border-left:3px solid #4F46E5;padding:10px 12px;margin:7px 0}
-        .muted{color:#64748B;font-size:9px}.footer{border-top:1px solid #E2E8F0;margin-top:28px;padding-top:9px;color:#64748B;font-size:9px}
+        .note{background:#F8FAF9;border-left:3px solid #0F766E;padding:10px 12px;margin:7px 0}
+        .muted{color:#4B5754;font-size:9px}.footer{border-top:1px solid #E4E8E5;margin-top:28px;padding-top:9px;color:#4B5754;font-size:9px}
         tr{page-break-inside:avoid}
       </style></head><body>
         <p class="eyebrow">TRACK MO, PAKE KO!</p><h1>System Report</h1>
@@ -348,7 +349,7 @@ export default function AdminReportsScreen() {
           ['last', 'Last month'],
           ['year', 'This year'],
         ] as [Period, string][]).map(([value, label]) => (
-          <Pressable key={value} onPress={() => setPeriod(value)} style={[styles.periodButton, period === value && styles.periodActive]}>
+          <Pressable accessibilityRole="button" key={value} onPress={() => setPeriod(value)} style={[styles.periodButton, period === value && styles.periodActive]}>
             <Text style={[styles.periodText, period === value && styles.periodTextActive]}>{label}</Text>
           </Pressable>
         ))}
@@ -412,10 +413,10 @@ export default function AdminReportsScreen() {
           </View>
 
           <View style={styles.exportRow}>
-            <Pressable style={styles.exportButton} onPress={exportPdf} disabled={loading || exporting !== null || !reportReady || !stats || totalUsers === null}>
+            <Pressable accessibilityRole="button" style={styles.exportButton} onPress={exportPdf} disabled={loading || exporting !== null || !reportReady || !stats || totalUsers === null}>
               <Text style={styles.exportText}>{exporting === 'pdf' ? 'Preparing PDF…' : 'Export PDF'}</Text>
             </Pressable>
-            <Pressable style={[styles.exportButton, styles.csvButton]} onPress={exportCsv} disabled={loading || exporting !== null || !reportReady || !stats || totalUsers === null}>
+            <Pressable accessibilityRole="button" style={[styles.exportButton, styles.csvButton]} onPress={exportCsv} disabled={loading || exporting !== null || !reportReady || !stats || totalUsers === null}>
               <Text style={styles.exportText}>{exporting === 'csv' ? 'Preparing CSV…' : 'Export CSV'}</Text>
             </Pressable>
           </View>
@@ -426,33 +427,33 @@ export default function AdminReportsScreen() {
 }
 
 const styles = StyleSheet.create({
-  periodRow: { flexDirection: 'row', gap: 6, backgroundColor: '#E9EBF4', padding: 4, borderRadius: 10 },
+  periodRow: { flexDirection: 'row', gap: 6, backgroundColor: '#E4ECE9', padding: 4, borderRadius: 10 },
   periodButton: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 8 },
   periodActive: { backgroundColor: '#FFFFFF' },
-  periodText: { color: adminColors.muted, fontSize: 10, fontWeight: '700' },
+  periodText: { color: adminColors.muted, fontSize: 12, fontWeight: '700' },
   periodTextActive: { color: adminColors.primary },
   exportRow: { flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 8 },
   exportButton: { backgroundColor: adminColors.primary, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 10 },
-  csvButton: { backgroundColor: '#334155' },
-  exportText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
+  csvButton: { backgroundColor: '#30413A' },
+  exportText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' },
   retryButton: { alignSelf: 'flex-start', marginTop: 8, backgroundColor: adminColors.primary, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 10 },
-  error: { color: adminColors.danger, backgroundColor: '#FEECEC', padding: 11, borderRadius: 9, fontSize: 11 },
+  error: { color: adminColors.danger, backgroundColor: '#FEECEC', padding: 11, borderRadius: 9, fontSize: 12.5 },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   statCard: { flexGrow: 1, flexBasis: '30%', minWidth: 100, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: adminColors.border, borderRadius: 12, padding: 10, minHeight: 90 },
-  statLabel: { color: adminColors.muted, fontSize: 9, fontWeight: '700' },
+  statLabel: { color: adminColors.muted, fontSize: 11, fontWeight: '700' },
   statValue: { color: adminColors.text, fontSize: 23, fontWeight: '900', marginTop: 13 },
   section: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: adminColors.border, borderRadius: 13, padding: 14 },
-  sectionTitle: { color: adminColors.text, fontSize: 14, fontWeight: '900' },
-  sectionHint: { color: adminColors.muted, fontSize: 10, marginTop: 4, marginBottom: 12 },
-  empty: { color: adminColors.muted, fontSize: 11, textAlign: 'center', paddingVertical: 16 },
+  sectionTitle: { color: adminColors.text, fontSize: 15, fontWeight: '900' },
+  sectionHint: { color: adminColors.muted, fontSize: 12, marginTop: 4, marginBottom: 12 },
+  empty: { color: adminColors.muted, fontSize: 12.5, textAlign: 'center', paddingVertical: 16 },
   growthRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7 },
-  growthLabel: { color: adminColors.muted, width: 45, fontSize: 10 },
-  barTrack: { flex: 1, height: 9, backgroundColor: '#EEF0F7', borderRadius: 10, overflow: 'hidden' },
+  growthLabel: { color: adminColors.muted, width: 45, fontSize: 12 },
+  barTrack: { flex: 1, height: 9, backgroundColor: '#EAF1EE', borderRadius: 10, overflow: 'hidden' },
   barFill: { height: 9, backgroundColor: adminColors.primary, borderRadius: 10 },
-  growthValue: { color: adminColors.text, width: 28, textAlign: 'right', fontSize: 10, fontWeight: '800' },
+  growthValue: { color: adminColors.text, width: 28, textAlign: 'right', fontSize: 12, fontWeight: '800' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12 },
   rank: { width: 25, height: 25, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  rankText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
-  topName: { flex: 1, color: adminColors.text, fontSize: 11, fontWeight: '800' },
-  topUses: { color: adminColors.muted, fontSize: 10 },
+  rankText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' },
+  topName: { flex: 1, color: adminColors.text, fontSize: 12.5, fontWeight: '800' },
+  topUses: { color: adminColors.muted, fontSize: 12 },
 })

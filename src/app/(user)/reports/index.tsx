@@ -1,5 +1,7 @@
+import { AppIcon } from '@/components/AppIcon'
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -10,11 +12,12 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 
 import { UserPageHeader } from '@/components/user-navigation'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
+import { listSavingsContributions } from '@/services/savings'
 
 type Mode = 'weekly' | 'monthly' | 'yearly'
 
@@ -85,6 +88,7 @@ export default function ReportsScreen() {
   const styles = makeStyles(dark, C)
 
   const { profile } = useAuth()
+  const hasFocusedOnce = useRef(false)
   const today = new Date()
 
   const [mode, setMode] = useState<Mode>('weekly')
@@ -97,6 +101,7 @@ export default function ReportsScreen() {
   })
   const [categories, setCategories] = useState<Category[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
+  const [savings, setSavings] = useState<{ amount: number; saved_on: string }[]>([])
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -126,7 +131,7 @@ export default function ReportsScreen() {
         : `${year + 1}-01-01`
 
     try {
-      const [categoryResult, trackedResult, expenseResult, budgetResult] =
+      const [categoryResult, trackedResult, expenseResult, budgetResult, savingsResult] =
         await Promise.all([
           supabase.from('categories').select('id,name,icon,color')
             .order('sort_order'),
@@ -139,12 +144,19 @@ export default function ReportsScreen() {
           supabase.from('budgets').select('category_id,amount')
             .eq('user_id', profile.id).eq('is_archived', false)
             .eq('month', month).eq('year', year),
+
+          listSavingsContributions(profile.id),
         ])
 
       if (categoryResult.error) throw categoryResult.error
       if (trackedResult.error) throw trackedResult.error
       if (expenseResult.error) throw expenseResult.error
       if (budgetResult.error) throw budgetResult.error
+      setSavings(
+        savingsResult
+          .filter((item) => item.saved_on <= dateKey(new Date()))
+          .map((item) => ({ amount: item.amount, saved_on: item.saved_on })),
+      )
 
       const trackedIds = new Set(
         (trackedResult.data ?? []).map((item) => Number(item.category_id)),
@@ -209,6 +221,15 @@ export default function ReportsScreen() {
     }
   }, [loadReport, profile?.id])
 
+  // Returning from the Savings page should refresh report figures.
+  useFocusEffect(useCallback(() => {
+    if (!hasFocusedOnce.current) {
+      hasFocusedOnce.current = true
+      return
+    }
+    void loadReport()
+  }, [loadReport]))
+
   const refresh = async () => {
     setRefreshing(true)
     await loadReport()
@@ -245,6 +266,28 @@ export default function ReportsScreen() {
     }),
     [expenses, mode, year, month, weekStart],
   )
+
+  const savingsStart = mode === 'weekly'
+    ? dateKey(weekStart)
+    : mode === 'monthly'
+      ? dateKey(new Date(year, month - 1, 1))
+      : year + '-01-01'
+  const savingsEndExclusive = mode === 'weekly'
+    ? (() => {
+        const end = new Date(weekStart)
+        end.setDate(end.getDate() + 7)
+        return dateKey(end)
+      })()
+    : mode === 'monthly'
+      ? dateKey(new Date(year, month, 1))
+      : (year + 1) + '-01-01'
+
+  const savingsAdded = savings
+    .filter((item) => item.saved_on >= savingsStart && item.saved_on < savingsEndExclusive)
+    .reduce((sum, item) => sum + item.amount, 0)
+  const savingsBalanceAtPeriodEnd = savings
+    .filter((item) => item.saved_on < savingsEndExclusive)
+    .reduce((sum, item) => sum + item.amount, 0)
 
   const total = currentExpenses.reduce((sum, item) => sum + item.amount, 0)
   const previousTotal = previousExpenses.reduce((sum, item) => sum + item.amount, 0)
@@ -359,7 +402,7 @@ export default function ReportsScreen() {
       >
                 <View style={styles.toggle}>
           {(['weekly', 'monthly', 'yearly'] as Mode[]).map((item) => (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={item}
               onPress={() => setMode(item)}
               style={[styles.toggleButton, mode === item && styles.toggleActive]}
@@ -372,7 +415,8 @@ export default function ReportsScreen() {
         </View>
 
         <View style={styles.periodRow}>
-          <Pressable
+          <Pressable accessibilityRole="button"
+            accessibilityLabel="Previous report period"
             style={styles.periodButton}
             onPress={() => {
               if (mode === 'weekly') {
@@ -393,10 +437,11 @@ export default function ReportsScreen() {
               }
             }}
           >
-            <Text style={styles.periodArrow}>‹</Text>
+            <AppIcon name="back" color={styles.periodArrow.color} size={20} />
           </Pressable>
           <Text style={styles.periodText}>{periodName}</Text>
-          <Pressable
+          <Pressable accessibilityRole="button"
+            accessibilityLabel="Next report period"
             style={styles.periodButton}
             onPress={() => {
               if (mode === 'weekly') {
@@ -417,7 +462,7 @@ export default function ReportsScreen() {
               }
             }}
           >
-            <Text style={styles.periodArrow}>›</Text>
+            <AppIcon name="forward" color={styles.periodArrow.color} size={20} />
           </Pressable>
         </View>
 
@@ -426,7 +471,7 @@ export default function ReportsScreen() {
         ) : error ? (
           <View style={styles.card}>
             <Text style={styles.error}>{error}</Text>
-            <Pressable onPress={refresh}><Text style={styles.link}>Try again</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={refresh}><Text style={styles.link}>Try again</Text></Pressable>
           </View>
         ) : (
           <>
@@ -434,6 +479,24 @@ export default function ReportsScreen() {
               <Text style={styles.summaryLabel}>TOTAL SPENT</Text>
               <Text style={styles.summaryAmount}>{peso(total)}</Text>
               <Text style={styles.summaryPeriod}>{periodName}</Text>
+            </View>
+
+            <View style={styles.summaryCard}>
+              <Text style={styles.summaryLabel}>SAVINGS ADDED IN THIS PERIOD</Text>
+              <Text style={styles.summaryAmount}>{peso(savingsAdded)}</Text>
+              <Text style={styles.summaryPeriod}>
+                Savings balance as of period end: {peso(savingsBalanceAtPeriodEnd)}
+              </Text>
+              <Pressable
+                onPress={() => router.push('/(user)/savings' as any)}
+                accessibilityRole="button"
+                style={{ paddingVertical: 10 }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <AppIcon name="forward" color={styles.link.color} size={16} />
+                  <Text style={styles.link}>View savings history</Text>
+                </View>
+              </Pressable>
             </View>
 
             <View style={styles.statsRow}>
@@ -516,13 +579,13 @@ export default function ReportsScreen() {
               <Text style={styles.cardTitle}>Export your report</Text>
               <Text style={styles.muted}>Create a detailed report or a summary you can share.</Text>
               <View style={styles.exportRow}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={styles.exportButton}
                   onPress={() => router.push({ pathname: '/(user)/reports/export' as any, params: { format: 'csv', mode, year: String(year), month: String(month), weekStart: dateKey(weekStart) } })}
                 >
                   <Text style={styles.exportButtonText}>Export CSV</Text>
                 </Pressable>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={styles.exportButton}
                   onPress={() => router.push({ pathname: '/(user)/reports/export' as any, params: { format: 'pdf', mode, year: String(year), month: String(month), weekStart: dateKey(weekStart) } })}
                 >
@@ -554,25 +617,28 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   headerSpacer: { width: 44, height: 44 },
   headerText: { position: 'absolute', left: 72, right: 72, alignItems: 'center' },
   brand: { color: C.ink, fontSize: 24, fontWeight: '800', textAlign: 'center' },
-  subtitle: { color: C.muted, fontSize: 12, marginTop: 3, textAlign: 'center' },
-  content: { padding: 18, paddingBottom: 40, gap: 14 },
+  subtitle: { color: C.muted, fontSize: 13, marginTop: 3, textAlign: 'center' },
+  content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center', padding: 18, paddingBottom: 40, gap: 14 },
   headingRow: { marginBottom: 2 },
   title: { color: C.ink, fontSize: 25, fontWeight: '900' },
-  muted: { color: C.muted, fontSize: 13, lineHeight: 19 },
+  muted: { color: C.muted, fontSize: 14, lineHeight: 19 },
   toggle: {
     flexDirection: 'row', backgroundColor: (dark ? '#2a3a34' : '#e9eeeb'),
     padding: 4, borderRadius: 12,
   },
-  toggleButton: { flex: 1, minHeight: 42, paddingVertical: 10, borderRadius: 9, alignItems: 'center' },
+  toggleButton: { flex: 1, minHeight: 44, paddingVertical: 10, borderRadius: 9, alignItems: 'center' },
   toggleActive: { backgroundColor: C.white },
-  toggleText: { color: C.muted, fontSize: 13, fontWeight: '700' },
+  toggleText: { color: C.muted, fontSize: 14, fontWeight: '700' },
   toggleTextActive: { color: C.brand },
   periodRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   periodButton: {
-    width: 38, height: 38, borderRadius: 11, backgroundColor: C.white,
+    width: 44, height: 44, borderRadius: 11, backgroundColor: C.white,
     alignItems: 'center', justifyContent: 'center',
   },
-  periodArrow: { color: C.brand, fontSize: 27, lineHeight: 30 },
+  periodArrow: { color: C.brand, fontSize: 27, lineHeight: 38 },
   periodText: { color: C.ink, fontSize: 15, fontWeight: '800' },
   loader: { marginTop: 50 },
   card: {
@@ -582,17 +648,17 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   summaryCard: {
     backgroundColor: C.brand, borderRadius: 17, padding: 20, gap: 7,
   },
-  summaryLabel: { color: (dark ? '#1f403a' : '#c9e9e3'), fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  summaryLabel: { color: (dark ? '#1f403a' : '#c9e9e3'), fontSize: 12.5, fontWeight: '800', letterSpacing: 1 },
   summaryAmount: { color: C.white, fontSize: 29, fontWeight: '900' },
-  summaryPeriod: { color: (dark ? '#1f403a' : '#d8efeb'), fontSize: 12 },
+  summaryPeriod: { color: (dark ? '#1f403a' : '#d8efeb'), fontSize: 13 },
   statsRow: { flexDirection: 'row', gap: 10 },
   statCard: {
     flex: 1, minWidth: 0, backgroundColor: C.white,
     borderRadius: 15, padding: 14, borderWidth: 1, borderColor: C.line, gap: 7,
   },
-  statLabel: { color: C.muted, fontSize: 11, fontWeight: '600' },
+  statLabel: { color: C.muted, fontSize: 12.5, fontWeight: '600' },
   statValue: { color: C.ink, fontSize: 17, fontWeight: '900' },
-  statHint: { color: C.muted, fontSize: 11 },
+  statHint: { color: C.muted, fontSize: 12.5 },
   negative: { color: C.red },
   positive: { color: C.brand },
   cardTitle: { color: C.ink, fontSize: 16, fontWeight: '800' },
@@ -607,19 +673,19 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   bar: { width: '100%', backgroundColor: C.brand, borderRadius: 4 },
   barLabel: { color: C.muted, fontSize: 8, marginTop: 5 },
-  chartTotal: { color: C.muted, fontSize: 12, textAlign: 'right' },
+  chartTotal: { color: C.muted, fontSize: 13, textAlign: 'right' },
   categoryRow: { gap: 7 },
   categoryInfo: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  categoryName: { color: C.ink, fontSize: 13, fontWeight: '700', flex: 1 },
-  categoryAmount: { color: C.muted, fontSize: 12, fontWeight: '700' },
+  categoryName: { color: C.ink, fontSize: 14, fontWeight: '700', flex: 1 },
+  categoryAmount: { color: C.muted, fontSize: 13, fontWeight: '700' },
   progressTrack: { height: 8, backgroundColor: (dark ? '#2a3a34' : '#edf1ee'), borderRadius: 8, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: C.brand, borderRadius: 8 },
   insightRow: { flexDirection: 'row', gap: 9, alignItems: 'flex-start' },
-  insightBullet: { color: C.brand, fontSize: 20, lineHeight: 21 },
-  insightText: { color: C.muted, fontSize: 13, lineHeight: 19, flex: 1 },
+  insightBullet: { color: C.brand, fontSize: 20, lineHeight: 28 },
+  insightText: { color: C.muted, fontSize: 14, lineHeight: 19, flex: 1 },
   exportRow: { flexDirection: 'row', gap: 10 },
   exportButton: { flex: 1, backgroundColor: C.pale, padding: 13, borderRadius: 10, alignItems: 'center' },
-  exportButtonText: { color: C.brand, fontSize: 13, fontWeight: '800' },
-  error: { color: C.red, fontSize: 13 },
+  exportButtonText: { color: C.brand, fontSize: 14, fontWeight: '800' },
+  error: { color: C.red, fontSize: 14 },
   link: { color: C.brand, fontWeight: '800' },
 }) }

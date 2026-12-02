@@ -1,8 +1,11 @@
+import { AppIcon } from '@/components/AppIcon'
+import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as ExpoLinking from 'expo-linking'
 import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
+  Image,
   Alert,
   Keyboard,
   KeyboardAvoidingView,
@@ -30,6 +33,8 @@ export default function ResetPasswordScreen() {
   const [saving, setSaving] = useState(false)
   const [passwordError, setPasswordError] = useState('')
   const [confirmError, setConfirmError] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const passwordsMatch = password.length > 0 && password === confirmPassword
 
@@ -110,46 +115,44 @@ export default function ResetPasswordScreen() {
     }
   }, [code, verifiedParam])
 
+  const passwordIssue = (value: string) => {
+    if (!value) return 'Please enter a new password.'
+    if (value.length < 8 || !/[A-Za-z]/.test(value) || !/\d/.test(value)) {
+      return 'Password must be at least 8 characters and include a letter and a number.'
+    }
+    return ''
+  }
+
+  const confirmIssue = (value: string, confirmation: string) => {
+    if (!confirmation) return 'Please confirm your new password.'
+    if (value !== confirmation) return 'Passwords do not match.'
+    return ''
+  }
+
+  // Both fields use the same rule: nothing shows until the first submit attempt,
+  // then both validate live so neither field behaves differently from the other.
   const handlePasswordChange = (value: string) => {
     setPassword(value)
-    setPasswordError('')
-
-    if (confirmPassword && value !== confirmPassword) {
-      setConfirmError('Passwords do not match.')
-    } else {
-      setConfirmError('')
-    }
+    setPasswordError(submitted ? passwordIssue(value) : '')
+    setConfirmError(submitted ? confirmIssue(value, confirmPassword) : '')
   }
 
   const handleConfirmChange = (value: string) => {
     setConfirmPassword(value)
-    setConfirmError(
-      value.length > 0 && value !== password ? 'Passwords do not match.' : '',
-    )
+    setConfirmError(submitted ? confirmIssue(password, value) : '')
   }
 
   const handleUpdatePassword = async () => {
     Keyboard.dismiss()
-    let hasError = false
+    setSubmitted(true)
+    setFormError('')
 
-    if (!password) {
-      setPasswordError('Please enter a new password.')
-      hasError = true
-    } else {
-      setPasswordError('')
-    }
+    const nextPasswordError = passwordIssue(password)
+    const nextConfirmError = confirmIssue(password, confirmPassword)
+    setPasswordError(nextPasswordError)
+    setConfirmError(nextConfirmError)
 
-    if (!confirmPassword) {
-      setConfirmError('Please confirm your new password.')
-      hasError = true
-    } else if (password !== confirmPassword) {
-      setConfirmError('Passwords do not match.')
-      hasError = true
-    } else {
-      setConfirmError('')
-    }
-
-    if (hasError || saving) return
+    if (nextPasswordError || nextConfirmError || saving) return
 
     try {
       setSaving(true)
@@ -174,8 +177,7 @@ export default function ResetPasswordScreen() {
         ],
       )
     } catch (error) {
-      Alert.alert(
-        'Update failed',
+      setFormError(
         error instanceof Error
           ? error.message
           : 'Unable to update your password. Please try again.',
@@ -188,6 +190,7 @@ export default function ResetPasswordScreen() {
   if (verifying) {
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <LinearGradient colors={['rgba(59,232,171,0.22)', 'rgba(59,232,171,0)']} style={styles.glow} />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#5EEAD4" />
           <Text style={styles.loadingText}>Verifying reset link...</Text>
@@ -199,21 +202,22 @@ export default function ResetPasswordScreen() {
   if (!verified) {
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <LinearGradient colors={['rgba(59,232,171,0.22)', 'rgba(59,232,171,0)']} style={styles.glow} />
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.brand}>
             <View style={styles.brandIcon}>
-              <Text style={styles.brandIconText}>₱</Text>
-            </View>
+            <Image source={require('../../../assets/images/trackmo-mark.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Track Mo logo" />
+          </View>
             <Text style={styles.brandName}>Track Mo, Pake Ko!</Text>
             <Text style={styles.brandTagline}>Your money. Your control.</Text>
           </View>
 
           <View style={styles.card}>
             <View style={styles.statusIcon}>
-              <Text style={styles.statusIconText}>!</Text>
+              <AppIcon name="error" color={styles.statusIconText.color} size={28} />
             </View>
             <Text style={styles.title}>Invalid or expired link</Text>
             <Text style={styles.description}>
@@ -246,6 +250,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <LinearGradient colors={['rgba(59,232,171,0.22)', 'rgba(59,232,171,0)']} style={styles.glow} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -256,7 +261,7 @@ export default function ResetPasswordScreen() {
       >
         <View style={styles.brand}>
           <View style={styles.brandIcon}>
-            <Text style={styles.brandIconText}>₱</Text>
+            <Image source={require('../../../assets/images/trackmo-mark.png')} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Track Mo logo" />
           </View>
           <Text style={styles.brandName}>Track Mo, Pake Ko!</Text>
           <Text style={styles.brandTagline}>Your money. Your control.</Text>
@@ -268,12 +273,18 @@ export default function ResetPasswordScreen() {
             Choose a strong password to keep your account secure.
           </Text>
 
+          {formError ? (
+            <View style={styles.errorBanner} accessibilityRole="alert">
+              <Text style={styles.errorBannerText}>{formError}</Text>
+            </View>
+          ) : null}
+
           <Text style={styles.label}>New password</Text>
           <View style={[styles.passwordContainer, passwordError ? styles.inputInvalid : null]}>
             <TextInput
               style={styles.passwordInput}
               placeholder="Enter your new password"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#7F9A91"
               value={password}
               onChangeText={handlePasswordChange}
               secureTextEntry={!showPassword}
@@ -299,7 +310,7 @@ export default function ResetPasswordScreen() {
             <TextInput
               style={styles.passwordInput}
               placeholder="Re-enter your new password"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#7F9A91"
               value={confirmPassword}
               onChangeText={handleConfirmChange}
               secureTextEntry={!showPassword}
@@ -321,7 +332,10 @@ export default function ResetPasswordScreen() {
           </View>
           {confirmError ? <Text style={styles.fieldError}>{confirmError}</Text> : null}
           {confirmPassword && passwordsMatch ? (
-            <Text style={styles.matchText}>✓ Passwords match</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="check" color={styles.matchText.color} size={16} />
+              <Text style={styles.matchText}>Passwords match</Text>
+            </View>
           ) : null}
 
           <Pressable
@@ -330,7 +344,7 @@ export default function ResetPasswordScreen() {
             disabled={saving}
           >
             {saving ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color="#E8F3EF" />
             ) : (
               <Text style={styles.buttonText}>Update Password</Text>
             )}
@@ -347,8 +361,9 @@ export default function ResetPasswordScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A211C',
+    backgroundColor: '#04120F',
   },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 340, pointerEvents: 'none' },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -357,60 +372,49 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#0A211C',
+    backgroundColor: '#04120F',
     justifyContent: 'center',
     alignItems: 'center',
   },
   loadingText: {
-    color: '#B7CEC6',
+    color: '#93AEA5',
     marginTop: 14,
   },
   brand: {
     alignItems: 'center',
     marginBottom: 26,
   },
-  brandIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 15,
-    backgroundColor: '#5EEAD4',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  brandIconText: {
-    color: '#0A211C',
-    fontSize: 26,
-    fontWeight: '900',
-  },
+  brandIcon: { width: 68, height: 68, borderRadius: 19, backgroundColor: '#E6F4ED', alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: '#3BE8AB', shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  brandLogo: { width: 60, height: 60 },
   brandName: {
-    color: '#FFFFFF',
+    color: '#E8F3EF',
     fontSize: 23,
     fontWeight: '800',
   },
   brandTagline: {
-    color: '#B7CEC6',
+    color: '#93AEA5',
     fontSize: 13,
     marginTop: 6,
+    textAlign: 'center',
   },
   card: {
     width: '100%',
     maxWidth: 460,
     alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: 22,
     padding: 22,
     borderWidth: 1,
-    borderColor: '#DCE8E3',
+    borderColor: 'rgba(255,255,255,0.12)',
   },
   title: {
-    color: '#10231D',
+    color: '#E8F3EF',
     fontSize: 22,
     fontWeight: '800',
     textAlign: 'center',
   },
   description: {
-    color: '#64776F',
+    color: '#93AEA5',
     fontSize: 13,
     marginTop: 7,
     marginBottom: 24,
@@ -418,7 +422,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   label: {
-    color: '#334B41',
+    color: '#E8F3EF',
     fontSize: 13,
     fontWeight: '700',
     marginBottom: 7,
@@ -428,35 +432,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#CBD8D1',
+    borderColor: 'rgba(255,255,255,0.14)',
     borderRadius: 11,
     paddingHorizontal: 12,
     marginBottom: 17,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
   inputInvalid: {
-    borderColor: '#DC2626',
+    borderColor: '#FDA29B',
   },
   passwordInput: {
     flex: 1,
     height: '100%',
-    color: '#10231D',
+    color: '#E8F3EF',
     fontSize: 14,
   },
   showPassword: {
-    color: '#0F766E',
+    color: '#6FF0C2',
     fontSize: 12,
     fontWeight: '700',
     paddingLeft: 8,
   },
   fieldError: {
-    color: '#DC2626',
+    color: '#FDA29B',
     fontSize: 12,
     marginTop: -11,
     marginBottom: 13,
   },
+  errorBanner: {
+    borderWidth: 1,
+    borderColor: '#FDA29B',
+    backgroundColor: 'rgba(253,162,155,0.10)',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 18,
+  },
+  errorBannerText: { color: '#FDA29B', fontSize: 13, lineHeight: 19 },
   matchText: {
-    color: '#0F766E',
+    color: '#6FF0C2',
     fontSize: 12,
     fontWeight: '700',
     marginTop: -10,
@@ -469,20 +482,20 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FEF2F2',
+    backgroundColor: 'rgba(180,35,24,0.18)',
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: 'rgba(253,162,155,0.4)',
     marginBottom: 16,
   },
   statusIconText: {
-    color: '#B91C1C',
+    color: '#FDA29B',
     fontSize: 30,
     fontWeight: '800',
   },
   button: {
     height: 50,
     borderRadius: 11,
-    backgroundColor: '#0F8A72',
+    backgroundColor: '#3BE8AB',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
@@ -496,13 +509,13 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: '#C7D8D0',
+    borderColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 12,
   },
   secondaryButtonText: {
-    color: '#0F766E',
+    color: '#6FF0C2',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -510,7 +523,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: '#04211A',
     fontSize: 15,
     fontWeight: '800',
   },

@@ -1,18 +1,21 @@
-import { SymbolView } from 'expo-symbols'
+import { AppIcon, PlatformIcon } from '@/components/AppIcon'
+import type { SymbolViewProps } from 'expo-symbols'
 import { Image } from 'expo-image'
 import { StyleSheet, View } from 'react-native'
+
+type Names = Required<Exclude<SymbolViewProps['name'], string>>
 
 type IconOption = {
   name: string
   key: string
-  material: string
-  ios: string
+  material: Names['android']
+  ios: Names['ios']
   group: string
 }
 
 export const CATEGORY_ICON_OPTIONS: IconOption[] = [
   { name: 'Wallet', key: 'wallet', material: 'account_balance_wallet', ios: 'wallet.bifold', group: 'Financial' },
-  { name: 'Coins', key: 'coins', material: 'paid', ios: 'coins', group: 'Financial' },
+  { name: 'Coins', key: 'coins', material: 'paid', ios: 'dollarsign.circle', group: 'Financial' },
   { name: 'Credit card', key: 'credit-card', material: 'credit_card', ios: 'creditcard', group: 'Financial' },
   { name: 'Bank', key: 'bank', material: 'account_balance', ios: 'building.columns', group: 'Financial' },
   { name: 'Savings', key: 'piggy-bank', material: 'savings', ios: 'banknote', group: 'Financial' },
@@ -20,7 +23,7 @@ export const CATEGORY_ICON_OPTIONS: IconOption[] = [
   { name: 'Receipt', key: 'receipt', material: 'receipt_long', ios: 'receipt', group: 'Financial' },
   { name: 'Cash', key: 'cash', material: 'payments', ios: 'banknote.fill', group: 'Financial' },
   { name: 'Currency exchange', key: 'currency', material: 'currency_exchange', ios: 'arrow.left.arrow.right', group: 'Financial' },
-  { name: 'Calculator', key: 'calculator', material: 'calculate', ios: 'calculator', group: 'Financial' },
+  { name: 'Calculator', key: 'calculator', material: 'calculate', ios: 'plus.forwardslash.minus', group: 'Financial' },
   { name: 'Trending up', key: 'trending-up', material: 'trending_up', ios: 'chart.line.uptrend.xyaxis', group: 'Financial' },
   { name: 'Shopping cart', key: 'cart', material: 'shopping_cart', ios: 'cart', group: 'Shopping' },
   { name: 'Shopping bag', key: 'shopping-bag', material: 'shopping_bag', ios: 'bag', group: 'Shopping' },
@@ -81,6 +84,8 @@ export const CATEGORY_ICON_OPTIONS: IconOption[] = [
   { name: 'Cloud', key: 'cloud', material: 'cloud', ios: 'cloud', group: 'Other' },
   { name: 'Subscriptions', key: 'subscriptions', material: 'subscriptions', ios: 'repeat', group: 'Other' },
   { name: 'Donations', key: 'donations', material: 'volunteer_activism', ios: 'hands.sparkles', group: 'Other' },
+  { name: 'Settings', key: 'settings', material: 'settings', ios: 'gearshape', group: 'Other' },
+  { name: 'Archive', key: 'archive', material: 'archive', ios: 'archivebox', group: 'Other' },
 ] 
 
 const ICON_BY_KEY: Record<string, IconOption> = Object.fromEntries(
@@ -108,24 +113,13 @@ export function CategoryIcon({ icon, color = '#0F766E', size = 40, backgroundCol
   const customUri = icon.startsWith('custom:') ? icon.slice(7) : ''
   const option = ICON_BY_KEY[LEGACY_ICON_KEYS[icon] ?? icon]
   return (
-    <View style={[styles.container, { width: size, height: size, backgroundColor }]}>
+    <View aria-hidden accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.container, { width: size, height: size, backgroundColor }]}>
       {customUri ? (
         <Image source={{ uri: customUri }} style={{ width: size * 0.68, height: size * 0.68 }} contentFit="contain" />
       ) : option ? (
-        <SymbolView
-          name={{ ios: option.ios, android: option.material, web: option.material } as never}
-          tintColor={color}
-          size={size * 0.58}
-          weight="medium"
-          fallback={null}
-        />
+        <PlatformIcon names={{ ios: option.ios, android: option.material }} color={color} size={size * 0.58} />
       ) : (
-        <SymbolView
-          name={{ ios: 'square.grid.2x2', android: 'category', web: 'category' } as never}
-          tintColor={color}
-          size={size * 0.58}
-          weight="medium"
-        />
+        <AppIcon name="categories" color={color} size={size * 0.58} />
       )}
     </View>
   )

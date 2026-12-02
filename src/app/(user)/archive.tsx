@@ -1,3 +1,5 @@
+import { AppIcon } from '@/components/AppIcon'
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 
 import { useCallback, useEffect, useState } from 'react'
@@ -253,7 +255,7 @@ export default function ArchiveScreen() {
           onPress={() => setTab('expenses')}
           style={[styles.tab, tab === 'expenses' && styles.activeTab]}
         >
-          <Text style={[styles.tabIcon, tab === 'expenses' && styles.activeTabIcon]}>↗</Text>
+          <AppIcon name="receipt" color={tab === 'expenses' ? styles.activeTabIcon.color : styles.tabIcon.color} size={18} />
           <Text style={[styles.tabText, tab === 'expenses' && styles.activeTabText]}>Expenses</Text>
           <View style={[styles.tabCount, tab === 'expenses' && styles.activeTabCount]}>
             <Text style={[styles.tabCountText, tab === 'expenses' && styles.activeTabCountText]}>{expenses.length}</Text>
@@ -266,7 +268,7 @@ export default function ArchiveScreen() {
           onPress={() => setTab('budgets')}
           style={[styles.tab, tab === 'budgets' && styles.activeTab]}
         >
-          <Text style={[styles.tabIcon, tab === 'budgets' && styles.activeTabIcon]}>▤</Text>
+          <AppIcon name="wallet" color={tab === 'budgets' ? styles.activeTabIcon.color : styles.tabIcon.color} size={18} />
           <Text style={[styles.tabText, tab === 'budgets' && styles.activeTabText]}>Budgets</Text>
           <View style={[styles.tabCount, tab === 'budgets' && styles.activeTabCount]}>
             <Text style={[styles.tabCountText, tab === 'budgets' && styles.activeTabCountText]}>{budgets.length}</Text>
@@ -417,7 +419,7 @@ export default function ArchiveScreen() {
 function EmptyState({ message, styles }: { message: string; styles: ReturnType<typeof makeStyles> }) {
   return (
     <View style={styles.empty}>
-      <Text style={styles.emptyIcon}>▣</Text>
+      <AppIcon name="archive" color={styles.emptyIcon.color} size={28} />
       <Text style={styles.emptyTitle}>Nothing here yet</Text>
       <Text style={styles.muted}>{message}</Text>
     </View>
@@ -437,7 +439,7 @@ function ActionButtons({
 }) {
   return (
     <View style={styles.actions}>
-      <Pressable
+      <Pressable accessibilityRole="button"
         disabled={busy}
         onPress={onRestore}
         style={[styles.actionButton, styles.restoreButton]}
@@ -447,7 +449,7 @@ function ActionButtons({
         </Text>
       </Pressable>
 
-      <Pressable
+      <Pressable accessibilityRole="button"
         disabled={busy}
         onPress={onDelete}
         style={[styles.actionButton, styles.deleteButton]}
@@ -477,7 +479,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
     },
   headerText: { position: 'absolute', left: 72, right: 72, alignItems: 'center' },
   headerSpacer: { width: 44, height: 44 },
-  subtitle: { color: C.muted, fontSize: 12, marginTop: 3, textAlign: 'center' },
+  subtitle: { color: C.muted, fontSize: 13, marginTop: 3, textAlign: 'center' },
   title: { color: C.ink, fontSize: 24, fontWeight: '800', textAlign: 'center' },
   tabs: {
     flexDirection: 'row',
@@ -517,7 +519,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   tabText: {
     color: C.muted,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
   },
   activeTabText: {
@@ -537,7 +539,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   tabCountText: {
     color: C.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   activeTabCountText: {
@@ -551,9 +553,12 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   muted: {
     color: C.muted,
-    fontSize: 12,
+    fontSize: 13,
   },
   content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
     padding: 16,
     gap: 12,
     paddingBottom: 35,
@@ -566,7 +571,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   summaryLabel: {
     color: C.muted,
-    fontSize: 13,
+    fontSize: 14,
   },
   summaryValue: {
     color: C.ink,
@@ -597,7 +602,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   note: {
     color: C.muted,
-    fontSize: 12,
+    fontSize: 13,
   },
   amount: {
     color: C.ink,

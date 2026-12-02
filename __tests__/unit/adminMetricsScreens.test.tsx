@@ -29,6 +29,9 @@ jest.mock('expo-router', () => {
   return { useFocusEffect: (callback: () => void) => ReactModule.useEffect(callback, [callback]) }
 })
 
+// The screen tests render to JSDOM with a mocked React Native runtime.
+jest.mock('expo-symbols', () => ({ SymbolView: () => null }))
+
 jest.mock('@/components/admin/AdminShell', () => {
   const ReactModule = require('react')
   return {

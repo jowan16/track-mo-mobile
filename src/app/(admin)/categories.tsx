@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
@@ -15,6 +16,7 @@ import {
 } from 'react-native'
 
 import { AdminShell, adminColors } from '@/components/admin/AdminShell'
+import { AppIcon } from '@/components/AppIcon'
 import { CategoryIcon, CATEGORY_ICON_OPTIONS } from '@/components/CategoryIcon'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
@@ -185,8 +187,11 @@ export default function AdminCategoriesScreen() {
 
   return (
     <AdminShell title="Default categories" subtitle="Manage the category options users can select after their first login.">
-      <Pressable style={styles.newButton} onPress={openNew}>
-        <Text style={styles.newButtonText}>+ New category</Text>
+      <Pressable accessibilityRole="button" style={styles.newButton} onPress={openNew}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <AppIcon name="add" color={styles.newButtonText.color} size={16} />
+          <Text style={styles.newButtonText}>New category</Text>
+        </View>
       </Pressable>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -196,7 +201,7 @@ export default function AdminCategoriesScreen() {
         <Text style={styles.empty}>No categories found.</Text>
       ) : categories.map((category) => (
         <View key={category.id} style={[styles.categoryCard, !category.is_active && styles.disabledCard]}>
-          <View style={[styles.iconBox, { backgroundColor: category.bg || '#EEF0FB' }]}>
+          <View style={[styles.iconBox, { backgroundColor: category.bg || '#E9F3F0' }]}>
             <CategoryIcon icon={category.icon} color={category.color || adminColors.primary} size={40} />
           </View>
           <View style={styles.categoryInfo}>
@@ -205,10 +210,10 @@ export default function AdminCategoriesScreen() {
               {!category.is_active ? 'Disabled' : category.show_in_picker ? 'Shown in picker' : 'Hidden from picker'}
             </Text>
           </View>
-          <Pressable style={styles.editButton} onPress={() => openEdit(category)}>
+          <Pressable accessibilityRole="button" style={styles.editButton} onPress={() => openEdit(category)}>
             <Text style={styles.editText}>Edit</Text>
           </Pressable>
-          <Pressable style={styles.removeButton} onPress={() => softDeleteCategory(category)} disabled={saving}>
+          <Pressable accessibilityRole="button" style={styles.removeButton} onPress={() => softDeleteCategory(category)} disabled={saving}>
             <Text style={styles.removeText}>Delete</Text>
           </Pressable>
         </View>
@@ -242,8 +247,8 @@ export default function AdminCategoriesScreen() {
                 </View>
               </View>
               <View style={styles.colorPalette}>
-                {['#0F766E','#0D9488','#14B8A6','#2563EB','#3B82F6','#6366F1','#7C3AED','#A855F7','#DB2777','#E11D48','#DC2626','#EA580C','#D97706','#CA8A04','#65A30D','#16A34A','#475569','#334155','#1F2937','#111827','#F97316','#F43F5E','#06B6D4','#84CC16'].map((color) => (
-                  <Pressable key={color} onPress={() => setDraft((current) => current ? { ...current, color } : current)} style={[styles.colorSwatch, { backgroundColor: color }, draft?.color?.toUpperCase() === color && styles.colorSwatchActive]} />
+                {['#0F766E','#0D9488','#14B8A6','#2563EB','#3B82F6','#6366F1','#7C3AED','#A855F7','#DB2777','#E11D48','#DC2626','#EA580C','#D97706','#CA8A04','#65A30D','#16A34A','#4B5754','#30413A','#1F2937','#111827','#F97316','#F43F5E','#06B6D4','#84CC16'].map((color) => (
+                  <Pressable accessibilityRole="button" key={color} onPress={() => setDraft((current) => current ? { ...current, color } : current)} style={[styles.colorSwatch, { backgroundColor: color }, draft?.color?.toUpperCase() === color && styles.colorSwatchActive]} />
                 ))}
               </View>
               <Text style={styles.fieldLabel}>Custom HEX color</Text>
@@ -270,11 +275,14 @@ export default function AdminCategoriesScreen() {
                   <Text style={styles.previewTitle}>Selected icon</Text>
                   <Text style={styles.previewHex}>{draft?.icon?.startsWith('custom:') ? 'Saved custom image' : CATEGORY_ICON_OPTIONS.find((item) => item.key === draft?.icon)?.name || 'Choose an icon'}</Text>
                 </View>
-                <Text style={styles.iconPickerAction}>{iconPickerOpen ? 'Close  −' : 'Choose  +'}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text style={styles.iconPickerAction}>{iconPickerOpen ? 'Close' : 'Choose'}</Text>
+                  <AppIcon name={iconPickerOpen ? 'remove' : 'add'} color={styles.iconPickerAction.color} size={14} />
+                </View>
               </Pressable>
               {iconPickerOpen ? (
                 <View style={styles.iconPickerPanel}>
-                  <TextInput value={iconSearch} onChangeText={setIconSearch} placeholder="Search icons in this category" placeholderTextColor="#94A3B8" style={styles.input} autoCapitalize="none" />
+                  <TextInput value={iconSearch} onChangeText={setIconSearch} placeholder="Search icons in this category" placeholderTextColor="#6B7A75" style={styles.input} autoCapitalize="none" />
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -315,8 +323,9 @@ export default function AdminCategoriesScreen() {
                           style={styles.iconChoice}
                           accessibilityRole="button"
                           accessibilityLabel={item.name + ', ' + item.group}
+                          accessibilityState={{ selected: draft?.icon === item.key }}
                         >
-                          <CategoryIcon icon={item.key} color={draft?.icon === item.key ? adminColors.primary : '#475569'} size={29} />
+                          <CategoryIcon icon={item.key} color={draft?.icon === item.key ? adminColors.primary : '#4B5754'} size={29} />
                           <Text style={[styles.iconChoiceText, draft?.icon === item.key && styles.iconChoiceLabelActive]} numberOfLines={1}>{item.name}</Text>
                         </Pressable>
                       ))}
@@ -341,10 +350,10 @@ export default function AdminCategoriesScreen() {
               {showError ? <Text style={styles.fieldError}>{showError}</Text> : null}
 
               <View style={styles.modalActions}>
-                <Pressable style={styles.cancelButton} onPress={() => setDraft(null)} disabled={saving}>
+                <Pressable accessibilityRole="button" style={styles.cancelButton} onPress={() => setDraft(null)} disabled={saving}>
                   <Text style={styles.cancelText}>Cancel</Text>
                 </Pressable>
-                <Pressable style={styles.newButton} onPress={saveDraft} disabled={saving}>
+                <Pressable accessibilityRole="button" style={styles.newButton} onPress={saveDraft} disabled={saving}>
                   <Text style={styles.newButtonText}>{saving ? 'Saving…' : 'Save changes'}</Text>
                 </Pressable>
               </View>
@@ -361,54 +370,54 @@ export default function AdminCategoriesScreen() {
 
 const styles = StyleSheet.create({
   newButton: { alignSelf: 'flex-start', backgroundColor: adminColors.primary, borderRadius: 9, paddingHorizontal: 14, paddingVertical: 11 },
-  newButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
-  error: { color: adminColors.danger, backgroundColor: '#FEECEC', padding: 11, borderRadius: 9, fontSize: 11 },
+  newButtonText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' },
+  error: { color: adminColors.danger, backgroundColor: '#FEECEC', padding: 11, borderRadius: 9, fontSize: 12.5 },
   empty: { color: adminColors.muted, textAlign: 'center', padding: 25, backgroundColor: '#FFFFFF', borderRadius: 12 },
   categoryCard: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: adminColors.border, padding: 11, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   disabledCard: { opacity: 0.6 },
   iconBox: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   iconGlyph: { fontSize: 21, fontWeight: '900' },
   categoryInfo: { flex: 1, minWidth: 100 },
-  categoryName: { color: adminColors.text, fontSize: 12, fontWeight: '900' },
-  categoryMeta: { color: adminColors.muted, fontSize: 9, marginTop: 4 },
-  editButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 8 },
-  editText: { color: adminColors.primary, fontSize: 10, fontWeight: '900' },
-  removeButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 9, paddingVertical: 8 },
-  removeText: { color: adminColors.danger, fontSize: 10, fontWeight: '900' },
+  categoryName: { color: adminColors.text, fontSize: 13, fontWeight: '900' },
+  categoryMeta: { color: adminColors.muted, fontSize: 11, marginTop: 4 },
+  editButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 8 },
+  editText: { color: adminColors.primary, fontSize: 12, fontWeight: '900' },
+  removeButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 9, paddingVertical: 8 },
+  removeText: { color: adminColors.danger, fontSize: 12, fontWeight: '900' },
   modalBackdrop: { flex: 1, backgroundColor: '#0F172A88', justifyContent: 'center', padding: 17 },
   modalKeyboard: { flex: 1, justifyContent: 'center' },
   modalScroll: { flexGrow: 1, justifyContent: 'center' },
   modalCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, gap: 9 },
   modalTitle: { color: adminColors.text, fontSize: 17, fontWeight: '900', marginBottom: 4 },
-  fieldLabel: { color: adminColors.text, fontSize: 11, fontWeight: '800', marginTop: 4 },
-  input: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: adminColors.border, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 10, color: adminColors.text, fontSize: 12 },
-  fieldError: { color: adminColors.danger, fontSize: 10 },
+  fieldLabel: { color: adminColors.text, fontSize: 12.5, fontWeight: '800', marginTop: 4 },
+  input: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: adminColors.border, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 10, color: adminColors.text, fontSize: 13 },
+  fieldError: { color: adminColors.danger, fontSize: 12 },
   iconPickerTrigger: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7, paddingHorizontal: 2, minHeight: 58 },
-  iconPickerAction: { color: adminColors.primary, fontSize: 11, fontWeight: '900' },
+  iconPickerAction: { color: adminColors.primary, fontSize: 12.5, fontWeight: '900' },
   iconPickerPanel: { gap: 10, paddingTop: 4, paddingBottom: 5 },
   iconCategoryNav: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 3, paddingRight: 10 },
-  iconCategoryTab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
+  iconCategoryTab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: '#E4E8E5', backgroundColor: '#FFFFFF' },
   iconCategoryTabActive: { backgroundColor: adminColors.primary, borderColor: adminColors.primary },
-  iconCategoryTabText: { color: '#64748B', fontSize: 10, fontWeight: '700' },
+  iconCategoryTabText: { color: '#4B5754', fontSize: 12, fontWeight: '700' },
   iconCategoryTabTextActive: { color: '#FFFFFF', fontWeight: '900' },
   iconLibrary: { gap: 9, minHeight: 82 },
-  iconGroupTitle: { color: adminColors.muted, fontSize: 10, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 0.6 },
+  iconGroupTitle: { color: adminColors.muted, fontSize: 12, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 0.6 },
   iconChoices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 15, rowGap: 12 },
-  iconEmpty: { color: adminColors.muted, fontSize: 10, paddingVertical: 12 },
-  colorPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 11, backgroundColor: '#F6F7FB' },
+  iconEmpty: { color: adminColors.muted, fontSize: 12, paddingVertical: 12 },
+  colorPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 11, backgroundColor: '#F6F7F5' },
   colorPreview: { width: 42, height: 42, borderRadius: 12, borderWidth: 1, borderColor: '#00000018' },
-  previewTitle: { color: adminColors.text, fontSize: 11, fontWeight: '900' },
-  previewHex: { color: adminColors.muted, fontSize: 10, marginTop: 3 },
+  previewTitle: { color: adminColors.text, fontSize: 12.5, fontWeight: '900' },
+  previewHex: { color: adminColors.muted, fontSize: 12, marginTop: 3 },
   colorPalette: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, paddingVertical: 5 },
   colorSwatch: { width: 28, height: 28, borderRadius: 15, borderWidth: 1, borderColor: '#00000018' },
   colorSwatchActive: { borderWidth: 3, borderColor: adminColors.text, transform: [{ scale: 1.12 }] },
-  iconPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 11, backgroundColor: '#F6F7FB' },
+  iconPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 11, backgroundColor: '#F6F7F5' },
   iconChoice: { width: 62, minHeight: 58, paddingVertical: 3, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  iconChoiceText: { color: '#64748B', fontSize: 9, fontWeight: '600', textAlign: 'center', maxWidth: '100%' },
+  iconChoiceText: { color: '#4B5754', fontSize: 11, fontWeight: '600', textAlign: 'center', maxWidth: '100%' },
   iconChoiceLabelActive: { color: adminColors.primary, fontWeight: '900' },
   switchRow: { flexDirection: 'row', alignItems: 'center', marginTop: 5 },
-  switchHint: { color: adminColors.muted, fontSize: 9, marginTop: 2 },
+  switchHint: { color: adminColors.muted, fontSize: 11, marginTop: 2 },
   modalActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 9, marginTop: 10 },
   cancelButton: { borderWidth: 1, borderColor: adminColors.border, borderRadius: 9, paddingHorizontal: 14, paddingVertical: 11 },
-  cancelText: { color: adminColors.text, fontSize: 11, fontWeight: '800' },
+  cancelText: { color: adminColors.text, fontSize: 12.5, fontWeight: '800' },
 })

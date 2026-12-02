@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react'
@@ -264,7 +265,7 @@ export default function LoginScreen() {
           ) : null}
 
           <Field label="Email" error={emailError} focused={focused === 'email'} styles={styles}>
-            <Text style={styles.inputIcon}>✉</Text>
+            <AppIcon name="mail" color={MUTED} size={18} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="you@example.com"
@@ -289,7 +290,7 @@ export default function LoginScreen() {
           </Field>
 
           <Field label="Password" error={passwordError} focused={focused === 'password'} styles={styles}>
-            <Text style={styles.inputIcon}>▣</Text>
+            <AppIcon name="lock" color={MUTED} size={18} style={styles.inputIcon} />
             <TextInput
               ref={passwordRef}
               style={styles.input}
@@ -533,10 +534,7 @@ function createStyles(width: number, height: number) {
       borderColor: ERROR,
     },
     inputIcon: {
-      ...text,
-      color: MUTED,
-      fontSize: 17,
-      width: 28,
+      marginRight: 10,
     },
     input: {
       flex: 1,
