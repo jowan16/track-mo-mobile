@@ -299,6 +299,14 @@ describe('receipt item-only details', () => {
     expect(formatReceiptItemPrices(parsed.items)).toBe('')
   })
 
+  it('does not display stale OCR IDs as purchased items', () => {
+    expect(formatReceiptItemPrices([
+      { item_name: 'RDER', quantity: 1, unit_price: 180, line_total: 180 },
+      { item_name: 'MIN', quantity: 1, unit_price: null, line_total: 26060313345742903 },
+      { item_name: 'CLAIM#', quantity: 1, unit_price: 8, line_total: 8 },
+    ])).toBe('')
+  })
+
   it('leaves Receipt Details blank when the scan contains no product names', () => {
     const draft = parseReceiptText('GCash\nPAYMENT SUCCESSFUL\nAmount Paid: PHP 500.00\nReference No: 123456\n2026-12-02')
     expect(formatReceiptItemPrices(draft.items)).toBe('')
