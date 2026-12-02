@@ -1,8 +1,8 @@
 import { useAppTheme } from '@/context/ThemeContext'
 
 import { LinearGradient } from 'expo-linear-gradient'
-import { router } from 'expo-router'
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   Modal,
   ActivityIndicator,
@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { supabase, withValidSession } from '@/services/supabase'
+import { listSavingsContributions } from '@/services/savings'
 import { UserPageHeader } from '@/components/user-navigation'
 
 // --------------------------------------------------
@@ -207,6 +208,7 @@ export default function UserDashboard() {
 
   const { profile, signOut } = useAuth()
   const realtimeInstanceId = useId().replace(/:/g, '')
+  const hasFocusedOnce = useRef(false)
 
   const [data, setData] = useState<DashboardData>({
     categories: [],
@@ -281,11 +283,6 @@ export default function UserDashboard() {
             .eq('month', now.getMonth() + 1)
             .eq('year', now.getFullYear()),
 
-          supabase
-            .from('savings_contributions')
-            .select('amount,saved_on')
-            .eq('user_id', profile.id)
-            .lte('saved_on', localDateString(now)),
         ])
 
         // Return a single error to the session helper so it can refresh an
@@ -301,10 +298,11 @@ export default function UserDashboard() {
         userCategoriesResult,
         expensesResult,
         budgetsResult,
-        savingsResult,
       ] = results
 
       if (requestError) throw requestError
+
+      const savingsContributions = await listSavingsContributions(profile.id)
 
       const selectedCategoryIds = new Set(
         (userCategoriesResult.data ?? []).map(
@@ -343,8 +341,9 @@ export default function UserDashboard() {
         categories: trackedCategories,
         expenses: trackedExpenses,
         budgets: activeBudgets,
-        savings: ((savingsResult.data ?? []) as { amount: number; saved_on: string }[])
-          .map((item) => ({ ...item, amount: Number(item.amount) })),
+        savings: savingsContributions
+          .filter((item) => item.saved_on <= localDateString(now))
+          .map((item) => ({ amount: item.amount, saved_on: item.saved_on })),
       })
     } catch (error) {
       console.error('Dashboard loading error:', error)
@@ -417,6 +416,15 @@ export default function UserDashboard() {
       void supabase.removeChannel(channel)
     }
   }, [loadDashboard, profile?.id, realtimeInstanceId])
+
+  // Reload on return from Savings without duplicating the initial load.
+  useFocusEffect(useCallback(() => {
+    if (!hasFocusedOnce.current) {
+      hasFocusedOnce.current = true
+      return
+    }
+    void loadDashboard()
+  }, [loadDashboard]))
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
