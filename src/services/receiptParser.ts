@@ -103,7 +103,16 @@ const merchantFromLines = (lines: string[]) => {
 }
 
 
-const extractItems = (lines: string[]): ParsedReceiptItem[] => {
+const extractItems = (rawLines: string[]): ParsedReceiptItem[] => {
+  // Word-level OCR can join the restaurant's "1 ORDER x @ ..." breakdown
+  // to a product, or join two VAT-suffixed product rows together.
+  // Normalize only the parsing copy; preserve original OCR for auditing.
+  const trailingOrder = /\s+\d{1,3}\s+O(?:RDER|RD|RDER)?\s*[xX×]\s*@\s*(?:₱\s*|PHP\s*|P\s*)?\d[\d,]*(?:\.\d{1,2})?[VET]?\s*$/i
+  const joinedProducts = /(\d[\d,]*\.\d{2}[VET])\s+(?=[A-Z][A-Z0-9. ]{2,}\s+\d[\d,]*\.\d{2}[VET]?)/gi
+  const lines = rawLines.flatMap((line) =>
+    line.replace(trailingOrder, '').replace(joinedProducts, '$1\n')
+      .split('\n').map(cleanLine).filter(Boolean),
+  )
   const items: ParsedReceiptItem[] = []
   const seen = new Set<string>()
   const ignored = /\b(sub\s*total|subtotal|grand\s+total|total\s+due|amount\s+due|net\s+total|total\s+amount|total|amount|paid|vat|tax|change|cash|tendered|discount|receipt|invoice|cashier|terminal|date|time|address|phone|thank\s+you|balance|payment|tin|vatable|senior|pwd|approval|reference|auth\s+code|card\s+no|transaction|serial|min#|\bmin\b|claim|rder|ptu|tin|s\/n|inv#|tm#|effectivity|issued|order(?:\s+(?:no\.?|number|id|x))?|qty|quantity|unit\s+price|price\s+each|description|item\s*name|product\s*name|barcode|sku)\b/i
@@ -228,6 +237,16 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
   const totalLine = lines.findIndex((line) => /^\s*(?:GRAND\s+TOTAL|TOTAL(?:\s+DUE)?|AMOUNT\s+DUE|NET\s+TOTAL|AMOUNT\s+PAID)\b/i.test(line))
   const invoiceHeading = lines.findIndex((line) => /\b(?:SALES\s+INVOICE|OFFICIAL\s+RECEIPT|TAX\s+INVOICE)\b/i.test(line))
   const firstItemLine = invoiceHeading < 0 ? 0 : invoiceHeading + 1
+  const combineSplitName = (index: number, label: string): string => {
+    const name = cleanLine(label)
+    // Some OCR reads CUCUMBER / GLASS 45.00V on separate lines.
+    // Only join a short single-word suffix with an unpriced preceding label.
+    if (index <= firstItemLine || !/^[A-Za-z]{3,12}$/.test(name)) return name
+    const preceding = lines[index - 1] ?? ''
+    if (!isLikelyItemName(preceding) || amountTokens(preceding).length > 0 ||
+        /\d/.test(preceding)) return name
+    return `${preceding} ${name}`
+  }
   for (let i = firstItemLine; i < lines.length; i += 1) {
     if (totalLine >= 0 && i > totalLine) break
     const line = lines[i]
@@ -236,7 +255,7 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
     if (amountTokens(line).length === 1) {
       const sameLine = line.match(/^(.+?)\s+(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*\.\d{2})\s*[VET]?\s*$/i)
       if (sameLine) {
-        addSinglePriceItem(sameLine[1], sameLine[2])
+        addSinglePriceItem(combineSplitName(i, sameLine[1]), sameLine[2])
         continue
       }
 
@@ -271,7 +290,7 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
 
     const inline = current.match(productAndPrice)
     if (inline && amountTokens(current).length === 0 && isProductLabel(inline[1])) {
-      addSinglePriceItem(inline[1], inline[2])
+      addSinglePriceItem(combineSplitName(i, inline[1]), inline[2])
       continue
     }
 
