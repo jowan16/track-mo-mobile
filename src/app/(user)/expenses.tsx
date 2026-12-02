@@ -863,7 +863,7 @@ export default function ExpensesScreen() {
               if (error) throw error
 
               await loadExpenses()
-            } catch (error) {
+            } catch {
               Alert.alert(
                 'Archive Failed',
                 'Unable to archive this expense. Please try again.',
