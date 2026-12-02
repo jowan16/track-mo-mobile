@@ -773,7 +773,11 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
     : /bank|transfer|instapay|pesonet/i.test(paymentMethodValue) ? 'Bank transfer'
     : /^(?:GCash|Maya|GrabPay|ShopeePay)$/i.test(bank_name) ? 'E-wallet'
     : bank_name ? 'Bank transfer'
-    : fallback.payment_method
+    // Structured QR payloads may contain a merchant called "Maya's Bakery".
+    // Do not infer the payment method from that unrelated business name.
+    : (structured || /^https?:\/\//i.test(raw) || /^\d{8,}/.test(raw))
+      ? ''
+      : fallback.payment_method
 
   // QR Ph / EMVCo tag 52 and structured QR payment receipts can include
   // merchant category information even if the receipt has no item list.
@@ -890,7 +894,10 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
     items: items.length ? items : fallback.items,
     suggestedCategory,
     payment_method,
-    bank_name: bank_name || detectPaymentProvider(raw),
+    // bank_name has already been resolved from explicit provider fields,
+    // or carefully from an unstructured payment receipt. Avoid rescanning
+    // the entire QR payload for brand words inside the merchant name.
+    bank_name,
     transaction_status,
     receipt_type,
   }
