@@ -188,7 +188,7 @@ function SectionHeader({
 }) {
   return (
     <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text style={styles.sectionTitle} accessibilityRole="header">{title}</Text>
       {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
     </View>
   )
@@ -701,7 +701,7 @@ export default function UserDashboard() {
           <View style={styles.errorCard}>
             <Text style={styles.errorTitle}>Unable to load some data</Text>
             <Text style={styles.errorMessage}>{errorMessage}</Text>
-            <Pressable onPress={onRefresh} style={styles.retryButton}>
+            <Pressable onPress={onRefresh} style={styles.retryButton} accessibilityRole="button">
               <Text style={styles.retryText}>Try again</Text>
             </Pressable>
           </View>
@@ -803,7 +803,7 @@ export default function UserDashboard() {
                 <Text style={{ color: COLORS.ink, fontSize: 15, fontWeight: '800' }}>
                   Add / View Expenses
                 </Text>
-                <Text style={{ color: COLORS.muted, fontSize: 12, marginTop: 4 }}>
+                <Text style={{ color: COLORS.muted, fontSize: 13, marginTop: 4 }}>
                   Record and manage your transactions
                 </Text>
               </View>
@@ -824,7 +824,7 @@ export default function UserDashboard() {
               marginTop: 11,
               backgroundColor: (dark ? '#203d36' : '#e6f4f1'),
               borderWidth: 1,
-              borderColor: '#c9e6df',
+              borderColor: dark ? '#2e5a50' : '#c9e6df',
               borderRadius: 16,
               padding: 17,
               flexDirection: 'row',
@@ -857,7 +857,7 @@ export default function UserDashboard() {
               <View style={{ flex: 1 }}>
                 <Text
                   style={{
-                    color: '#0b3d36',
+                    color: dark ? '#e6f4f1' : '#0b3d36',
                     fontSize: 15,
                     fontWeight: '800',
                   }}
@@ -866,8 +866,8 @@ export default function UserDashboard() {
                 </Text>
                 <Text
                   style={{
-                    color: '#456b63',
-                    fontSize: 12,
+                    color: dark ? '#a9c9c1' : '#456b63',
+                    fontSize: 13,
                     marginTop: 4,
                   }}
                 >
@@ -929,13 +929,13 @@ export default function UserDashboard() {
                 </View>
                 <Text
                   numberOfLines={1}
-                  style={{ color: COLORS.ink, fontSize: 11, fontWeight: '700', marginTop: 8, width: '100%', textAlign: 'center' }}
+                  style={{ color: COLORS.ink, fontSize: 12.5, fontWeight: '700', marginTop: 8, width: '100%', textAlign: 'center' }}
                 >
                   {item.category.name}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  style={{ color: COLORS.muted, fontSize: 9, marginTop: 3, width: '100%', textAlign: 'center' }}
+                  style={{ color: COLORS.muted, fontSize: 11, marginTop: 3, width: '100%', textAlign: 'center' }}
                 >
                   {peso(item.spent)}
                 </Text>
@@ -963,10 +963,10 @@ export default function UserDashboard() {
               >
                 <Text style={{ color: COLORS.brand, fontSize: 29, fontWeight: '500' }}>＋</Text>
               </View>
-              <Text style={{ color: COLORS.brand, fontSize: 11, fontWeight: '700', marginTop: 8, textAlign: 'center' }}>
+              <Text style={{ color: COLORS.brand, fontSize: 12.5, fontWeight: '700', marginTop: 8, textAlign: 'center' }}>
                 Add category
               </Text>
-              <Text style={{ color: COLORS.muted, fontSize: 9, marginTop: 3, textAlign: 'center' }}>
+              <Text style={{ color: COLORS.muted, fontSize: 11, marginTop: 3, textAlign: 'center' }}>
                 Choose
               </Text>
             </Pressable>
@@ -1015,7 +1015,7 @@ export default function UserDashboard() {
 
           {totalBudget > 0 ? (
             <>
-              <View style={styles.healthTrack}>
+              <View style={styles.healthTrack} accessibilityRole="progressbar" accessibilityLabel="Budget used" accessibilityValue={{ min: 0, max: 100, now: Math.round(Math.min(budgetedExpensePercentage, 100)) }}>
                 <View
                   style={[
                     styles.healthProgress,
@@ -1141,7 +1141,12 @@ export default function UserDashboard() {
               <Text style={styles.chartUnit}>PHP (₱)</Text>
             </View>
 
-            <View style={styles.barChart}>
+            <View
+              style={styles.barChart}
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={`Spending over the last six months. ${monthLabels.map((item) => `${item.month}: ${peso(item.total)}`).join(', ')}`}
+            >
               {monthLabels.map((item, index) => {
                 const height = Math.max(
                   (item.total / maximumMonthlyExpense) * 130,
@@ -1168,8 +1173,7 @@ export default function UserDashboard() {
                           {
                             height,
                             backgroundColor: isCurrentMonth
-                              ? '#0f766e'
-                              : '#a8d8d1',
+                              ? COLORS.brand : (dark ? '#3a5a52' : '#a8d8d1'),
                           },
                         ]}
                       />
@@ -1207,6 +1211,14 @@ export default function UserDashboard() {
                 Your transactions will appear here when you start recording
                 expenses.
               </Text>
+              <Pressable
+                onPress={() => router.push('/(user)/expenses' as any)}
+                accessibilityRole="button"
+                accessibilityLabel="Add your first expense"
+                style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: COLORS.brand, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Text style={{ color: dark ? '#1b2a26' : '#ffffff', fontSize: 15, fontWeight: '800' }}>Add an expense</Text>
+              </Pressable>
             </View>
           ) : (
             <View style={styles.listCard}>
@@ -1267,6 +1279,14 @@ export default function UserDashboard() {
               <Text style={styles.emptyDescription}>
                 Your active category budgets will appear here.
               </Text>
+              <Pressable
+                onPress={() => router.push('/(user)/budgets' as any)}
+                accessibilityRole="button"
+                accessibilityLabel="Set a budget"
+                style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: COLORS.brand, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Text style={{ color: dark ? '#1b2a26' : '#ffffff', fontSize: 15, fontWeight: '800' }}>Set a budget</Text>
+              </Pressable>
             </View>
           ) : (
             <View style={styles.listCard}>
@@ -1342,14 +1362,14 @@ export default function UserDashboard() {
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(10, 25, 20, 0.48)', justifyContent: 'flex-end' }}>
           <View style={{ backgroundColor: (dark ? '#1b2a26' : '#ffffff'), borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, maxHeight: '88%' }}>
-            <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3, backgroundColor: '#d8e0dc', marginBottom: 18 }} />
+            <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3, backgroundColor: dark ? '#3a4b44' : '#d8e0dc', marginBottom: 18 }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
               <Text style={{ color: COLORS.ink, fontSize: 20, fontWeight: '800' }}>What do you want to track?</Text>
               <Pressable onPress={() => setCategoryModalVisible(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close category picker" disabled={savingCategories}>
                 <Text style={{ color: COLORS.muted, fontSize: 26, lineHeight: 30 }}>×</Text>
               </Pressable>
             </View>
-            <Text style={{ color: COLORS.muted, fontSize: 13, marginBottom: 14 }}>Choose the categories you spend on. You can change them anytime.</Text>
+            <Text style={{ color: COLORS.muted, fontSize: 14, marginBottom: 14 }}>Choose the categories you spend on. You can change them anytime.</Text>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
               {pickerOptions.map((category) => {
@@ -1362,14 +1382,14 @@ export default function UserDashboard() {
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: isSelected, disabled: savingCategories }}
                     accessibilityLabel={category.name}
-                    style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 14, borderWidth: isSelected ? 2 : 1, borderColor: isSelected ? COLORS.brand : '#cbd3cf', backgroundColor: isSelected ? '#e6f4f1' : (dark ? '#1b2a26' : '#ffffff'), opacity: savingCategories ? 0.65 : 1 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 14, borderWidth: isSelected ? 2 : 1, borderColor: isSelected ? COLORS.brand : (dark ? '#3a4b44' : '#cbd3cf'), backgroundColor: isSelected ? (dark ? '#203d36' : '#e6f4f1') : (dark ? '#1b2a26' : '#ffffff'), opacity: savingCategories ? 0.65 : 1 }}
                   >
                     <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: category.bg || '#e6f4f1', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}>
                       <CategoryIcon icon={category.icon} color={category.color || COLORS.brand} size={28} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: COLORS.ink, fontSize: 14, fontWeight: '800' }}>{category.name}</Text>
-                      <Text style={{ color: COLORS.muted, fontSize: 11, marginTop: 3 }}>
+                      <Text style={{ color: COLORS.ink, fontSize: 15, fontWeight: '800' }}>{category.name}</Text>
+                      <Text style={{ color: COLORS.muted, fontSize: 12.5, marginTop: 3 }}>
                         {category.slug === 'transportation' ? 'Fare, fuel, commute' :
                           category.slug === 'medicine' ? 'Meds, checkups' :
                           category.slug === 'food-water' ? 'Meals, groceries, water' :
@@ -1379,7 +1399,7 @@ export default function UserDashboard() {
                           category.slug === 'rent' ? 'Housing and dorm' :
                           category.slug === 'others-savings' ? 'Other costs and savings' : ''}
                       </Text>
-                      {isSelected ? <Text style={{ color: COLORS.brand, fontSize: 11, fontWeight: '800', marginTop: 3 }}>Selected</Text> : null}
+                      {isSelected ? <Text style={{ color: COLORS.brand, fontSize: 12.5, fontWeight: '800', marginTop: 3 }}>Selected</Text> : null}
                     </View>
                     <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 1.5, borderColor: isSelected ? COLORS.brand : '#87938e', backgroundColor: isSelected ? COLORS.brand : (dark ? '#1b2a26' : '#ffffff'), alignItems: 'center', justifyContent: 'center' }}>
                       {isSelected ? <Text style={{ color: (dark ? '#1b2a26' : '#ffffff'), fontSize: 15, fontWeight: '800', lineHeight: 18 }}>✓</Text> : null}
@@ -1387,17 +1407,17 @@ export default function UserDashboard() {
                   </Pressable>
                 )
               })}
-              {pickerOptions.length === 0 ? <Text style={{ color: COLORS.muted, fontSize: 12, paddingVertical: 12 }}>No categories are currently available.</Text> : null}
+              {pickerOptions.length === 0 ? <Text style={{ color: COLORS.muted, fontSize: 13, paddingVertical: 12 }}>No categories are currently available.</Text> : null}
             </ScrollView>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginBottom: 14 }}>
               <Text style={{ color: COLORS.muted, fontSize: 12 }}>{selectedCategoryIds.size} categories selected</Text>
-              <Pressable onPress={() => setSelectedCategoryIds(new Set(pickerOptions.map((category) => category.id)))} disabled={savingCategories}>
-                <Text style={{ color: COLORS.brand, fontSize: 13, fontWeight: '800', textDecorationLine: 'underline' }}>Select all</Text>
+              <Pressable onPress={() => setSelectedCategoryIds(new Set(pickerOptions.map((category) => category.id)))} disabled={savingCategories} hitSlop={14} accessibilityRole="button">
+                <Text style={{ color: COLORS.brand, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' }}>Select all</Text>
               </Pressable>
             </View>
             <Pressable onPress={handleSaveCategories} disabled={savingCategories} style={{ backgroundColor: COLORS.brand, borderRadius: 13, paddingVertical: 14, alignItems: 'center', opacity: savingCategories ? 0.65 : 1 }}>
-              {savingCategories ? <ActivityIndicator color="#ffffff" /> : <Text style={{ color: (dark ? '#1b2a26' : '#ffffff'), fontSize: 14, fontWeight: '800' }}>Save categories</Text>}
+              {savingCategories ? <ActivityIndicator color="#ffffff" /> : <Text style={{ color: (dark ? '#1b2a26' : '#ffffff'), fontSize: 15, fontWeight: '800' }}>Save categories</Text>}
             </Pressable>
           </View>
         </View>
@@ -1424,12 +1444,15 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   loadingText: {
     color: COLORS.muted,
-    fontSize: 14,
+    fontSize: 15,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 36,
@@ -1473,21 +1496,21 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     marginBottom: 28,
   },
   welcomeEyebrow: {
-    color: (dark ? '#20443d' : '#b8e5dc'),
-    fontSize: 10,
+    color: '#b8e5dc',
+    fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1.3,
   },
   welcomeTitle: {
-    color: (dark ? '#1b2a26' : '#ffffff'),
+    color: '#ffffff',
     fontSize: 29,
     fontWeight: '800',
     lineHeight: 36,
     marginTop: 12,
   },
   welcomeSubtitle: {
-    color: (dark ? '#1f403a' : '#d4efea'),
-    fontSize: 13,
+    color: '#d4efea',
+    fontSize: 14,
     lineHeight: 20,
     marginTop: 8,
   },
@@ -1501,13 +1524,13 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     borderTopColor: 'rgba(255,255,255,0.2)',
   },
   welcomeMonth: {
-    color: (dark ? '#1b2a26' : '#ffffff'),
-    fontSize: 14,
+    color: '#ffffff',
+    fontSize: 15,
     fontWeight: '700',
   },
   welcomeSmall: {
-    color: (dark ? '#1f403a' : '#c5e6e0'),
-    fontSize: 11,
+    color: '#c5e6e0',
+    fontSize: 12.5,
     marginTop: 3,
   },
   welcomeBadge: {
@@ -1517,8 +1540,8 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   welcomeBadgeText: {
-    color: (dark ? '#1b2a26' : '#ffffff'),
-    fontSize: 11,
+    color: '#ffffff',
+    fontSize: 12.5,
     fontWeight: '700',
   },
   sectionHeader: {
@@ -1531,7 +1554,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   sectionSubtitle: {
     color: COLORS.muted,
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 4,
   },
   summaryGrid: {
@@ -1564,7 +1587,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   summaryTitle: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '600',
   },
   summaryAmount: {
@@ -1575,7 +1598,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   summaryDescription: {
     color: (dark ? '#9aaba3' : '#84908b'),
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 5,
   },
   healthCard: {
@@ -1592,7 +1615,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     alignItems: 'center',
   },
   healthLabel: {
-    fontSize: 10,
+    fontSize: 12,
     color: COLORS.muted,
     fontWeight: '800',
     letterSpacing: 0.7,
@@ -1604,7 +1627,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     marginTop: 7,
   },
   healthDescription: {
-    fontSize: 11,
+    fontSize: 12.5,
     color: COLORS.muted,
     marginTop: 4,
   },
@@ -1638,11 +1661,11 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   healthFooterText: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
   },
   emptyHint: {
     color: COLORS.muted,
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 15,
   },
   section: {
@@ -1661,7 +1684,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     paddingVertical: 15,
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f2f0',
+    borderBottomColor: dark ? '#26352f' : '#f0f2f0',
   },
   categoryIcon: {
     width: 42,
@@ -1686,12 +1709,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   categoryName: {
     flex: 1,
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
   categoryAmount: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
   categoryTrack: {
@@ -1707,7 +1730,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   categoryMeta: {
     color: (dark ? '#9aaba3' : '#84908b'),
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 5,
   },
   chartCard: {
@@ -1723,13 +1746,13 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     alignItems: 'center',
   },
   chartTitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: COLORS.ink,
     fontWeight: '700',
   },
   chartUnit: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
   },
   barChart: {
     height: 190,
@@ -1746,7 +1769,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   barValue: {
     color: COLORS.muted,
-    fontSize: 9,
+    fontSize: 11,
     marginBottom: 7,
   },
   barTrack: {
@@ -1761,7 +1784,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   barLabel: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 8,
   },
   currentBarLabel: {
@@ -1774,30 +1797,30 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     paddingVertical: 14,
     gap: 11,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f2f0',
+    borderBottomColor: dark ? '#26352f' : '#f0f2f0',
   },
   transactionContent: {
     flex: 1,
   },
   transactionName: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
   transactionMeta: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
   },
   transactionAmount: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   budgetRow: {
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f2f0',
+    borderBottomColor: dark ? '#26352f' : '#f0f2f0',
   },
   budgetHeading: {
     flexDirection: 'row',
@@ -1806,12 +1829,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   budgetName: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
   budgetPercentage: {
     color: COLORS.brand,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   budgetFooter: {
@@ -1821,15 +1844,15 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   budgetSpent: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
   },
   budgetLimit: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
   },
   warningText: {
     color: COLORS.danger,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     marginTop: 8,
   },
@@ -1849,12 +1872,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   emptyTitle: {
     color: COLORS.ink,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
   },
   emptyDescription: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     lineHeight: 17,
     textAlign: 'center',
     marginTop: 6,
@@ -1867,25 +1890,27 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   errorTitle: {
     color: COLORS.danger,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   errorMessage: {
     color: (dark ? '#ffaaa3' : '#7f1d1d'),
-    fontSize: 11,
+    fontSize: 12.5,
     marginTop: 5,
   },
   retryButton: {
     alignSelf: 'flex-start',
     marginTop: 10,
-    paddingVertical: 7,
-    paddingHorizontal: 13,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 18,
     borderRadius: 9,
     backgroundColor: (dark ? '#4a2828' : '#fee2e2'),
   },
   retryText: {
     color: COLORS.danger,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   footer: {
@@ -1894,12 +1919,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   footerBrand: {
     color: COLORS.brand,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   footerText: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
   },
 }) }
