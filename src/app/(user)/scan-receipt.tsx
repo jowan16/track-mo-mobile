@@ -1,7 +1,7 @@
 import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Camera } from 'expo-camera'
 import {
   ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet,
@@ -15,6 +15,7 @@ import { useAuth } from '@/context/AuthContext'
 import { UserPageHeader } from '@/components/user-navigation'
 import { deleteReceipt, recognizeReceipt, uploadReceipt } from '@/services/receiptStorage'
 import { validateReceiptImage } from '@/services/receiptValidation'
+import { ReceiptValidationPopup } from '@/components/ReceiptValidationPopup'
 import { parseReceiptQR, parseReceiptText } from '@/services/receiptParser'
 
 const LIGHT_COLORS = {
@@ -37,7 +38,8 @@ export default function ScanReceiptScreen() {
   const [image, setImage] = useState<ImagePicker.ImagePickerAsset | null>(null)
   const [processing, setProcessing] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
-  const [invalidImage, setInvalidImage] = useState(false)
+  const [validationMessage, setValidationMessage] = useState('')
+  const dismissValidationMessage = useCallback(() => setValidationMessage(''), [])
   const chooseImage = async (source: 'camera' | 'gallery') => {
     try {
       let result: ImagePicker.ImagePickerResult
@@ -75,7 +77,6 @@ export default function ScanReceiptScreen() {
       }
 
       setImage(selected)
-      setInvalidImage(false)
       setErrorMessage('')
       await uploadAndRecognize(selected)
     } catch (error) {
@@ -90,9 +91,9 @@ export default function ScanReceiptScreen() {
     }
 
     setProcessing(true)
-    setInvalidImage(false)
     setErrorMessage('')
     let uploadedPath = ''
+    let validationRejection = false
     try {
       const uploaded = await uploadReceipt(profile.id, asset)
       uploadedPath = uploaded.path
@@ -116,7 +117,7 @@ export default function ScanReceiptScreen() {
       const ocrText = ocrResult?.text?.trim() ?? ''
       if (!qrPayload && !ocrText) {
         if (ocrFailure) throw new Error(ocrFailure)
-        setInvalidImage(true)
+        validationRejection = true
         setImage(null)
         throw new Error('No receipt details were detected. Take a clear photo of the printed receipt.')
       }
@@ -125,7 +126,7 @@ export default function ScanReceiptScreen() {
       const textDraft = ocrText ? parseReceiptText(ocrText) : null
       const validation = validateReceiptImage({ ocrText, ocrDraft: textDraft, qrPayload, qrDraft })
       if (!validation.accepted) {
-        setInvalidImage(true)
+        validationRejection = true
         setImage(null)
         throw new Error(validation.reason)
       }
@@ -174,7 +175,12 @@ export default function ScanReceiptScreen() {
           console.warn('[Receipt] unable to remove rejected upload:', cleanupError)
         }
       }
-      setErrorMessage(error instanceof Error ? error.message : 'Unable to recognize this receipt. Please try again.')
+      const message = error instanceof Error ? error.message : 'Unable to recognize this receipt. Please try again.'
+      if (validationRejection) {
+        setValidationMessage(message)
+      } else {
+        setErrorMessage(message)
+      }
     } finally {
       setProcessing(false)
     }
@@ -202,7 +208,7 @@ export default function ScanReceiptScreen() {
           <Pressable accessibilityRole="button"
             style={[styles.primaryButton, processing && styles.disabled]}
             onPress={() => void chooseImage('camera')}
-            disabled={processing}
+            disabled={processing || Boolean(validationMessage)}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <AppIcon name="camera" color={styles.primaryText.color} size={16} />
@@ -212,7 +218,7 @@ export default function ScanReceiptScreen() {
           <Pressable accessibilityRole="button"
             style={[styles.secondaryButton, processing && styles.disabled]}
             onPress={() => void chooseImage('gallery')}
-            disabled={processing}
+            disabled={processing || Boolean(validationMessage)}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <AppIcon name="gallery" color={styles.secondaryText.color} size={16} />
@@ -241,7 +247,7 @@ export default function ScanReceiptScreen() {
 
         {errorMessage ? (
           <View style={styles.errorCard}>
-            <Text style={styles.errorTitle}>{invalidImage ? 'Not a valid receipt' : 'Unable to read receipt'}</Text>
+            <Text style={styles.errorTitle}>Unable to read receipt</Text>
             <Text style={styles.errorText}>{errorMessage}</Text>
             {image ? (
               <Pressable accessibilityRole="button" style={styles.retryButton} onPress={() => void uploadAndRecognize(image)}>
@@ -251,6 +257,11 @@ export default function ScanReceiptScreen() {
           </View>
         ) : null}
       </ScrollView>
+      <ReceiptValidationPopup
+        message={validationMessage}
+        dark={dark}
+        onDismiss={dismissValidationMessage}
+      />
     </SafeAreaView>
   )
 }
