@@ -1,0 +1,94 @@
+import { describe, expect, it } from '@jest/globals'
+import { parseReceiptQR, parseReceiptText } from '@/services/receiptParser'
+import { validateReceiptImage } from '@/services/receiptValidation'
+
+function check(ocrText = '', qrPayload = '') {
+  return validateReceiptImage({
+    ocrText,
+    ocrDraft: ocrText ? parseReceiptText(ocrText) : null,
+    qrPayload,
+    qrDraft: qrPayload ? parseReceiptQR(qrPayload) : null,
+  })
+}
+
+describe('receipt image acceptance', () => {
+  it('accepts an ordinary store receipt with a total and payment details', () => {
+    const result = check('SM SUPERMARKET\nDate: 2026-12-02\nTOTAL PHP 125.50\nGCASH')
+    expect(result.accepted).toBe(true)
+  })
+
+  it('accepts a single-item printed receipt with cash as payment', () => {
+    const result = check('THE SM STORE\nDate: 2026-11-17\nCotton Shirt 500.00\nTOTAL PHP 500.00\nCash')
+    expect(result.accepted).toBe(true)
+  })
+
+  it('accepts a cash receipt with explicit receipt heading and total', () => {
+    const result = check('OFFICIAL RECEIPT\nLOCAL STORE\nDate: 2026-12-01\nTOTAL PHP 200.00')
+    expect(result.accepted).toBe(true)
+  })
+
+  it('accepts a completed mobile payment receipt containing an amount and reference', () => {
+    const result = check('BDO Pay\nPAYMENT SUCCESSFUL\nAmount Paid: PHP 500.00\nReference No: 123456789\n2026-11-17')
+    expect(result.accepted).toBe(true)
+  })
+
+  it('rejects a photo without recognizable text or QR', () => {
+    const result = check()
+    expect(result.accepted).toBe(false)
+    expect(result.reason).toMatch(/valid receipt/i)
+  })
+
+  it('rejects screenshots of ordinary written text', () => {
+    const result = check('Meeting notes\nDiscuss travel plans\nDo the laundry')
+    expect(result.accepted).toBe(false)
+  })
+
+  it('rejects a report with a date and total but no sale evidence', () => {
+    const result = check('PROJECT BUDGET REPORT\nDate: 2026-11-14\nTOTAL PHP 400.00\nPROJECT COMPLETED')
+    expect(result.accepted).toBe(false)
+  })
+
+  it('rejects a shopping list that contains an item price and a total', () => {
+    const result = check('SHOPPING LIST\nDate: 2026-11-14\nMilk 40.00\nTOTAL PHP 40.00')
+    expect(result.accepted).toBe(false)
+  })
+
+  it('rejects a generic QR URL even when it contains an amount', () => {
+    const result = check('', 'https://merchant.example/pay?amount=50')
+    expect(result.accepted).toBe(false)
+  })
+
+  it('rejects a merchant QR Ph code with no completed payment evidence', () => {
+    const qr = '0002010102125204581253036085406500.005802PH5912THE SM STORE6006MANILA6304ABCD'
+    expect(check('', qr).accepted).toBe(false)
+  })
+
+  it('rejects a pending QR transfer', () => {
+    const qr = JSON.stringify({ bank: 'Maya', amount: '125.50', status: 'PENDING', transactionId: 'pending-123' })
+    const result = check('', qr)
+    expect(result.accepted).toBe(false)
+    expect(result.reason).toMatch(/incomplete|failed/i)
+  })
+
+  it('rejects a failed payment screenshot', () => {
+    const result = check('GCash\nPAYMENT FAILED\nAmount Paid: PHP 75.00\nReference No: FAILED123\nDate: 2026-12-02')
+    expect(result.accepted).toBe(false)
+    expect(result.reason).toMatch(/incomplete|failed/i)
+  })
+
+  it('accepts a completed payment QR containing amount and transaction reference', () => {
+    const qr = JSON.stringify({ bank: 'BDO', amount: '500', status: 'SUCCESS', transactionId: 'abc123' })
+    expect(check('', qr).accepted).toBe(true)
+  })
+
+  it('accepts a structured invoice QR with receipt number, amount, merchant, and date', () => {
+    const qr = JSON.stringify({ receiptNo: 'receipt-123', merchant: 'LOCAL SHOP', date: '2026-12-01', amount: '100.00' })
+    expect(check('', qr).accepted).toBe(true)
+  })
+
+  it('accepts a printed receipt even when the image also contains a static merchant QR', () => {
+    const qr = 'https://merchant.example/pay?amount=125.50'
+    const ocr = 'SM SUPERMARKET\nDate: 2026-12-02\nTOTAL PHP 125.50\nGCASH'
+    expect(check(ocr, qr).accepted).toBe(true)
+  })
+})
