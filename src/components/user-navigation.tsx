@@ -113,6 +113,12 @@ export function UserDrawerProvider({
       available: true,
     },
     {
+      label: 'Savings',
+      icon: '◉',
+      path: '/(user)/savings',
+      available: true,
+    },
+    {
       label: 'Reports',
       icon: '▥',
       path: '/(user)/reports',
