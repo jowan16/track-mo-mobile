@@ -164,7 +164,6 @@ export default function AdminUsersScreen() {
     if (!pending || working) return
     setWorking(true)
     try {
-      const targetName = pending.target.full_name || pending.target.email || 'account'
       const status = pending.kind === 'suspend' ? 'suspended' : 'active'
       const { error: statusError } = await supabase.rpc('admin_set_account_status', {
         p_target_user_id: pending.target.id,
