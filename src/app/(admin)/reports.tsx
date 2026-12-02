@@ -140,7 +140,7 @@ export default function AdminReportsScreen() {
           }
         }
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : 'Unable to load system reports.')
+        if (active) setError('Unable to load system reports. Check your connection and retry.')
       } finally {
         if (active) {
           setLoading(false)
@@ -234,7 +234,7 @@ export default function AdminReportsScreen() {
         Alert.alert('CSV created', 'The CSV report was saved successfully.')
       }
     } catch (err) {
-      Alert.alert('CSV export failed', err instanceof Error ? err.message : 'Unable to export CSV.')
+      Alert.alert('CSV export failed', 'Unable to export the CSV report. Please try again.')
     } finally {
       setExporting(null)
     }
@@ -335,7 +335,7 @@ export default function AdminReportsScreen() {
         await Share.share({ message: `System report PDF created: ${file.uri}` })
       }
     } catch (err) {
-      Alert.alert('Export failed', err instanceof Error ? err.message : 'Unable to export report.')
+      Alert.alert('Export failed', 'Unable to export the report. Please try again.')
     } finally {
       setExporting(null)
     }
