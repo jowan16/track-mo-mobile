@@ -13,7 +13,8 @@ import { router } from 'expo-router'
 
 import { useAuth } from '@/context/AuthContext'
 import { UserPageHeader } from '@/components/user-navigation'
-import { recognizeReceipt, uploadReceipt } from '@/services/receiptStorage'
+import { deleteReceipt, recognizeReceipt, uploadReceipt } from '@/services/receiptStorage'
+import { validateReceiptImage } from '@/services/receiptValidation'
 import { parseReceiptQR, parseReceiptText } from '@/services/receiptParser'
 
 const LIGHT_COLORS = {
@@ -36,6 +37,7 @@ export default function ScanReceiptScreen() {
   const [image, setImage] = useState<ImagePicker.ImagePickerAsset | null>(null)
   const [processing, setProcessing] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [invalidImage, setInvalidImage] = useState(false)
   const chooseImage = async (source: 'camera' | 'gallery') => {
     try {
       let result: ImagePicker.ImagePickerResult
@@ -73,6 +75,7 @@ export default function ScanReceiptScreen() {
       }
 
       setImage(selected)
+      setInvalidImage(false)
       setErrorMessage('')
       await uploadAndRecognize(selected)
     } catch (error) {
@@ -87,9 +90,13 @@ export default function ScanReceiptScreen() {
     }
 
     setProcessing(true)
+    setInvalidImage(false)
     setErrorMessage('')
+    let uploadedPath = ''
     try {
       const uploaded = await uploadReceipt(profile.id, asset)
+      uploadedPath = uploaded.path
+      let ocrFailure = ''
 
       // Decode QR from the captured/selected image itself. This supports
       // printed QR payment receipts without requiring a separate live scanner.
@@ -100,6 +107,7 @@ export default function ScanReceiptScreen() {
         }),
         recognizeReceipt(uploaded.path).catch((error) => {
           console.warn('[Receipt OCR] recognition failed:', error)
+          ocrFailure = error instanceof Error ? error.message : 'Unable to recognize this image.'
           return null
         }),
       ])
@@ -107,11 +115,21 @@ export default function ScanReceiptScreen() {
       const qrPayload = qrResults.find((result) => result.data?.trim())?.data?.trim() ?? previewQrPayload
       const ocrText = ocrResult?.text?.trim() ?? ''
       if (!qrPayload && !ocrText) {
-        throw new Error('No readable QR code or receipt text was detected. Try a clearer, closer photo.')
+        if (ocrFailure) throw new Error(ocrFailure)
+        setInvalidImage(true)
+        setImage(null)
+        throw new Error('No receipt details were detected. Take a clear photo of the printed receipt.')
       }
 
       const qrDraft = qrPayload ? parseReceiptQR(qrPayload) : null
       const textDraft = ocrText ? parseReceiptText(ocrText) : null
+      const validation = validateReceiptImage({ ocrText, ocrDraft: textDraft, qrPayload, qrDraft })
+      if (!validation.accepted) {
+        setInvalidImage(true)
+        setImage(null)
+        throw new Error(validation.reason)
+      }
+
       const baseDraft = textDraft ?? qrDraft!
       const draft = {
         ...baseDraft,
@@ -146,7 +164,16 @@ export default function ScanReceiptScreen() {
           receiptQrPayload: qrPayload,
         },
       })
+      // Keep the uploaded receipt only when the scan is accepted.
+      uploadedPath = ''
     } catch (error) {
+      if (uploadedPath) {
+        try {
+          await deleteReceipt(uploadedPath)
+        } catch (cleanupError) {
+          console.warn('[Receipt] unable to remove rejected upload:', cleanupError)
+        }
+      }
       setErrorMessage(error instanceof Error ? error.message : 'Unable to recognize this receipt. Please try again.')
     } finally {
       setProcessing(false)
@@ -214,7 +241,7 @@ export default function ScanReceiptScreen() {
 
         {errorMessage ? (
           <View style={styles.errorCard}>
-            <Text style={styles.errorTitle}>Unable to read receipt</Text>
+            <Text style={styles.errorTitle}>{invalidImage ? 'Not a valid receipt' : 'Unable to read receipt'}</Text>
             <Text style={styles.errorText}>{errorMessage}</Text>
             {image ? (
               <Pressable accessibilityRole="button" style={styles.retryButton} onPress={() => void uploadAndRecognize(image)}>
