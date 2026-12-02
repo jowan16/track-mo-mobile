@@ -287,9 +287,7 @@ export default function BudgetsScreen() {
       console.error('Budgets loading error:', error)
 
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Unable to load your budgets.',
+        'Unable to load your budgets. Check your connection and retry.',
       )
     }
   }, [userId, warn80, warn100, month, year])
@@ -510,9 +508,7 @@ export default function BudgetsScreen() {
       console.error('Budget save error:', error)
 
       setFormError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to save this budget.',
+        'Unable to save this budget. Check your details and connection, then try again.',
       )
     } finally {
       setSaving(false)
@@ -555,9 +551,7 @@ export default function BudgetsScreen() {
 
                 Alert.alert(
                   'Unable to archive',
-                  error instanceof Error
-                    ? error.message
-                    : 'Please try again.',
+                  'Unable to archive this budget. Please try again.',
                 )
               } finally {
                 setArchivingId(null)
