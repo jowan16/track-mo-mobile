@@ -17,6 +17,9 @@ export type ParsedReceipt = {
   bank_name?: string
   reference_number?: string
   invoice_number?: string
+  payment_channel?: string
+  trace_number?: string
+  approval_code?: string
   transaction_status?: 'Successful' | 'Pending' | 'Failed' | ''
   receipt_type?: 'payment' | 'merchant'
 }
@@ -156,6 +159,18 @@ const merchantFromLines = (lines: string[]) => {
     if (onSameLine) return onSameLine
     const following = usableMerchant(lines[i + 1] ?? '')
     if (following) return following
+  }
+
+  // POS terminal slips place the merchant near the top (below the
+  // provider logo), before the terminal/merchant identifiers.
+  const terminalMetadataIndex = lines.findIndex((line) =>
+    /^(?:MERCHANT\s*(?:ID|NO\.?|NUMBER)|TERMINAL\s*(?:ID|NO\.?|NUMBER)|PAYMENT\s+CHANNEL|TRANS\.?\s*TYPE)\b/i.test(line),
+  )
+  if (terminalMetadataIndex > 0) {
+    for (let i = 0; i < Math.min(terminalMetadataIndex, 8); i += 1) {
+      const name = usableMerchant(lines[i])
+      if (name && !/\b(?:barangay|brgy|street|road|address|province|city|cebu)\b/i.test(name)) return name
+    }
   }
 
   // The payee on a GCash payment confirmation usually appears directly
@@ -435,6 +450,9 @@ const totalFromReceiptLines = (lines: string[]) => {
     /\bNET\s+TOTAL\b/i,
     /\bTOTAL\s+AMOUNT\b/i,
     /\bTOTAL\b/i,
+    // Standalone QR Ph / POS terminal slips often use this instead of TOTAL.
+    /\bSALE\s+AMOUNT\b/i,
+    /\bPURCHASE\s+AMOUNT\b/i,
   ]
 
   for (let i = 0; i < lines.length; i += 1) {
@@ -476,12 +494,34 @@ export const parseReceiptText = (text: string): ParsedReceipt => {
   const merchant_name = merchantFromLines(lines)
   const receipt_date = dateFromText(full)
   const { reference_number, invoice_number } = paymentIdsFromLines(lines)
-  const items = extractItems(lines)
+  // A QR Ph payment-channel label identifies the interoperable QR rail.
+  // It does not disclose whether the payer used GCash, Maya, or a bank app.
+  const isQrPhTerminal = /\bQR\s*PH\b|\bQRPH\b/i.test(full) &&
+    /\b(?:PAYMENT\s+CHANNEL|TERMINAL\s+ID|MERCHANT\s+ID|TRANS\.?\s*TYPE)\b/i.test(full)
+  const payment_channel = isQrPhTerminal ? 'QR Ph' : ''
+  const transaction_type = /\b(?:TRANS\.?\s*TYPE|TRANSACTION\s+TYPE)\s*[:=-]?\s*(SALE|PURCHASE|REFUND|VOID)\b/i.exec(full)?.[1]?.toUpperCase() ?? ''
+  const terminalValue = (pattern: RegExp): string => {
+    for (let i = 0; i < lines.length; i += 1) {
+      const match = pattern.exec(lines[i])
+      if (!match) continue
+      const after = lines[i].slice(match.index + match[0].length).match(/^\s*[:#.-]*\s*([A-Za-z0-9-]{4,})/i)?.[1]
+      if (after) return after
+      const following = cleanLine(lines[i + 1] ?? '')
+      if (/^[A-Za-z0-9-]{4,}$/.test(following)) return following
+    }
+    return ''
+  }
+  const trace_number = terminalValue(/\bTRACE\s*(?:NO\.?|NUMBER|#)\b/i)
+  const approval_code = terminalValue(/\b(?:APPR\.?\s*CODE|APPROVAL\s+CODE|AUTH\.?\s*CODE)\b/i)
+  // Payment-terminal confirmations are not itemized purchases. Their
+  // batch, trace, reference, and approval codes must never become items.
+  const items = isQrPhTerminal ? [] : extractItems(lines)
   const total = totalFromReceiptLines(lines)
   const bank_name = detectPaymentProvider(full)
   const transaction_status = detectTransactionStatus(full)
   const payment_method =
-    /\b(GCASH|MAYA|PAYMAYA|E-WALLET)\b/i.test(full) ? 'E-wallet'
+    isQrPhTerminal ? '' // The customer's funding app is not printed on this slip.
+    : /\b(GCASH|MAYA|PAYMAYA|E-WALLET)\b/i.test(full) ? 'E-wallet'
     : /\b(VISA|MASTERCARD|MASTER CARD|DEBIT|CREDIT)\b/i.test(full) ? 'Card'
     : /\b(BANK TRANSFER|ONLINE TRANSFER)\b/i.test(full) ? 'Bank transfer'
     : /\b(CASH|CHANGE|TENDERED)\b/i.test(full) ? 'Cash'
@@ -490,8 +530,10 @@ export const parseReceiptText = (text: string): ParsedReceipt => {
 
   // Successful payment screenshots may have unrelated ads below the proof.
   // Infer the category from the recipient and product rows, not promotions.
-  const isPaymentConfirmation = /\bpaid\s+via\b/i.test(full) &&
-    /\bpayment\b/i.test(full) && transaction_status === 'Successful'
+  const isPaymentConfirmation = (
+    (/\bpaid\s+via\b/i.test(full) && /\bpayment\b/i.test(full)) ||
+    (isQrPhTerminal && transaction_type === 'SALE')
+  ) && transaction_status === 'Successful'
   const categoryText = (
     merchant_name + ' ' + items.map((item) => item.item_name).join(' ') +
     (isPaymentConfirmation ? '' : ' ' + full)
@@ -570,7 +612,7 @@ export const parseReceiptText = (text: string): ParsedReceipt => {
   const hasPaymentEvidence = Boolean(transaction_status || /\b(payment confirmation|payment receipt|transaction receipt|reference (?:no|number|id))\b/i.test(full))
   const receipt_type: 'payment' | 'merchant' = hasPaymentEvidence ? 'payment' : 'merchant'
 
-  return { merchant_name, receipt_date, subtotal: null, tax: null, total, items, suggestedCategory, payment_method, bank_name, reference_number, invoice_number, transaction_status, receipt_type }
+  return { merchant_name, receipt_date, subtotal: null, tax: null, total, items, suggestedCategory, payment_method, bank_name, reference_number, invoice_number, payment_channel, trace_number, approval_code, transaction_status, receipt_type }
 }
 
 
