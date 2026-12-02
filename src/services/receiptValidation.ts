@@ -1,4 +1,4 @@
-import type { ParsedReceipt } from '@/services/receiptParser'
+import { parseReceiptQR, parseReceiptText, type ParsedReceipt } from '@/services/receiptParser'
 
 export type ReceiptValidationResult = {
   accepted: boolean
@@ -110,4 +110,40 @@ export function validateReceiptImage({
     accepted: false,
     reason: 'This does not appear to be a valid receipt. Choose a clear photo of a purchase receipt or a completed payment confirmation showing its total.',
   }
+}
+
+
+/**
+ * Second validation gate for the Expenses route.
+ *
+ * The form may be opened from an older app bundle or a restored navigation
+ * state containing pre-validation OCR parameters. Never trust the serialized
+ * receiptDraft alone when opening a scanner-sourced expense.
+ */
+export function validateReceiptRoute(params: {
+  draft: ParsedReceipt
+  receiptRawText?: string
+  receiptQrPayload?: string
+  receiptSource?: string
+}): ReceiptValidationResult {
+  // A scanned expense without a recognizable positive total cannot be
+  // accepted, regardless of how much unrelated text OCR extracts.
+  if (!validAmount(params.draft?.total)) {
+    return {
+      accepted: false,
+      reason: 'No valid receipt total was found. Please scan a real receipt showing the purchase total.',
+    }
+  }
+
+  const rawText = (params.receiptRawText ?? '').trim()
+  const qrPayload = (params.receiptQrPayload ||
+    (params.receiptSource === 'qr' ? rawText : '')).trim()
+  const ocrText = rawText === qrPayload ? '' : rawText
+
+  return validateReceiptImage({
+    ocrText,
+    ocrDraft: ocrText ? parseReceiptText(ocrText) : null,
+    qrPayload,
+    qrDraft: qrPayload ? parseReceiptQR(qrPayload) : null,
+  })
 }
