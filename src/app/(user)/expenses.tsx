@@ -1304,11 +1304,6 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={100}
                   />
-                  <Text style={styles.fieldHint}>
-                    {receiptContext.draft.merchant_name.trim()
-                      ? 'Verify the store or recipient name. This is separate from the bank or e-wallet.'
-                      : 'Recipient not detected. Enter the store or person paid if shown on your receipt.'}
-                  </Text>
 
                   <Text style={styles.fieldLabel}>Bank / E-wallet Provider</Text>
                   <TextInput
@@ -1323,9 +1318,6 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={100}
                   />
-                  <Text style={styles.fieldHint}>
-                    The bank or e-wallet used for payment, not the recipient.
-                  </Text>
 
                   {receiptContext.draft.receipt_type === 'payment' ? (
                     <>
