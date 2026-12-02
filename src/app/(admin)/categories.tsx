@@ -21,6 +21,7 @@ import { CategoryIcon, CATEGORY_ICON_OPTIONS } from '@/components/CategoryIcon'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
 import { validateCategoryDraft } from '@/utils/adminHelpers'
+import { isSavingsExpenseCategory } from '@/utils/categoryHelpers'
 
 type Category = {
   id: number
@@ -64,7 +65,11 @@ export default function AdminCategoriesScreen() {
       setCategories([])
     } else {
       setError('')
-      setCategories((data ?? []) as Category[])
+      // Hide the legacy Savings expense category from admin management.
+      // This does not update or delete its historical database row.
+      setCategories(((data ?? []) as Category[]).filter((category) =>
+        !isSavingsExpenseCategory(category),
+      ))
     }
     setLoading(false)
   }, [])
