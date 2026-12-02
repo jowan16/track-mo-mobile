@@ -38,13 +38,18 @@ export default function ForgotPasswordScreen() {
 
       // Match the web app: do not reveal whether an email is registered.
       if (error) {
-        setFormError(error.message || 'Unable to send the reset link. Please try again.')
+        // Keep provider details private and avoid exposing account state.
+        setFormError(
+          error.status === 429
+            ? 'Too many password reset requests. Please wait before trying again.'
+            : 'Unable to process your request right now. Please try again later.',
+        )
         return
       }
 
       setSentEmail(address)
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Unable to send the reset link. Please try again.')
+    } catch {
+      setFormError('Unable to process your request right now. Please try again later.')
     } finally {
       setLoading(false)
     }
