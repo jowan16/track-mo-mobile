@@ -227,7 +227,7 @@ export default function ScanReceiptScreen() {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <AppIcon name="camera" color={styles.primaryText.color} size={16} />
-              <Text style={styles.primaryText}>Take a Photo / Scan QR</Text>
+              <Text style={styles.primaryText}>Take a Photo</Text>
             </View>
           </Pressable>
           <Pressable accessibilityRole="button"
