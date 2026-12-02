@@ -23,6 +23,8 @@ const detectPaymentProvider = (text: string) => {
   const providers: { name: string; pattern: RegExp }[] = [
     { name: 'GCash', pattern: /\bGCASH\b/i },
     { name: 'Maya', pattern: /\bMAYA\b|\bPAYMAYA\b/i },
+    { name: 'GrabPay', pattern: /\bGRAB\s?PAY\b/i },
+    { name: 'ShopeePay', pattern: /\bSHOPEE\s?PAY\b/i },
     { name: 'BDO Pay', pattern: /\bBDO\s+PAY\b/i },
     { name: 'BDO Unibank', pattern: /\bBDO(?:\s+UNIBANK)?\b/i },
     { name: 'BPI', pattern: /\bBPI\b|BANK OF THE PHILIPPINE ISLANDS/i },
@@ -42,6 +44,7 @@ const detectPaymentProvider = (text: string) => {
     { name: 'Maybank', pattern: /\bMAYBANK\b/i },
     { name: 'HSBC', pattern: /\bHSBC\b/i },
     { name: 'Citi', pattern: /\bCITIBANK\b|\bCITI\b/i },
+    { name: 'MariBank', pattern: /\bMARI\s?BANK\b/i },
     { name: 'SeaBank', pattern: /\bSEA\s?BANK\b/i },
     { name: 'CIMB Bank', pattern: /\bCIMB(?: BANK)?\b/i },
     { name: 'Tonik Bank', pattern: /\bTONIK(?: BANK)?\b/i },
@@ -94,12 +97,49 @@ const dateFromText = (text: string) => {
   return named ? toIsoDate(named[3], months[named[1].slice(0, 3).toUpperCase()], named[2]) : ''
 }
 
+// Financial providers are not automatically the store or person paid.
+const isPaymentProviderName = (name: string) => {
+  const normalized = name.toLowerCase().replace(/[^a-z0-9]/g, '')
+  return new Set([
+    'gcash', 'maya', 'paymaya', 'grabpay', 'shopeepay',
+    'bdopay', 'bdo', 'bdounibank', 'bpi', 'bankofthephilippineislands',
+    'metrobank', 'landbank', 'landbankofthephilippines', 'pnb',
+    'unionbank', 'rcbc', 'securitybank', 'chinabank',
+    'eastwestbank', 'gotyme', 'gotymebank', 'psbank', 'aub',
+    'bankofcommerce', 'dbp', 'maybank', 'hsbc', 'citibank', 'citi',
+    'maribank', 'seabank', 'cimb', 'cimbbank', 'tonik', 'tonikbank',
+  ]).has(normalized)
+}
+
 const merchantFromLines = (lines: string[]) => {
+  const usableMerchant = (value: string) => {
+    const name = cleanLine(value).replace(/^[\s:#-]+/, '').trim()
+    if (name.length < 3 || name.length > 100 || (name.match(/[A-Za-z]/g) ?? []).length < 3) return ''
+    if (isPaymentProviderName(name)) return ''
+    if (/^(?:payment|transaction|transfer|send|sent|received|successful|completed|approved|status|reference|ref|amount|total|date|time|account|bank|wallet|receipt|invoice|cash|change|balance|fee)\b/i.test(name)) return ''
+    if (/\b\d{6,}\b/.test(name)) return ''
+    return name
+  }
+
+  // Prefer explicit payees on mobile banking / e-wallet receipt screenshots.
+  const payeeLabel = /^(?:merchant(?:\s+name)?|store(?:\s+name)?|business(?:\s+name)?|seller(?:\s+name)?|recipient(?:\s+name)?|receiver(?:\s+name)?|beneficiary(?:\s+name)?|payee(?:\s+name)?|paid\s+to|sent\s+to|transferred?\s+to|pay(?:ment)?\s+to)\b\s*[:#-]?\s*(.*)$/i
+  for (let i = 0; i < lines.length; i += 1) {
+    const labeled = cleanLine(lines[i]).match(payeeLabel)
+    if (!labeled) continue
+    const onSameLine = usableMerchant(labeled[1])
+    if (onSameLine) return onSameLine
+    const following = usableMerchant(lines[i + 1] ?? '')
+    if (following) return following
+  }
+
   const header = lines.slice(0, 18).join(' ')
   const known = header.match(/\b(la\s+nueva\s+pharmacy|watsons|mercury\s+drug|rose\s+pharmacy|southstar\s+drug|generika|the\s+generic\s+pharmacy|tgp|medexpress|sm\s+(?:supermarket|hypermarket|store)|puregold|robinsons(?:\s+supermarket)?|gaisano|7[\s-]?eleven|alfamart|savemore|metro\s+supermarket|rustan'?s|jollibee|mcdonald'?s|mang\s+inasal|chowking|cebuana|lbc)\b/i)
   if (known) return known[0].replace(/\s+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
-  const ignored = /\b(receipt|invoice|sales|serial|tin|cashier|terminal|date|time|address|transaction|customer|thank|bir|pos|gcash|maya|paymaya|bdo|bpi|metrobank|landbank|unionbank|rcbc|gotyme|seabank|cimb|tonik)\b/i
-  return lines.slice(0, 8).find((line) => (line.match(/[A-Za-z]/g) ?? []).length >= 5 && line.length <= 70 && !ignored.test(line) && !/\d{5,}/.test(line)) ?? ''
+
+  const ignored = /\b(receipt|invoice|sales|serial|tin|cashier|terminal|date|time|address|transaction|customer|thank|bir|pos|gcash|maya|paymaya|maribank|seabank|bdo|bpi|metrobank|landbank|unionbank|rcbc|gotyme|cimb|tonik|reference|payment|transfer|successful|completed|approved|account)\b/i
+  return lines.slice(0, 8).map(cleanLine).find((line) =>
+    line.length <= 70 && !ignored.test(line) && usableMerchant(line),
+  ) ?? ''
 }
 
 
