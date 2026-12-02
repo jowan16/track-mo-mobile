@@ -146,6 +146,8 @@ export default function ScanReceiptScreen() {
         // App branding picked up by OCR is not the merchant.
         merchant_name: qrDraft?.merchant_name || textDraft?.merchant_name || '',
         receipt_date: textDraft?.receipt_date || qrDraft?.receipt_date || '',
+        reference_number: textDraft?.reference_number || qrDraft?.reference_number || '',
+        invoice_number: textDraft?.invoice_number || qrDraft?.invoice_number || '',
         total: textDraft?.total ?? qrDraft?.total ?? null,
         // A QR merchant category code or an explicit QR category is more
         // reliable than generic words on a payment-app screenshot. Prefer
