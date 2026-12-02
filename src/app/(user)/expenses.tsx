@@ -1288,31 +1288,42 @@ export default function ExpensesScreen() {
             >
               {receiptContext ? (
                 <>
-                  {/* MERCHANT for normal receipts; BANK for QR payment receipts */}
-                  <Text style={styles.fieldLabel}>
-                    {receiptContext.draft.receipt_type === 'payment' ? 'Bank' : 'Merchant'}
-                  </Text>
+                  {/* The recipient is not necessarily the payment provider. */}
+                  <Text style={styles.fieldLabel}>Merchant / Recipient</Text>
                   <TextInput
                     style={styles.input}
-                    value={
-                      receiptContext.draft.receipt_type === 'payment'
-                        ? receiptContext.draft.bank_name || ''
-                        : receiptContext.draft.merchant_name || ''
-                    }
+                    value={receiptContext.draft.merchant_name || ''}
                     onChangeText={(value) => setReceiptContext((current) => current ? ({
                       ...current,
-                      draft: current.draft.receipt_type === 'payment'
-                        ? { ...current.draft, bank_name: value }
-                        : { ...current.draft, merchant_name: value },
+                      draft: { ...current.draft, merchant_name: value.slice(0, 100) },
                     }) : current)}
-                    placeholder={
-                      receiptContext.draft.receipt_type === 'payment'
-                        ? 'Unknown bank or payment app'
-                        : 'Unknown merchant'
-                    }
+                    placeholder="Store or person who received the payment"
                     placeholderTextColor="#84908b"
                     editable={!saving}
+                    maxLength={100}
                   />
+                  <Text style={styles.fieldHint}>
+                    {receiptContext.draft.merchant_name.trim()
+                      ? 'Verify the store or recipient name. This is separate from the bank or e-wallet.'
+                      : 'Recipient not detected. Enter the store or person paid if shown on your receipt.'}
+                  </Text>
+
+                  <Text style={styles.fieldLabel}>Bank / E-wallet Provider</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={receiptContext.draft.bank_name || ''}
+                    onChangeText={(value) => setReceiptContext((current) => current ? ({
+                      ...current,
+                      draft: { ...current.draft, bank_name: value.slice(0, 100) },
+                    }) : current)}
+                    placeholder="GCash, Maya, MariBank, BDO, BPI, etc."
+                    placeholderTextColor="#84908b"
+                    editable={!saving}
+                    maxLength={100}
+                  />
+                  <Text style={styles.fieldHint}>
+                    The bank or e-wallet used for payment, not the recipient.
+                  </Text>
 
                   {/* CATEGORY */}
                   <Text style={styles.fieldLabel}>Category</Text>
