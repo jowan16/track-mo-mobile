@@ -3,6 +3,74 @@
 
 begin;
 
+-- PostgreSQL combines permissive policies with OR. The previous
+-- "Require active account" policies were permissive ALL policies, so a
+-- signed-in active user could satisfy them without satisfying the narrower
+-- owner/admin policies. Recreate these account-status gates as RESTRICTIVE
+-- policies so they are AND-combined with the table's ownership policies.
+
+drop policy if exists "Require active account" on public.archives;
+create policy "Require active account" on public.archives
+  as restrictive for all to authenticated
+  using (public.is_active_user())
+  with check (public.is_active_user());
+
+drop policy if exists "Require active account" on public.audit_log;
+create policy "Require active account" on public.audit_log
+  as restrictive for all to authenticated
+  using (public.is_active_user())
+  with check (public.is_active_user());
+
+-- These two tables are internal to the budget-alert Edge Function. They have
+-- no authenticated/anon grants and should not have a client-facing policy.
+drop policy if exists "Require active account" on public.budget_alert_threshold_state;
+revoke all on table public.budget_alert_threshold_state from anon, authenticated;
+
+drop policy if exists "Require active account" on public.budgets;
+create policy "Require active account" on public.budgets
+  as restrictive for all to authenticated
+  using (public.is_active_user())
+  with check (public.is_active_user());
+
+drop policy if exists "Require active account" on public.email_notification_logs;
+revoke all on table public.email_notification_logs from anon, authenticated;
+
+drop policy if exists "Require active account" on public.expense_receipt_items;
+create policy "Require active account" on public.expense_receipt_items
+  as restrictive for all to authenticated
+  using (public.is_active_user())
+  with check (public.is_active_user());
+
+drop policy if exists "Require active account" on public.expense_receipts;
+create policy "Require active account" on public.expense_receipts
+  as restrictive for all to authenticated
+  using (public.is_active_user())
+  with check (public.is_active_user());
+
+drop policy if exists "Require active account" on public.expenses;
+create policy "Require active account" on public.expenses
+  as restrictive for all to authenticated
+  using (public.is_active_user())
+  with check (public.is_active_user());
+
+drop policy if exists "Require active account" on public.lessons;
+create policy "Require active account" on public.lessons
+  as restrictive for all to authenticated
+  using (public.is_active_user())
+  with check (public.is_active_user());
+
+drop policy if exists "Require active account for profile updates" on public.profiles;
+create policy "Require active account for profile updates" on public.profiles
+  as restrictive for update to authenticated
+  using (public.is_active_user())
+  with check (public.is_active_user());
+
+drop policy if exists "Require active account" on public.user_categories;
+create policy "Require active account" on public.user_categories
+  as restrictive for all to authenticated
+  using (public.is_active_user())
+  with check (public.is_active_user());
+
 -- The previous ALL policy was permissive and therefore OR-combined with
 -- narrower ownership policies. For active users it allowed access to every
 -- category row, defeating the intended owner restrictions.
