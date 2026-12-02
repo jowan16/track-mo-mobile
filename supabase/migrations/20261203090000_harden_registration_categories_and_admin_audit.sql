@@ -230,17 +230,19 @@ begin
     raise exception 'Category not found';
   end if;
 
-  if v_is_active and v_show_in_picker then
-    select count(*) into v_remaining_visible
-    from public.categories
-    where user_id is null
-      and is_active = true
-      and show_in_picker = true
-      and id <> p_category_id;
+  if not v_is_active then
+    raise exception 'Category is already inactive';
+  end if;
 
-    if v_remaining_visible = 0 then
-      raise exception 'At least one category must remain visible in the picker';
-    end if;
+  select count(*) into v_remaining_visible
+  from public.categories
+  where user_id is null
+    and is_active = true
+    and show_in_picker = true
+    and id <> p_category_id;
+
+  if v_remaining_visible = 0 then
+    raise exception 'At least one category must remain visible in the picker';
   end if;
 
   update public.categories
