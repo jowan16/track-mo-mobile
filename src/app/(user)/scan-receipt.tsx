@@ -149,6 +149,7 @@ export default function ScanReceiptScreen() {
         reference_number: textDraft?.reference_number || qrDraft?.reference_number || '',
         invoice_number: textDraft?.invoice_number || qrDraft?.invoice_number || '',
         payment_channel: textDraft?.payment_channel || qrDraft?.payment_channel || '',
+        transaction_type: textDraft?.transaction_type || qrDraft?.transaction_type || '',
         trace_number: textDraft?.trace_number || qrDraft?.trace_number || '',
         approval_code: textDraft?.approval_code || qrDraft?.approval_code || '',
         total: textDraft?.total ?? qrDraft?.total ?? null,
