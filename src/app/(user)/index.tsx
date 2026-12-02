@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
+  AppState,
   Modal,
   ActivityIndicator,
   Alert,
@@ -119,6 +120,41 @@ function localDateString(date: Date) {
   const day = String(date.getDate()).padStart(2, '0')
 
   return `${year}-${month}-${day}`
+}
+
+// Current wall-clock time in Asia/Manila, the app's reference timezone for
+// "current month" logic. The Manila values are projected onto a local Date so
+// the existing localDateString()/getMonth() helpers keep working unchanged.
+const manilaFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Manila',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+})
+
+function manilaNow(): Date {
+  const parts = manilaFormatter.formatToParts(new Date())
+
+  const value = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value)
+
+  return new Date(
+    value('year'),
+    value('month') - 1,
+    value('day'),
+    value('hour') % 24,
+    value('minute'),
+    value('second'),
+  )
+}
+
+// "YYYY-MM" key for the current Manila month, used to detect a month rollover.
+function manilaMonthKey() {
+  return localDateString(manilaNow()).slice(0, 7)
 }
 
 function peso(value: number) {
@@ -276,7 +312,7 @@ export default function UserDashboard() {
 
     setErrorMessage('')
 
-    const now = new Date()
+    const now = manilaNow()
 
     const firstDayOfSixMonthsAgo = new Date(
       now.getFullYear(),
@@ -468,6 +504,33 @@ export default function UserDashboard() {
     void loadDashboard()
   }, [loadDashboard]))
 
+  // Reload when the app returns to the foreground so a month boundary crossed
+  // while backgrounded is reflected immediately.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void loadDashboard()
+    })
+
+    return () => subscription.remove()
+  }, [loadDashboard])
+
+  // Watch the Asia/Manila month so an app left open across midnight rolls
+  // over to the new month without waiting for a focus or foreground event.
+  const monthKeyRef = useRef(manilaMonthKey())
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const next = manilaMonthKey()
+
+      if (next !== monthKeyRef.current) {
+        monthKeyRef.current = next
+        void loadDashboard()
+      }
+    }, 30_000)
+
+    return () => clearInterval(interval)
+  }, [loadDashboard])
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     await loadDashboard()
@@ -478,7 +541,7 @@ export default function UserDashboard() {
   // CALCULATIONS
   // ------------------------------------------------
 
-  const now = new Date()
+  const now = manilaNow()
   const currentMonth = now.getMonth()
   const currentYear = now.getFullYear()
 
@@ -584,6 +647,22 @@ export default function UserDashboard() {
 
   const trackedCategoryCount = data.categories.length
   const expenseEntryCount = currentMonthExpenses.length
+
+  // Recent Transactions: only the current calendar month (by spent_on, never
+  // the record's created_at), most recent first, limited AFTER the filter so
+  // older months can never push this month's entries out of the list.
+  const recentExpenses = useMemo(
+    () =>
+      currentMonthExpenses
+        .slice()
+        .sort((a, b) =>
+          a.spent_on === b.spent_on
+            ? b.created_at.localeCompare(a.created_at)
+            : b.spent_on.localeCompare(a.spent_on),
+        )
+        .slice(0, 5),
+    [currentMonthExpenses],
+  )
 
   // ------------------------------------------------
   // CATEGORY PICKER (MATCHES WEB CATEGORY PICKER LOGIC)
@@ -1304,10 +1383,10 @@ export default function UserDashboard() {
             styles={styles}
           />
 
-          {data.expenses.length === 0 ? (
+          {recentExpenses.length === 0 ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptySymbol}>₱</Text>
-              <Text style={styles.emptyTitle}>No recent expenses</Text>
+              <Text style={styles.emptyTitle}>No transactions recorded this month.</Text>
               <Text style={styles.emptyDescription}>
                 Your transactions will appear here when you start recording
                 expenses.
@@ -1323,7 +1402,7 @@ export default function UserDashboard() {
             </View>
           ) : (
             <View style={styles.listCard}>
-              {data.expenses.slice(0, 5).map((expense) => {
+              {recentExpenses.map((expense) => {
                 const category = data.categories.find(
                   (item) => item.id === expense.category_id,
                 )
