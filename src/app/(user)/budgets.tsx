@@ -23,6 +23,7 @@ import { supabase } from '@/services/supabase'
 
 type Category = {
   id: number
+  slug: string
   name: string
   icon: string
   color: string
@@ -380,7 +381,7 @@ export default function BudgetsScreen() {
 
   const freeCategories = categories.filter(
     (category) =>
-      category.name.toLowerCase() !== 'savings' &&
+      category.slug !== 'savings' &&
       !budgets.some(
         (budget) => budget.category_id === category.id,
       ),
