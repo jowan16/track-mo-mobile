@@ -135,6 +135,15 @@ export default function ResetPasswordScreen() {
     if (!password) {
       setPasswordError('Please enter a new password.')
       hasError = true
+    } else if (
+      password.length < 8 ||
+      !/[A-Za-z]/.test(password) ||
+      !/\d/.test(password)
+    ) {
+      setPasswordError(
+        'Password must be at least 8 characters and include a letter and a number.',
+      )
+      hasError = true
     } else {
       setPasswordError('')
     }
