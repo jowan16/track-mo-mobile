@@ -50,28 +50,28 @@ export default function AdminUsersScreen() {
   const [activityClock, setActivityClock] = useState(Date.now)
 
   const loadAccounts = useCallback(async (showLoading = true) => {
-    const [profilesResult, sessionsResult] = await Promise.all([
-      supabase
-        .from('profiles')
-        .select('id, full_name, email, role, status, created_at, last_seen_at')
-        .order('created_at', { ascending: false }),
-      supabase.rpc('admin_get_user_activity_sessions'),
-    ])
+    if (showLoading) setLoading(true)
+    try {
+      const [profilesResult, sessionsResult] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, full_name, email, role, status, created_at, last_seen_at')
+          .order('created_at', { ascending: false }),
+        supabase.rpc('admin_get_user_activity_sessions'),
+      ])
 
-    if (profilesResult.error || sessionsResult.error) {
-      const queryError = profilesResult.error ?? sessionsResult.error
-      console.error('Admin account activity error:', queryError)
-      setError(queryError?.message ?? 'Unable to load user activity information.')
-      if (showLoading) {
-        setAccounts([])
-        setActivitySessions([])
-      }
-    } else {
+      if (profilesResult.error) throw profilesResult.error
+      if (sessionsResult.error) throw sessionsResult.error
+
       setError('')
       setAccounts((profilesResult.data ?? []) as Account[])
       setActivitySessions((sessionsResult.data ?? []) as ActivitySession[])
+    } catch (error) {
+      console.error('Admin account activity error:', error)
+      setError('Unable to load account information. Check your connection and retry.')
+    } finally {
+      if (showLoading) setLoading(false)
     }
-    if (showLoading) setLoading(false)
   }, [])
 
   useEffect(() => {
