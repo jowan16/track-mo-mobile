@@ -182,9 +182,69 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
     }
   }
 
+  // Third pass: common thermal/pharmacy receipts print just one price per
+  // product, rather than both unit and extended prices. Capture only lines
+  // with a plausible product name AND an explicit printed price.
+  const addSinglePriceItem = (nameValue: string, priceValue: string, quantity = 1) => {
+    const name = cleanLine(nameValue)
+      .replace(/^\d{1,3}\s*[xX]?\s+(?=[A-Za-z])/, '')
+      .replace(/\s+\d{1,3}\s*(?:PCS?|PIECES?|EA|EACH)?$/i, '')
+      .trim()
+
+    if (!isLikelyItemName(name) || amountTokens(name).length) return
+
+    const lineTotal = money(priceValue)
+    if (lineTotal === null || lineTotal <= 0 || quantity <= 0 || quantity > 100) return
+
+    // Avoid duplicates already extracted by the two-price passes.
+    if (items.some((item) => item.item_name.toLowerCase() === name.toLowerCase())) return
+    items.push({
+      item_name: name.slice(0, 200),
+      quantity,
+      unit_price: quantity === 1 ? lineTotal : null,
+      line_total: lineTotal,
+    })
+  }
+
+  const totalLine = lines.findIndex((line) => /^\s*(?:GRAND\s+TOTAL|TOTAL(?:\s+DUE)?|AMOUNT\s+DUE|NET\s+TOTAL|AMOUNT\s+PAID)\b/i.test(line))
+  for (let i = 0; i < lines.length; i += 1) {
+    if (totalLine >= 0 && i > totalLine) break
+    const line = lines[i]
+    if (ignored.test(line) || isPercent(line)) continue
+
+    if (amountTokens(line).length === 1) {
+      const sameLine = line.match(/^(.+?)\s+(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*\.\d{2})\s*$/i)
+      if (sameLine) {
+        addSinglePriceItem(sameLine[1], sameLine[2])
+        continue
+      }
+
+      const priceOnly = line.match(/^(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*\.\d{2})\s*$/i)
+      if (priceOnly) {
+        let nameIndex = i - 1
+        let quantity = 1
+        if (nameIndex >= 0 && isQuantity(lines[nameIndex])) {
+          quantity = Number(lines[nameIndex].match(/^\d+(?:\.\d+)?/)?.[0] ?? 1)
+          nameIndex -= 1
+        }
+        if (nameIndex >= 0) addSinglePriceItem(lines[nameIndex], priceOnly[1], quantity)
+      }
+    }
+  }
+
   // Do not create guessed item names from arbitrary numbers when no product
   // label was detected. The review form lets the user correct real OCR text.
   return items
+}
+
+/** The visible Receipt Details field contains purchased product names only. */
+export function formatReceiptItemNames(items: ParsedReceiptItem[]): string {
+  const names = new Set<string>()
+  for (const item of items) {
+    const name = cleanLine(item.item_name || '')
+    if (name && name.length <= 200) names.add(name)
+  }
+  return [...names].join('\n').slice(0, 10000)
 }
 
 const totalFromReceiptLines = (lines: string[]) => {
