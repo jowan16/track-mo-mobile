@@ -219,6 +219,8 @@ begin
     raise exception 'Admin access required';
   end if;
 
+  perform pg_advisory_xact_lock(123456789);
+
   select name, is_active
     into v_category_name, v_is_active
   from public.categories
@@ -297,12 +299,14 @@ as $function$
 declare
   v_manila_today date := (now() at time zone 'Asia/Manila')::date;
 begin
-  if tg_table_name = 'expenses' and new.spent_on > v_manila_today then
-    raise exception 'Financial entry date cannot be in the future';
-  end if;
-
-  if tg_table_name = 'savings_contributions' and new.saved_on > v_manila_today then
-    raise exception 'Financial entry date cannot be in the future';
+  if tg_table_name = 'expenses' then
+    if (to_jsonb(new) ->> 'spent_on')::date > v_manila_today then
+      raise exception 'Financial entry date cannot be in the future';
+    end if;
+  elsif tg_table_name = 'savings_contributions' then
+    if (to_jsonb(new) ->> 'saved_on')::date > v_manila_today then
+      raise exception 'Financial entry date cannot be in the future';
+    end if;
   end if;
 
   return new;
