@@ -252,6 +252,7 @@ export default function ExpensesScreen() {
   const [editing, setEditing] = useState<Expense | null>(null)
   const [form, setForm] = useState<ExpenseForm>(emptyForm())
   const [formError, setFormError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; date?: string; category?: string; payment_method?: string; note?: string }>({})
   const [saving, setSaving] = useState(false)
   const [budgetWarning, setBudgetWarning] = useState(false)
   const [receiptContext, setReceiptContext] = useState<{ path: string | null; source: 'image' | 'qr'; draft: import('@/services/receiptParser').ParsedReceipt; model: string; rawText: string; qrPayload: string; detections: unknown[] } | null>(null)
@@ -489,6 +490,7 @@ export default function ExpensesScreen() {
     setReceiptContext(null)
     setForm(emptyForm())
     setFormError('')
+    setFieldErrors({})
     setBudgetWarning(false)
     setFormVisible(true)
   }
@@ -536,6 +538,7 @@ export default function ExpensesScreen() {
         note,
       })
       setFormError('')
+      setFieldErrors({})
       setBudgetWarning(false)
       setFormVisible(true)
     } catch (error) {
@@ -561,6 +564,7 @@ export default function ExpensesScreen() {
     })
 
     setFormError('')
+    setFieldErrors({})
     setBudgetWarning(false)
     setFormVisible(true)
   }
@@ -572,6 +576,7 @@ export default function ExpensesScreen() {
     setEditing(null)
     setReceiptContext(null)
     setFormError('')
+    setFieldErrors({})
     setBudgetWarning(false)
   }
 
@@ -580,6 +585,18 @@ export default function ExpensesScreen() {
       ...previous,
       ...values,
     }))
+
+    setFieldErrors((previous) => {
+      if (Object.keys(values).length === 0) return previous
+
+      const next = { ...previous }
+      if ('amount' in values) delete next.amount
+      if ('spent_on' in values) delete next.date
+      if ('category_id' in values) delete next.category
+      if ('payment_method' in values) delete next.payment_method
+      if ('note' in values) delete next.note
+      return next
+    })
 
     setFormError('')
     setBudgetWarning(false)
@@ -657,43 +674,44 @@ export default function ExpensesScreen() {
     const amountError = getAmountError(form.amount)
     const dateError = getDateError(form.spent_on)
 
-    if (amountError) {
-      setFormError(amountError)
-      return
-    }
-
-    if (dateError) {
-      setFormError(dateError)
-      return
-    }
-
-    if (!form.category_id) {
-      setFormError('Please select a category.')
-      return
-    }
-
     const isUnchangedHistoricalCategory =
       editing !== null &&
       form.category_id === editing.category_id &&
       categories.some((category) => category.id === editing.category_id)
 
-    if (
+    const nextFieldErrors: typeof fieldErrors = {}
+
+    if (amountError) {
+      nextFieldErrors.amount = amountError
+    }
+
+    if (dateError) {
+      nextFieldErrors.date = dateError
+    }
+
+    if (!form.category_id) {
+      nextFieldErrors.category = 'Please select a category.'
+    } else if (
       !availableCategories.some((item) => item.id === form.category_id) &&
       !isUnchangedHistoricalCategory
     ) {
-      setFormError('Please select a valid tracked category.')
-      return
+      nextFieldErrors.category = 'Please select a valid tracked category.'
     }
 
     if (!METHODS.includes(form.payment_method)) {
-      setFormError('Please select a payment method.')
-      return
+      nextFieldErrors.payment_method = 'Please select a payment method.'
     }
 
     if (form.note.length > (receiptContext ? 10000 : 200)) {
-      setFormError(receiptContext ? 'Receipt details are too long.' : 'Note cannot exceed 200 characters.')
+      nextFieldErrors.note = receiptContext ? 'Receipt details are too long.' : 'Note cannot exceed 200 characters.'
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors)
       return
     }
+
+    setFieldErrors({})
 
     if (
       !skipWarning &&
@@ -1290,6 +1308,9 @@ export default function ExpensesScreen() {
                       })}
                     </View>
                   )}
+                  {fieldErrors.category ? (
+                    <Text style={styles.fieldError}>{fieldErrors.category}</Text>
+                  ) : null}
                   <Text style={styles.fieldHint}>
                     Only categories you selected on your dashboard are available here. The closest matching selected category is preselected when detected.
                   </Text>
@@ -1306,6 +1327,9 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={10}
                   />
+                  {fieldErrors.date ? (
+                    <Text style={styles.fieldError}>{fieldErrors.date}</Text>
+                  ) : null}
                   <Text style={styles.fieldHint}>Use YYYY-MM-DD format. Future dates are not allowed.</Text>
 
                   {/* RECEIPT TOTAL */}
@@ -1319,6 +1343,10 @@ export default function ExpensesScreen() {
                     keyboardType="decimal-pad"
                     editable={!saving}
                   />
+                  {fieldErrors.amount ? (
+                    <Text style={styles.fieldError}>{fieldErrors.amount}</Text>
+                  ) : null}
+                  <Text style={styles.fieldHint}>Enter a positive amount. Up to 2 decimal places.</Text>
 
                   {/* RECEIPT DETAILS */}
                   <Text style={styles.fieldLabel}>Receipt Details</Text>
@@ -1333,6 +1361,9 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={10000}
                   />
+                  {fieldErrors.note ? (
+                    <Text style={styles.fieldError}>{fieldErrors.note}</Text>
+                  ) : null}
                   <Text style={styles.characterCount}>{form.note.length}/10000 characters</Text>
 
                   {/* PAYMENT METHOD remains available after receipt details */}
@@ -1352,6 +1383,9 @@ export default function ExpensesScreen() {
                       )
                     })}
                   </View>
+                  {fieldErrors.payment_method ? (
+                    <Text style={styles.fieldError}>{fieldErrors.payment_method}</Text>
+                  ) : null}
                 </>
               ) : (
                 <>
@@ -1366,6 +1400,9 @@ export default function ExpensesScreen() {
                     keyboardType="decimal-pad"
                     editable={!saving}
                   />
+                  {fieldErrors.amount ? (
+                    <Text style={styles.fieldError}>{fieldErrors.amount}</Text>
+                  ) : null}
                   <Text style={styles.fieldHint}>Enter a positive amount. Up to 2 decimal places.</Text>
 
                   {/* DATE */}
@@ -1380,6 +1417,9 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={10}
                   />
+                  {fieldErrors.date ? (
+                    <Text style={styles.fieldError}>{fieldErrors.date}</Text>
+                  ) : null}
                   <Text style={styles.fieldHint}>Use YYYY-MM-DD format. Future dates are not allowed.</Text>
 
                   {/* CATEGORY */}
@@ -1414,6 +1454,9 @@ export default function ExpensesScreen() {
                       })}
                     </View>
                   )}
+                  {fieldErrors.category ? (
+                    <Text style={styles.fieldError}>{fieldErrors.category}</Text>
+                  ) : null}
 
                   {/* PAYMENT METHOD */}
                   <Text style={styles.fieldLabel}>Payment Method</Text>
@@ -1432,6 +1475,9 @@ export default function ExpensesScreen() {
                       )
                     })}
                   </View>
+                  {fieldErrors.payment_method ? (
+                    <Text style={styles.fieldError}>{fieldErrors.payment_method}</Text>
+                  ) : null}
 
                   {/* NOTE */}
                   <Text style={styles.fieldLabel}>Note (Optional)</Text>
@@ -1447,6 +1493,9 @@ export default function ExpensesScreen() {
                     editable={!saving}
                     maxLength={200}
                   />
+                  {fieldErrors.note ? (
+                    <Text style={styles.fieldError}>{fieldErrors.note}</Text>
+                  ) : null}
                   <Text style={styles.characterCount}>{form.note.length}/200 characters</Text>
                 </>
               )}
@@ -2253,6 +2302,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     color: COLORS.muted,
     fontSize: 10,
     marginTop: 6,
+  },
+  fieldError: {
+    color: COLORS.danger,
+    fontSize: 11.5,
+    marginTop: 6,
+    lineHeight: 16,
   },
   categoryChoices: {
     gap: 8,

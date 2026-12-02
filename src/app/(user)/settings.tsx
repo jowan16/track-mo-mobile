@@ -45,6 +45,10 @@ export default function SettingsScreen() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [savingAccount, setSavingAccount] = useState(false)
 
+  const [nameError, setNameError] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const [confirmError, setConfirmError] = useState('')
+
   const [savingPreference, setSavingPreference] = useState(false)
 
   const updateProfile = async (values: Record<string, unknown>) => {
@@ -60,19 +64,42 @@ export default function SettingsScreen() {
     await refreshProfile()
   }
 
+  const clearFieldErrors = () => {
+    setNameError('')
+    setPasswordError('')
+    setConfirmError('')
+  }
+
+  // Attach the shared validation message to the field it describes so the
+  // message renders under that input instead of inside a modal dialog.
+  const showFieldErrors = (message: string) => {
+    setNameError('')
+    setPasswordError('')
+    setConfirmError('')
+
+    if (message.includes('full name') || message.includes('not exceed')) {
+      setNameError(message)
+    } else if (message.includes('do not match')) {
+      setConfirmError(message)
+    } else if (message.includes('at least 8 characters')) {
+      setPasswordError(message)
+    } else if (message.includes('Enter and confirm')) {
+      if (!password.trim()) setPasswordError(message)
+      else setConfirmError(message)
+    } else {
+      Alert.alert('Check your entries', message)
+    }
+  }
+
   const handleSaveAccount = async () => {
     const name = fullName.trim()
     const wantsPasswordChange = password.length > 0 || confirmPassword.length > 0
     const validationError = validateProfileChanges(name, password, confirmPassword)
     if (validationError) {
-      const title = validationError.includes('full name') ? 'Required field'
-        : validationError.includes('not exceed') ? 'Invalid name'
-          : validationError.includes('Enter and confirm') ? 'Password required'
-            : validationError.includes('do not match') ? 'Password mismatch'
-              : 'Invalid password'
-      Alert.alert(title, validationError)
+      showFieldErrors(validationError)
       return
     }
+    clearFieldErrors()
 
     try {
       setSavingAccount(true)
@@ -195,19 +222,29 @@ export default function SettingsScreen() {
             <Text style={styles.label}>Full Name</Text>
             <TextInput
               value={fullName}
-              onChangeText={setFullName}
+              onChangeText={(value) => {
+                setFullName(value)
+                setNameError('')
+              }}
               placeholder="Enter your full name"
               placeholderTextColor={C.muted}
               maxLength={60}
               autoCapitalize="words"
               style={styles.input}
             />
+            {nameError ? (
+              <Text style={styles.fieldError}>{nameError}</Text>
+            ) : null}
 
             <Text style={styles.label}>New Password (Optional)</Text>
             <View style={styles.passwordInputRow}>
               <TextInput
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(value) => {
+                  setPassword(value)
+                  setPasswordError('')
+                  setConfirmError('')
+                }}
                 placeholder="Leave blank to keep current password"
                 placeholderTextColor={C.muted}
                 secureTextEntry={!showPassword}
@@ -228,12 +265,18 @@ export default function SettingsScreen() {
                 <Text style={styles.visibilityText}>{showPassword ? 'Hide' : 'Show'}</Text>
               </Pressable>
             </View>
+            {passwordError ? (
+              <Text style={styles.fieldError}>{passwordError}</Text>
+            ) : null}
 
             <Text style={styles.label}>Confirm New Password</Text>
             <View style={styles.passwordInputRow}>
               <TextInput
                 value={confirmPassword}
-                onChangeText={setConfirmPassword}
+                onChangeText={(value) => {
+                  setConfirmPassword(value)
+                  setConfirmError('')
+                }}
                 placeholder="Re-enter your new password"
                 placeholderTextColor={C.muted}
                 secureTextEntry={!showConfirmPassword}
@@ -254,6 +297,9 @@ export default function SettingsScreen() {
                 <Text style={styles.visibilityText}>{showConfirmPassword ? 'Hide' : 'Show'}</Text>
               </Pressable>
             </View>
+            {confirmError ? (
+              <Text style={styles.fieldError}>{confirmError}</Text>
+            ) : null}
 
             <Text style={styles.description}>
               Leave both password fields empty if you only want to update your name.
@@ -444,6 +490,12 @@ function makeStyles(C: {
       fontSize: 12,
       fontWeight: '700',
       marginTop: 3,
+    },
+    fieldError: {
+      color: C.danger,
+      fontSize: 12,
+      lineHeight: 17,
+      marginTop: -2,
     },
     value: { color: C.text, fontSize: 14 },
     input: {

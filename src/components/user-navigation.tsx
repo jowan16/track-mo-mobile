@@ -12,6 +12,7 @@ import {
 import { router, usePathname } from 'expo-router'
 import { useAuth } from '@/context/AuthContext'
 import { useAppTheme } from '@/context/ThemeContext'
+import { CategoryIcon } from '@/components/CategoryIcon'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type DrawerContextType = {
@@ -40,7 +41,8 @@ export function UserDrawerProvider({
   const { profile, signOut } = useAuth()
   const pathname = usePathname()
   const { resolvedTheme } = useAppTheme()
-  const styles = makeStyles(resolvedTheme === 'dark')
+  const dark = resolvedTheme === 'dark'
+  const styles = makeStyles(dark)
 
   const closeDrawer = () => setVisible(false)
 
@@ -96,49 +98,49 @@ export function UserDrawerProvider({
   const menuItems = [
     {
       label: 'Dashboard',
-      icon: '⌂',
+      icon: 'home',
       path: '/(user)',
       available: true,
     },
     {
       label: 'Budgets',
-      icon: '▤',
+      icon: 'wallet',
       path: '/(user)/budgets',
       available: true,
     },
     {
       label: 'Expenses',
-      icon: '₱',
+      icon: 'receipt',
       path: '/(user)/expenses',
       available: true,
     },
     {
       label: 'Savings',
-      icon: '◉',
+      icon: 'piggy-bank',
       path: '/(user)/savings',
       available: true,
     },
     {
       label: 'Reports',
-      icon: '▥',
+      icon: 'chart',
       path: '/(user)/reports',
       available: true,
     },
     {
       label: 'Financial Literacy',
-      icon: '▱',
+      icon: 'education',
       path: '/(user)/learn',
       available: true,
     },
     {
       label: 'Archive',
-      icon: '▣',
+      icon: 'archive',
       path: '/(user)/archive',
       available: true,
     },
     {
       label: 'Settings',
-      icon: '⚙',
+      icon: 'settings',
       path: '/(user)/settings',
       available: true,
     },
@@ -205,14 +207,17 @@ export function UserDrawerProvider({
                   accessibilityRole="button"
                   accessibilityState={{ selected: isMenuItemActive(item.path) }}
                 >
-                  <Text
-                    style={[
-                      styles.menuIcon,
-                      isMenuItemActive(item.path) && styles.activeMenuIcon,
-                    ]}
+                  <View
+                    style={styles.menuIconSlot}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
                   >
-                    {item.icon}
-                  </Text>
+                    <CategoryIcon
+                      icon={item.icon}
+                      size={30}
+                      color={isMenuItemActive(item.path) ? '#0f766e' : (dark ? '#a0ada7' : '#4b5754')}
+                    />
+                  </View>
                   <Text
                     style={[
                       styles.menuText,
@@ -370,6 +375,7 @@ function makeStyles(dark: boolean) {
     minHeight: 49,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 11,
     paddingHorizontal: 13,
     borderRadius: 11,
   },
@@ -379,14 +385,11 @@ function makeStyles(dark: boolean) {
   menuItemPressed: {
     backgroundColor: palette.subtle,
   },
-  menuIcon: {
+  menuIconSlot: {
     width: 30,
-    color: palette.muted,
-    fontSize: 21,
-    fontWeight: '700',
-  },
-  activeMenuIcon: {
-    color: '#0f766e',
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   menuText: {
     color: palette.text,

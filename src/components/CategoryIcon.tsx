@@ -81,6 +81,8 @@ export const CATEGORY_ICON_OPTIONS: IconOption[] = [
   { name: 'Cloud', key: 'cloud', material: 'cloud', ios: 'cloud', group: 'Other' },
   { name: 'Subscriptions', key: 'subscriptions', material: 'subscriptions', ios: 'repeat', group: 'Other' },
   { name: 'Donations', key: 'donations', material: 'volunteer_activism', ios: 'hands.sparkles', group: 'Other' },
+  { name: 'Settings', key: 'settings', material: 'settings', ios: 'gearshape', group: 'Other' },
+  { name: 'Archive', key: 'archive', material: 'archive', ios: 'archivebox', group: 'Other' },
 ] 
 
 const ICON_BY_KEY: Record<string, IconOption> = Object.fromEntries(

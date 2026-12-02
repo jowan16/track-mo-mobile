@@ -170,6 +170,18 @@ export default function ScanReceiptScreen() {
           <Text style={styles.selectionTitle}>Add your receipt</Text>
           <Text style={styles.cardDescription}>Keep the receipt clear and well lit. After taking or selecting a photo, adjust the crop to include the receipt edges, date, total, and any QR code.</Text>
 
+          {errorMessage ? (
+            <View style={[styles.errorCard, { marginBottom: 4 }]} accessibilityRole="alert">
+              <Text style={styles.errorTitle}>Unable to read receipt</Text>
+              <Text style={styles.errorText}>{errorMessage}</Text>
+              {image ? (
+                <Pressable style={styles.retryButton} onPress={() => void uploadAndRecognize(image)}>
+                  <Text style={styles.retryText}>Try Again</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
           <Pressable
             style={[styles.primaryButton, processing && styles.disabled]}
             onPress={() => void chooseImage('camera')}
@@ -201,18 +213,6 @@ export default function ScanReceiptScreen() {
             <ActivityIndicator size="large" color={COLORS.brand} />
             <Text style={styles.processingTitle}>Reading your receipt…</Text>
             <Text style={styles.processingText}>Your expense form will open automatically when recognition is complete.</Text>
-          </View>
-        ) : null}
-
-        {errorMessage ? (
-          <View style={styles.errorCard}>
-            <Text style={styles.errorTitle}>Unable to read receipt</Text>
-            <Text style={styles.errorText}>{errorMessage}</Text>
-            {image ? (
-              <Pressable style={styles.retryButton} onPress={() => void uploadAndRecognize(image)}>
-                <Text style={styles.retryText}>Try Again</Text>
-              </Pressable>
-            ) : null}
           </View>
         ) : null}
       </ScrollView>

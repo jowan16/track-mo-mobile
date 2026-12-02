@@ -46,7 +46,6 @@ export default function AdminUsersScreen() {
   const [page, setPage] = useState(0)
   const [pending, setPending] = useState<PendingAction>(null)
   const [working, setWorking] = useState(false)
-  const [blocked, setBlocked] = useState('')
   const [activityClock, setActivityClock] = useState(Date.now())
 
   const loadAccounts = useCallback(async (showLoading = true) => {
@@ -157,15 +156,16 @@ export default function AdminUsersScreen() {
   }
 
   const askAction = (kind: 'suspend' | 'reactivate', target: Account) => {
-    setBlocked('')
     if (kind === 'suspend') {
+      // Surface the block next to the button that triggered it (the list can
+      // be scrolled far from any top-of-page banner).
       if (target.id === profile?.id) {
-        setBlocked('You cannot suspend your own account.')
+        Alert.alert('Action blocked', 'You cannot suspend your own account.')
         return
       }
       if (target.role === 'admin' &&
         accounts.filter((account) => account.role === 'admin' && account.status === 'active').length <= 1) {
-        setBlocked('At least one active admin is required.')
+        Alert.alert('Action blocked', 'At least one active admin is required.')
         return
       }
     }
@@ -292,7 +292,6 @@ export default function AdminUsersScreen() {
           </View>
         </View>
       </View>
-      {blocked ? <Text style={styles.error}>{blocked}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <View style={styles.resultsHeader}>
         <View>

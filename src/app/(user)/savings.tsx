@@ -6,6 +6,8 @@ import { useCallback, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -21,6 +23,7 @@ import {
   listSavingsContributions,
   localSavingsDate,
   summarizeSavingsContributions,
+  validateSavingsDate,
   type SavingsContribution,
 } from '@/services/savings'
 
@@ -42,6 +45,7 @@ export default function SavingsScreen() {
     muted: dark ? '#a9b8b1' : '#68756f',
     line: dark ? '#30413a' : '#e4e8e5',
     brand: dark ? '#55c6b0' : '#0f766e',
+    danger: dark ? '#ff8178' : '#b42318',
   }
 
   const [items, setItems] = useState<SavingsContribution[]>([])
@@ -52,6 +56,12 @@ export default function SavingsScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // Form-level (save/server) errors live in the Add savings card, above the
+  // button. Field errors render directly under their own input.
+  const [formError, setFormError] = useState('')
+  const [amountError, setAmountError] = useState('')
+  const [dateError, setDateError] = useState('')
+  const [noteError, setNoteError] = useState('')
 
   const load = useCallback(async () => {
     if (!userId) {
@@ -89,19 +99,42 @@ export default function SavingsScreen() {
 
   const submit = async () => {
     if (!profile?.id || saving) return
+
+    // Validate here so each message can be shown under the field that
+    // caused it instead of in a generic dialog.
+    const cleaned = amount.trim()
+    const nextAmountError = !/^\d{1,7}(?:\.\d{1,2})?$/.test(cleaned)
+      ? 'Enter a valid amount with up to 2 decimal places.'
+      : !(Number(cleaned) > 0 && Number(cleaned) <= 9999999.99)
+        ? 'Savings amount must be greater than zero.'
+        : ''
+    const nextDateError = validateSavingsDate(savedOn)
+      ? ''
+      : 'Enter a valid date (YYYY-MM-DD) that is not in the future.'
+    const nextNoteError = note.length > 500
+      ? 'Your note must be 500 characters or fewer.'
+      : ''
+
+    setAmountError(nextAmountError)
+    setDateError(nextDateError)
+    setNoteError(nextNoteError)
+    setFormError('')
+
+    if (nextAmountError || nextDateError || nextNoteError) return
+
     setSaving(true)
     try {
-      setError('')
       await addSavingsContribution(profile.id, amount, savedOn, note)
       setAmount('')
       setNote('')
       setSavedOn(localSavingsDate(new Date()))
+      setAmountError('')
+      setDateError('')
+      setNoteError('')
       await load()
       Alert.alert('Saved', 'Your contribution has been added to your savings history.')
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to save contribution.'
-      setError(message)
-      Alert.alert('Unable to save savings', message)
+      setFormError(err instanceof Error ? err.message : 'Unable to save contribution.')
     } finally {
       setSaving(false)
     }
@@ -137,6 +170,10 @@ export default function SavingsScreen() {
         title="Savings"
         subtitle="Keep what you save across months."
       />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -162,36 +199,67 @@ export default function SavingsScreen() {
           </Text>
           <Text style={[styles.label, { color: colors.ink }]}>Amount (₱)</Text>
           <TextInput
-            style={[styles.input, { color: colors.ink, borderColor: colors.line, backgroundColor: colors.canvas }]}
+            style={[styles.input, { color: colors.ink, borderColor: amountError ? colors.danger : colors.line, backgroundColor: colors.canvas }]}
             value={amount}
-            onChangeText={setAmount}
+            onChangeText={(value) => {
+              setAmount(value)
+              setAmountError('')
+            }}
             keyboardType="decimal-pad"
             placeholder="0.00"
             placeholderTextColor={colors.muted}
             maxLength={10}
             accessibilityLabel="Savings amount"
           />
+          {amountError ? (
+            <Text style={[styles.fieldError, { color: colors.danger }]}>{amountError}</Text>
+          ) : null}
           <Text style={[styles.label, { color: colors.ink }]}>Date (YYYY-MM-DD)</Text>
           <TextInput
-            style={[styles.input, { color: colors.ink, borderColor: colors.line, backgroundColor: colors.canvas }]}
+            style={[styles.input, { color: colors.ink, borderColor: dateError ? colors.danger : colors.line, backgroundColor: colors.canvas }]}
             value={savedOn}
-            onChangeText={setSavedOn}
+            onChangeText={(value) => {
+              setSavedOn(value)
+              setDateError('')
+            }}
             autoCapitalize="none"
             placeholder="2026-12-02"
             placeholderTextColor={colors.muted}
             maxLength={10}
             accessibilityLabel="Savings date"
           />
+          {dateError ? (
+            <Text style={[styles.fieldError, { color: colors.danger }]}>{dateError}</Text>
+          ) : null}
           <Text style={[styles.label, { color: colors.ink }]}>Note (optional)</Text>
           <TextInput
-            style={[styles.input, { color: colors.ink, borderColor: colors.line, backgroundColor: colors.canvas }]}
+            style={[styles.input, { color: colors.ink, borderColor: noteError ? colors.danger : colors.line, backgroundColor: colors.canvas }]}
             value={note}
-            onChangeText={setNote}
+            onChangeText={(value) => {
+              setNote(value)
+              setNoteError('')
+            }}
             placeholder="Why are you saving?"
             placeholderTextColor={colors.muted}
             maxLength={500}
             accessibilityLabel="Savings note"
           />
+          {noteError ? (
+            <Text style={[styles.fieldError, { color: colors.danger }]}>{noteError}</Text>
+          ) : null}
+          {formError ? (
+            <View
+              accessibilityRole="alert"
+              style={[
+                styles.errorBox,
+                { backgroundColor: dark ? '#402725' : '#fff0ef', borderColor: dark ? '#75423e' : '#f3c3bf' },
+              ]}
+            >
+              <Text style={{ color: colors.danger, fontSize: 12.5, lineHeight: 18 }}>
+                {formError}
+              </Text>
+            </View>
+          ) : null}
           <Pressable
             onPress={() => void submit()}
             disabled={saving}
@@ -235,6 +303,7 @@ export default function SavingsScreen() {
         </View>
 
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
@@ -249,6 +318,8 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '700', marginTop: 14, marginBottom: 7 },
   helper: { fontSize: 12.5, lineHeight: 19 },
   input: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, fontSize: 15 },
+  fieldError: { fontSize: 12, lineHeight: 17, marginTop: 6, fontWeight: '600' },
+  errorBox: { borderWidth: 1, borderRadius: 10, padding: 11, marginTop: 14 },
   button: { paddingVertical: 15, borderRadius: 12, alignItems: 'center', marginTop: 18 },
   buttonText: { color: '#ffffff', fontWeight: '800', fontSize: 15 },
   separator: { height: 1, marginVertical: 14 },

@@ -170,6 +170,8 @@ export default function BudgetsScreen() {
   const [categoryId, setCategoryId] = useState<number | null>(null)
   const [amount, setAmount] = useState('')
   const [formError, setFormError] = useState('')
+  const [categoryError, setCategoryError] = useState('')
+  const [amountError, setAmountError] = useState('')
   const [saving, setSaving] = useState(false)
   const [archivingId, setArchivingId] = useState<string | null>(null)
 
@@ -402,6 +404,8 @@ export default function BudgetsScreen() {
     setCategoryId(null)
     setAmount('')
     setFormError('')
+    setCategoryError('')
+    setAmountError('')
     setFormVisible(true)
   }
 
@@ -410,6 +414,8 @@ export default function BudgetsScreen() {
     setCategoryId(budget.category_id)
     setAmount(String(budget.amount))
     setFormError('')
+    setCategoryError('')
+    setAmountError('')
     setFormVisible(true)
   }
 
@@ -421,6 +427,8 @@ export default function BudgetsScreen() {
     setCategoryId(null)
     setAmount('')
     setFormError('')
+    setCategoryError('')
+    setAmountError('')
   }
 
   const saveBudget = async () => {
@@ -430,14 +438,14 @@ export default function BudgetsScreen() {
       categoryId === null ||
       !categories.some((category) => category.id === categoryId)
     ) {
-      setFormError('Please select a tracked category.')
+      setCategoryError('Please select a tracked category.')
       return
     }
 
     const trimmedAmount = amount.trim()
 
     if (!/^\d+(\.\d{1,2})?$/.test(trimmedAmount)) {
-      setFormError(
+      setAmountError(
         'Enter a valid monthly limit with up to 2 decimal places.',
       )
       return
@@ -446,17 +454,19 @@ export default function BudgetsScreen() {
     const numericAmount = Number(trimmedAmount)
 
     if (numericAmount <= 0) {
-      setFormError('Monthly limit must be greater than zero.')
+      setAmountError('Monthly limit must be greater than zero.')
       return
     }
 
     if (numericAmount > 9999999.99) {
-      setFormError('Monthly limit is too large.')
+      setAmountError('Monthly limit is too large.')
       return
     }
 
     setSaving(true)
     setFormError('')
+    setCategoryError('')
+    setAmountError('')
 
     try {
       const result = editing
@@ -978,6 +988,7 @@ export default function BudgetsScreen() {
                       onPress={() => {
                         setCategoryId(category.id)
                         setFormError('')
+                        setCategoryError('')
                       }}
                     >
                       <View
@@ -1006,6 +1017,10 @@ export default function BudgetsScreen() {
                 })}
               </View>
 
+              {categoryError ? (
+                <Text style={styles.fieldError}>{categoryError}</Text>
+              ) : null}
+
               <Text style={styles.fieldLabel}>
                 MONTHLY LIMIT (₱)
               </Text>
@@ -1016,12 +1031,17 @@ export default function BudgetsScreen() {
                 onChangeText={(value) => {
                   setAmount(cleanAmount(value))
                   setFormError('')
+                  setAmountError('')
                 }}
                 placeholder="Enter monthly limit"
                 placeholderTextColor="#84908b"
                 keyboardType="decimal-pad"
                 maxLength={12}
               />
+
+              {amountError ? (
+                <Text style={styles.fieldError}>{amountError}</Text>
+              ) : null}
 
               <Text style={styles.fieldHint}>
                 Enter an amount greater than zero, with up to 2 decimal
@@ -1657,6 +1677,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   formErrorText: {
     color: COLORS.danger,
     fontSize: 11,
+    lineHeight: 16,
+  },
+  fieldError: {
+    color: COLORS.danger,
+    fontSize: 11.5,
+    marginTop: 6,
     lineHeight: 16,
   },
   saveButton: {
