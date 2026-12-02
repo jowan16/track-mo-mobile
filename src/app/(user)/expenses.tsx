@@ -25,6 +25,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { queryPages } from '@/services/queryPages'
 import { supabase, withValidSession } from '@/services/supabase'
 import {
   cleanAmount,
@@ -273,13 +274,15 @@ export default function ExpensesScreen() {
           .select('category_id')
           .eq('user_id', userId),
 
-        supabase
+        queryPages((start, end) => supabase
           .from('expenses')
           .select('*')
           .eq('user_id', userId)
           .eq('is_archived', false)
           .order('spent_on', { ascending: false })
-          .order('created_at', { ascending: false }),
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(start, end)),
 
         supabase
           .from('budgets')
