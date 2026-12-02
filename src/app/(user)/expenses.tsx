@@ -784,6 +784,9 @@ export default function ExpensesScreen() {
               bank_name: receiptContext.draft.bank_name?.trim() || null,
               reference_number: receiptContext.draft.reference_number?.trim() || null,
               invoice_number: receiptContext.draft.invoice_number?.trim() || null,
+              payment_channel: receiptContext.draft.payment_channel?.trim() || null,
+              trace_number: receiptContext.draft.trace_number?.trim() || null,
+              approval_code: receiptContext.draft.approval_code?.trim() || null,
               transaction_status: receiptContext.draft.transaction_status || null,
               confirmed_at: new Date().toISOString(),
             },
@@ -1321,6 +1324,16 @@ export default function ExpensesScreen() {
 
                   {receiptContext.draft.receipt_type === 'payment' ? (
                     <>
+                      {receiptContext.draft.payment_channel ? (
+                        <>
+                          <Text style={styles.fieldLabel}>Payment Channel</Text>
+                          <TextInput
+                            style={styles.input}
+                            value={receiptContext.draft.payment_channel}
+                            editable={false}
+                          />
+                        </>
+                      ) : null}
                       <Text style={styles.fieldLabel}>Reference No. (optional)</Text>
                       <TextInput
                         style={styles.input}
@@ -1334,6 +1347,36 @@ export default function ExpensesScreen() {
                         editable={!saving}
                         maxLength={100}
                       />
+                      {receiptContext.draft.payment_channel === 'QR Ph' ? (
+                        <>
+                          <Text style={styles.fieldLabel}>Trace No. (optional)</Text>
+                          <TextInput
+                            style={styles.input}
+                            value={receiptContext.draft.trace_number || ''}
+                            onChangeText={(value) => setReceiptContext((current) => current ? ({
+                              ...current,
+                              draft: { ...current.draft, trace_number: value.slice(0, 100) },
+                            }) : current)}
+                            placeholder="Trace number"
+                            placeholderTextColor="#84908b"
+                            editable={!saving}
+                            maxLength={100}
+                          />
+                          <Text style={styles.fieldLabel}>Approval Code (optional)</Text>
+                          <TextInput
+                            style={styles.input}
+                            value={receiptContext.draft.approval_code || ''}
+                            onChangeText={(value) => setReceiptContext((current) => current ? ({
+                              ...current,
+                              draft: { ...current.draft, approval_code: value.slice(0, 100) },
+                            }) : current)}
+                            placeholder="Approval code"
+                            placeholderTextColor="#84908b"
+                            editable={!saving}
+                            maxLength={100}
+                          />
+                        </>
+                      ) : null}
                       <Text style={styles.fieldLabel}>QRPH Invoice No. (optional)</Text>
                       <TextInput
                         style={styles.input}
