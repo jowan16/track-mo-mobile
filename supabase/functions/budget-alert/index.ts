@@ -108,8 +108,8 @@ function createEmailContent(
   const isLimitReached = threshold === 100;
   // Category names and profile names are user-controlled data. Normalize
   // control characters before placing names in mail headers or plain text.
-  const safeName = name.replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, 120) || "there";
-  const safeCategoryName = categoryName.replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, 100) || "Other";
+  const safeName = name.replace(/[\${ch}\${ch}\${ch}]+/g, " ").trim().slice(0, 120) || "there";
+  const safeCategoryName = categoryName.replace(/[\${ch}\${ch}\${ch}]+/g, " ").trim().slice(0, 100) || "Other";
 
   const subject = isLimitReached
     ? `Budget Limit Reached - ${safeCategoryName}`
