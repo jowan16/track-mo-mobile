@@ -122,7 +122,7 @@ const merchantFromLines = (lines: string[]) => {
   }
 
   // Prefer explicit payees on mobile banking / e-wallet receipt screenshots.
-  const payeeLabel = /^(?:merchant(?:\s+name)?|store(?:\s+name)?|business(?:\s+name)?|seller(?:\s+name)?|recipient(?:\s+name)?|receiver(?:\s+name)?|beneficiary(?:\s+name)?|payee(?:\s+name)?|paid\s+to|sent\s+to|transferred?\s+to|pay(?:ment)?\s+to)\b\s*[:#-]?\s*(.*)$/i
+  const payeeLabel = /^(?:merchant(?:\s+name)?|store(?:\s+name)?|business(?:\s+name)?|seller(?:\s+name)?|recipient(?:\s+name)?|receiver(?:\s+name)?|beneficiary(?:\s+name)?|payee(?:\s+name)?|paid\s+to|sent\s+to|transfer(?:red)?\s+to|pay(?:ment)?\s+to)\b\s*[:#-]?\s*(.*)$/i
   for (let i = 0; i < lines.length; i += 1) {
     const labeled = cleanLine(lines[i]).match(payeeLabel)
     if (!labeled) continue
@@ -551,7 +551,11 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
     if (typeof value === 'object') {
       Object.entries(value as Record<string, unknown>).forEach(([key, child]) => {
         const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '')
-        collect(child, normalized || prefix)
+        const nestedName = normalized === 'name' &&
+          ['merchant', 'recipient', 'receiver', 'beneficiary', 'payee', 'bank', 'wallet', 'provider'].includes(prefix)
+          ? prefix + 'name'
+          : normalized || prefix
+        collect(child, nestedName)
       })
       return
     }
@@ -661,10 +665,23 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
     return parsed
   }
 
-  const fallbackMerchant = /^https?:\/\//i.test(raw) ? '' : fallback.merchant_name
-  const merchant_name =
-    firstText(['merchantname', 'merchant', 'businessname', 'storename', 'store', 'sellername', 'seller', 'vendor', 'companyname', 'establishment']) ||
-    fallbackMerchant
+  // Do not treat the bank/payment app's logo as a store or a person paid.
+  // Structured QR payloads must provide an actual merchant or payee field;
+  // their raw JSON cannot serve as a fallback merchant name.
+  const fallbackMerchant = structured || /^https?:\/\//i.test(raw) || /^\d{8,}/.test(raw)
+    ? ''
+    : fallback.merchant_name
+  const merchantCandidates = [
+    firstText(['merchantname', 'merchant', 'businessname', 'storename', 'store', 'sellername', 'seller', 'vendor', 'companyname', 'establishment']),
+    firstText(['recipientname', 'recipient', 'receivername', 'receiver',
+      'beneficiaryname', 'beneficiary', 'payeename', 'payee',
+      'paidto', 'sentto', 'transferto', 'paymentto']),
+    fallbackMerchant,
+  ]
+  const merchant_name = merchantCandidates.find((value) =>
+    value.length >= 3 && !isPaymentProviderName(value) &&
+    !/^(?:payment|transaction|transfer|successful|completed|status|amount|reference)\b/i.test(value),
+  ) ?? ''
 
   const total =
     firstMoney(['grandtotal', 'totalamount', 'totaldue', 'amountdue', 'nettotal', 'payableamount', 'transactionamount', 'total', 'amount']) ??
@@ -696,6 +713,10 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
   const normalizeBankName = (value: string) => {
     const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, '')
     const banks: { name: string; aliases: string[] }[] = [
+      { name: 'GCash', aliases: ['gcash', 'gexchange', 'gexchangeinc'] },
+      { name: 'Maya', aliases: ['maya', 'paymaya', 'mayaphilippines', 'mayaphilippinesinc'] },
+      { name: 'GrabPay', aliases: ['grabpay', 'grabpayphilippines'] },
+      { name: 'ShopeePay', aliases: ['shopeepay', 'shopeepayphilippines'] },
       { name: 'BDO Unibank', aliases: ['bdo', 'bdounibank', 'bdounibankinc'] },
       { name: 'BPI', aliases: ['bpi', 'bankofthephilippineislands'] },
       { name: 'Metrobank', aliases: ['metrobank', 'metropolitanbankandtrustcompany'] },
@@ -722,46 +743,32 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
     return banks.find((bank) => bank.aliases.includes(normalized))?.name ?? value.trim()
   }
 
-  const explicitBank = firstText([
+  // A wallet used to make the payment is more useful here than the
+  // destination/recipient bank that may also appear in a transfer receipt.
+  const walletProvider = firstText([
+    'paymentprovider', 'paymentapp', 'wallet', 'walletname',
+    'ewallet', 'ewalletprovider', 'providername',
+  ])
+  const explicitBank = walletProvider || firstText([
     'bankname', 'bank', 'issuerbank', 'issuername', 'issuingbank',
     'financialinstitution', 'institutionname', 'participantname',
     'bankinstitution', 'senderbank', 'sourcebank',
+    'recipientbank', 'recipientbankname', 'beneficiarybank',
   ])
   const bank_name = explicitBank
     ? normalizeBankName(explicitBank)
-    : (() => {
-        const bankPatterns: { name: string; pattern: RegExp }[] = [
-          { name: 'BDO Unibank', pattern: /\bBDO(?:\s+UNIBANK)?\b/i },
-          { name: 'BPI', pattern: /\bBPI\b|BANK OF THE PHILIPPINE ISLANDS/i },
-          { name: 'Metrobank', pattern: /\bMETROBANK\b|METROPOLITAN BANK AND TRUST/i },
-          { name: 'Land Bank of the Philippines', pattern: /\bLANDBANK\b|LAND BANK OF THE PHILIPPINES/i },
-          { name: 'PNB', pattern: /\bPNB\b|PHILIPPINE NATIONAL BANK/i },
-          { name: 'UnionBank', pattern: /\bUNIONBANK\b|UNION BANK OF THE PHILIPPINES/i },
-          { name: 'RCBC', pattern: /\bRCBC\b|RIZAL COMMERCIAL BANKING/i },
-          { name: 'Security Bank', pattern: /\bSECURITY BANK\b/i },
-          { name: 'China Bank', pattern: /\bCHINA BANK\b|CHINA BANKING CORPORATION/i },
-          { name: 'EastWest Bank', pattern: /\bEASTWEST(?: BANK)?\b/i },
-          { name: 'GoTyme Bank', pattern: /\bGOTYME(?: BANK)?\b/i },
-          { name: 'PSBank', pattern: /\bPSBANK\b|PHILIPPINE SAVINGS BANK/i },
-          { name: 'Asia United Bank', pattern: /\bAUB\b|ASIA UNITED BANK/i },
-          { name: 'Bank of Commerce', pattern: /\bBANK OF COMMERCE\b/i },
-          { name: 'DBP', pattern: /\bDBP\b|DEVELOPMENT BANK OF THE PHILIPPINES/i },
-          { name: 'Maybank', pattern: /\bMAYBANK\b/i },
-          { name: 'HSBC', pattern: /\bHSBC\b/i },
-          { name: 'Citi', pattern: /\bCITIBANK\b|\bCITI\b/i },
-          { name: 'MariBank', pattern: /\bMARI\s?BANK\b/i },
-          { name: 'SeaBank', pattern: /\bSEA\s?BANK\b/i },
-          { name: 'CIMB Bank', pattern: /\bCIMB(?:\s+BANK)?\b/i },
-          { name: 'Tonik Bank', pattern: /\bTONIK(?:\s+BANK)?\b/i },
-        ]
-        return bankPatterns.find(({ pattern }) => pattern.test(raw))?.name ?? ''
-      })()
+    : detectPaymentProvider(raw)
 
+  const paymentMethodValue = firstText([
+    'paymentmethod', 'paymenttype', 'tendertype',
+  ]).toLowerCase()
   const payment_method =
-    firstText(['paymentmethod', 'paymenttype', 'tendertype']).toLowerCase().includes('cash') ? 'Cash'
-    : /gcash|maya|paymaya|e.?wallet/i.test(firstText(['paymentmethod', 'paymenttype', 'tendertype'])) ? 'E-wallet'
-    : /visa|master|debit|credit|card/i.test(firstText(['paymentmethod', 'paymenttype', 'tendertype'])) ? 'Card'
-    : /bank|transfer/i.test(firstText(['paymentmethod', 'paymenttype', 'tendertype'])) ? 'Bank transfer'
+    /^(?:cash|cash payment)$/.test(paymentMethodValue) ? 'Cash'
+    : /gcash|maya|paymaya|grabpay|shopeepay|e.?wallet/i.test(paymentMethodValue) ? 'E-wallet'
+    : /visa|master|debit|credit|card/i.test(paymentMethodValue) ? 'Card'
+    : /bank|transfer|instapay|pesonet/i.test(paymentMethodValue) ? 'Bank transfer'
+    : /^(?:GCash|Maya|GrabPay|ShopeePay)$/i.test(bank_name) ? 'E-wallet'
+    : bank_name ? 'Bank transfer'
     : fallback.payment_method
 
   // QR Ph / EMVCo tag 52 and structured QR payment receipts can include
