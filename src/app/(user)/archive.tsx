@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { UserPageHeader } from '@/components/user-navigation'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { useAuth } from '@/context/AuthContext'
+import { queryPages } from '@/services/queryPages'
 import { supabase } from '@/services/supabase'
 import { archiveDateLabel as dateLabel, archiveMonthLabel as monthLabel } from '@/utils/userHelpers'
 
@@ -111,20 +112,24 @@ export default function ArchiveScreen() {
             .select('id, name, icon, color, bg')
             .order('sort_order'),
 
-          supabase
+          queryPages((start, end) => supabase
             .from('expenses')
             .select('*')
             .eq('user_id', userId)
             .eq('is_archived', true)
-            .order('spent_on', { ascending: false }),
+            .order('spent_on', { ascending: false })
+            .order('id', { ascending: false })
+            .range(start, end)),
 
-          supabase
+          queryPages((start, end) => supabase
             .from('budgets')
             .select('*')
             .eq('user_id', userId)
             .eq('is_archived', true)
             .order('year', { ascending: false })
-            .order('month', { ascending: false }),
+            .order('month', { ascending: false })
+            .order('id', { ascending: false })
+            .range(start, end)),
         ])
 
       if (categoryResult.error) throw categoryResult.error

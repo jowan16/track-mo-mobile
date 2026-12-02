@@ -21,6 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { UserPageHeader } from '@/components/user-navigation'
 import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { queryPages } from '@/services/queryPages'
 import { supabase } from '@/services/supabase'
 
 type Category = {
@@ -200,14 +201,16 @@ export default function BudgetsScreen() {
           .eq('month', month)
           .eq('year', year),
 
-        supabase
+        queryPages((start, end) => supabase
           .from('expenses')
           .select('*')
           .eq('user_id', userId)
           .eq('is_archived', false)
           .gte('spent_on', from)
           .lt('spent_on', to)
-          .order('spent_on', { ascending: false }),
+          .order('spent_on', { ascending: false })
+          .order('id', { ascending: false })
+          .range(start, end)),
 
         supabase
           .from('budget_alert_notifications')
