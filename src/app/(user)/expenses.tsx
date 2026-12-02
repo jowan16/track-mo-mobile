@@ -237,6 +237,7 @@ export default function ExpensesScreen() {
   const [saving, setSaving] = useState(false)
   const [budgetWarning, setBudgetWarning] = useState(false)
   const [receiptContext, setReceiptContext] = useState<{ path: string | null; source: 'image' | 'qr'; draft: import('@/services/receiptParser').ParsedReceipt; model: string; rawText: string; qrPayload: string; detections: unknown[] } | null>(null)
+  const [showScannerText, setShowScannerText] = useState(false)
 
   // ------------------------------------------------
   // LOAD EXPENSES, TRACKED CATEGORIES AND BUDGETS
@@ -529,6 +530,7 @@ export default function ExpensesScreen() {
         const source = params.receiptSource === 'qr' ? 'qr' : 'image'
         const note = formatReceiptItemPrices(draft.items)
 
+        setShowScannerText(false)
         setEditing(null)
         setReceiptContext({
           path: params.receiptPath || null,
@@ -565,6 +567,7 @@ export default function ExpensesScreen() {
   const openEdit = (expense: Expense) => {
     setEditing(expense)
     setReceiptContext(null)
+    setShowScannerText(false)
 
     setForm({
       amount: String(expense.amount),
@@ -586,6 +589,7 @@ export default function ExpensesScreen() {
     setFormVisible(false)
     setEditing(null)
     setReceiptContext(null)
+    setShowScannerText(false)
     setFormError('')
     setFieldErrors({})
     setBudgetWarning(false)
@@ -1391,6 +1395,25 @@ export default function ExpensesScreen() {
                       : 'No purchased items or prices were detected. Try rescanning a clearer receipt or enter them manually.'}
                   </Text>
                   <Text style={styles.characterCount}>{form.note.length}/10000 characters</Text>
+
+                  {receiptContext.rawText.trim() ? (
+                    <View style={{ marginTop: 10 }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setShowScannerText((open) => !open)}
+                        style={{ paddingVertical: 8, alignSelf: 'flex-start' }}
+                      >
+                        <Text style={[styles.fieldHint, { color: COLORS.brand }]}>
+                          {showScannerText ? 'Hide recognized text' : 'View recognized text (troubleshooting)'}
+                        </Text>
+                      </Pressable>
+                      {showScannerText ? (
+                        <Text selectable style={[styles.fieldHint, { marginTop: 6 }]}>
+                          {receiptContext.rawText}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
 
                   {/* PAYMENT METHOD remains available after receipt details */}
                   <Text style={styles.fieldLabel}>Payment Method</Text>
