@@ -39,7 +39,6 @@ function hasPrintedReceiptEvidence(text: string, draft: ParsedReceipt | null) {
   return (
     (printedReceiptLabel && (hasMerchant || hasDate || checkoutEvidence || hasItems)) ||
     (hasMerchant && checkoutEvidence && (hasDate || hasItems)) ||
-    (hasMerchant && hasDate && pricedItemRows >= 2) ||
     (pricedItemRows >= 2 && checkoutEvidence)
   )
 }
