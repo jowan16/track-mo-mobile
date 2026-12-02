@@ -24,7 +24,7 @@ create policy "Require active account" on public.audit_log
 -- These two tables are internal to the budget-alert Edge Function. They have
 -- no authenticated/anon grants and should not have a client-facing policy.
 drop policy if exists "Require active account" on public.budget_alert_threshold_state;
-revoke all on table public.budget_alert_threshold_state from anon, authenticated;
+revoke all on table public.budget_alert_threshold_state from public, anon, authenticated;
 
 drop policy if exists "Require active account" on public.budgets;
 create policy "Require active account" on public.budgets
@@ -33,7 +33,7 @@ create policy "Require active account" on public.budgets
   with check (public.is_active_user());
 
 drop policy if exists "Require active account" on public.email_notification_logs;
-revoke all on table public.email_notification_logs from anon, authenticated;
+revoke all on table public.email_notification_logs from public, anon, authenticated;
 
 drop policy if exists "Require active account" on public.expense_receipt_items;
 create policy "Require active account" on public.expense_receipt_items
