@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useState } from 'react'
+import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 import {
   ActivityIndicator,
   Image,
@@ -25,6 +26,9 @@ export default function ForgotPasswordScreen() {
   const [sentEmail, setSentEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [formError, setFormError] = useState('')
+
+  useAutoDismiss(emailError, () => setEmailError(''))
+  useAutoDismiss(formError, () => setFormError(''))
 
   const sendResetLink = async (address: string) => {
     setEmailError('')
