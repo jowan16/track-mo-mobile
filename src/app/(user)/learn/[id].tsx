@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import React, { useEffect, useState } from 'react'
 import {
@@ -228,8 +229,8 @@ function makeStyles(dark: boolean, C: ReturnType<typeof getC>) { return StyleShe
     gap: 7,
   },
   backButtonPressed: { opacity: 0.72 },
-  backArrow: { color: C.brand, fontSize: 25, lineHeight: 27, fontWeight: '700', marginTop: -2 },
-  backText: { color: C.brand, fontSize: 13, fontWeight: '800' },
+  backArrow: { color: C.brand, fontSize: 25, lineHeight: 35, fontWeight: '700', marginTop: -2 },
+  backText: { color: C.brand, fontSize: 14, fontWeight: '800' },
   lessonHeading: {
     backgroundColor: C.card,
     borderRadius: 17,
@@ -253,8 +254,8 @@ function makeStyles(dark: boolean, C: ReturnType<typeof getC>) { return StyleShe
   topicDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.brand },
   topicLabel: {
     color: C.brand,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 17,
     fontWeight: '900',
     letterSpacing: 1,
     textTransform: 'uppercase',
@@ -288,7 +289,7 @@ function makeStyles(dark: boolean, C: ReturnType<typeof getC>) { return StyleShe
     marginVertical: 5,
   },
   resourceButtonPressed: { opacity: 0.82 },
-  resourceText: { color: (dark ? '#1b2a26' : '#ffffff'), fontWeight: '800', fontSize: 13, textAlign: 'center' },
+  resourceText: { color: (dark ? '#1b2a26' : '#ffffff'), fontWeight: '800', fontSize: 14, textAlign: 'center' },
   disclaimer: {
     backgroundColor: (dark ? '#3b3020' : '#fff7e8'),
     borderRadius: 13,
@@ -296,8 +297,8 @@ function makeStyles(dark: boolean, C: ReturnType<typeof getC>) { return StyleShe
     marginTop: 9,
     marginBottom: 13,
   },
-  disclaimerTitle: { color: (dark ? '#f5c56d' : '#80530c'), fontWeight: '800', fontSize: 13 },
-  disclaimerText: { color: (dark ? '#c7b48b' : '#765f39'), fontSize: 12, lineHeight: 18, marginTop: 5 },
+  disclaimerTitle: { color: (dark ? '#f5c56d' : '#80530c'), fontWeight: '800', fontSize: 14 },
+  disclaimerText: { color: (dark ? '#c7b48b' : '#765f39'), fontSize: 13, lineHeight: 18, marginTop: 5 },
   relatedCard: { marginTop: 2 },
   relatedTitle: { color: C.ink, fontSize: 15, fontWeight: '800', marginBottom: 8 },
   related: {
@@ -310,9 +311,9 @@ function makeStyles(dark: boolean, C: ReturnType<typeof getC>) { return StyleShe
     borderTopColor: C.line,
     gap: 12,
   },
-  relatedText: { color: C.ink, fontSize: 13, lineHeight: 19, fontWeight: '600', flex: 1, minWidth: 0 },
+  relatedText: { color: C.ink, fontSize: 14, lineHeight: 19, fontWeight: '600', flex: 1, minWidth: 0 },
   arrow: { color: C.muted, fontSize: 23 },
-  error: { color: (dark ? '#ff8178' : '#b42318'), fontSize: 13, lineHeight: 20 },
+  error: { color: (dark ? '#ff8178' : '#b42318'), fontSize: 14, lineHeight: 20 },
   emptyTitle: { color: C.ink, fontSize: 17, fontWeight: '800' },
-  emptyText: { color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 7 },
+  emptyText: { color: C.muted, fontSize: 14, lineHeight: 20, marginTop: 7 },
 }) }

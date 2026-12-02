@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import React, { useState } from 'react'
 import {
   ActivityIndicator,
@@ -259,7 +260,7 @@ export default function SettingsScreen() {
               Leave both password fields empty if you only want to update your name.
             </Text>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.primaryButton, savingAccount && styles.disabledButton]}
               onPress={handleSaveAccount}
               disabled={savingAccount}
@@ -283,7 +284,7 @@ export default function SettingsScreen() {
                 const selected = preference === value
 
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={value}
                     style={[
                       styles.themeOption,
@@ -356,7 +357,7 @@ export default function SettingsScreen() {
             <Text style={styles.description}>
               Sign out of your Track Mo account on this device.
             </Text>
-            <Pressable style={styles.logoutButton} onPress={handleLogout}>
+            <Pressable accessibilityRole="button" style={styles.logoutButton} onPress={handleLogout}>
               <Text style={styles.logoutButtonText}>Log Out</Text>
             </Pressable>
           </Section>
@@ -404,11 +405,14 @@ function makeStyles(C: {
     },
     headerSpacer: { width: 44, height: 44 },
     title: { fontSize: 24, fontWeight: '800', color: C.text, textAlign: 'center' },
-    subtitle: { fontSize: 12, color: C.muted, marginTop: 3, textAlign: 'center' },
-    content: { padding: 18, paddingBottom: 40, gap: 20 },
+    subtitle: { fontSize: 13, color: C.muted, marginTop: 3, textAlign: 'center' },
+    content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center', padding: 18, paddingBottom: 40, gap: 20 },
     section: { gap: 10 },
     sectionTitle: {
-      fontSize: 11,
+      fontSize: 12.5,
       fontWeight: '800',
       letterSpacing: 1,
       color: C.muted,
@@ -436,16 +440,16 @@ function makeStyles(C: {
     },
     avatarText: { color: dark ? '#14201c' : '#fff', fontSize: 20, fontWeight: '800' },
     accountInfo: { flex: 1, gap: 4 },
-    itemTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
-    description: { color: C.muted, fontSize: 12, lineHeight: 18 },
+    itemTitle: { color: C.text, fontSize: 15, fontWeight: '700' },
+    description: { color: C.muted, fontSize: 13, lineHeight: 18 },
     separator: { height: 1, backgroundColor: C.border },
     label: {
       color: C.muted,
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: '700',
       marginTop: 3,
     },
-    value: { color: C.text, fontSize: 14 },
+    value: { color: C.text, fontSize: 15 },
     input: {
       backgroundColor: C.input,
       borderWidth: 1,
@@ -454,7 +458,7 @@ function makeStyles(C: {
       paddingHorizontal: 12,
       paddingVertical: 11,
       color: C.text,
-      fontSize: 14,
+      fontSize: 15,
     },
     passwordInputRow: {
       flexDirection: 'row',
@@ -470,10 +474,10 @@ function makeStyles(C: {
       paddingHorizontal: 12,
       paddingVertical: 11,
       color: C.text,
-      fontSize: 14,
+      fontSize: 15,
     },
     visibilityButton: { paddingHorizontal: 6, paddingVertical: 8 },
-    visibilityText: { color: C.brand, fontSize: 12, fontWeight: '800' },
+    visibilityText: { color: C.brand, fontSize: 13, fontWeight: '800' },
     disabledButton: { opacity: 0.6 },
     buttonRow: { flexDirection: 'row', gap: 10 },
     primaryButton: {
@@ -485,7 +489,7 @@ function makeStyles(C: {
       justifyContent: 'center',
       minHeight: 44,
     },
-    primaryButtonText: { color: dark ? '#14201c' : '#fff', fontSize: 13, fontWeight: '800' },
+    primaryButtonText: { color: dark ? '#14201c' : '#fff', fontSize: 14, fontWeight: '800' },
     secondaryButton: {
       flex: 1,
       borderWidth: 1,
@@ -495,7 +499,7 @@ function makeStyles(C: {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    secondaryButtonText: { color: C.text, fontWeight: '700', fontSize: 13 },
+    secondaryButtonText: { color: C.text, fontWeight: '700', fontSize: 14 },
     outlineButton: {
       borderWidth: 1,
       borderColor: C.brand,
@@ -504,7 +508,7 @@ function makeStyles(C: {
       alignItems: 'center',
       marginTop: 4,
     },
-    outlineButtonText: { color: C.brand, fontWeight: '800', fontSize: 13 },
+    outlineButtonText: { color: C.brand, fontWeight: '800', fontSize: 14 },
     themeOptions: { flexDirection: 'row', gap: 8, marginTop: 6 },
     themeOption: {
       flex: 1,
@@ -522,7 +526,7 @@ function makeStyles(C: {
       backgroundColor: C.brand,
     },
     themeIcon: { color: C.text, fontSize: 19 },
-    themeLabel: { color: C.text, fontSize: 12, fontWeight: '700' },
+    themeLabel: { color: C.text, fontSize: 13, fontWeight: '700' },
     selectedText: { color: dark ? '#14201c' : '#fff' },
     switchRow: {
       flexDirection: 'row',
@@ -533,7 +537,7 @@ function makeStyles(C: {
     switchText: { flex: 1, gap: 4 },
     timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     timeInput: { flex: 1 },
-    savingText: { color: C.muted, fontSize: 11 },
+    savingText: { color: C.muted, fontSize: 12.5 },
     logoutButton: {
       borderWidth: 1,
       borderColor: C.danger,
@@ -541,11 +545,11 @@ function makeStyles(C: {
       padding: 13,
       alignItems: 'center',
     },
-    logoutButtonText: { color: C.danger, fontWeight: '800', fontSize: 14 },
+    logoutButtonText: { color: C.danger, fontWeight: '800', fontSize: 15 },
     footer: {
       textAlign: 'center',
       color: C.muted,
-      fontSize: 11,
+      fontSize: 12.5,
       marginTop: 4,
     },
   })

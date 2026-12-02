@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -614,7 +615,7 @@ export default function BudgetsScreen() {
           <View style={styles.errorCard}>
             <Text style={styles.errorTitle}>Unable to load budgets</Text>
             <Text style={styles.errorMessage}>{errorMessage}</Text>
-            <Pressable onPress={onRefresh}>
+            <Pressable accessibilityRole="button" onPress={onRefresh}>
               <Text style={styles.retryText}>Try again</Text>
             </Pressable>
           </View>
@@ -684,7 +685,7 @@ export default function BudgetsScreen() {
               monitor your spending.
             </Text>
             {freeCategories.length > 0 ? (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={styles.emptyButton}
                 onPress={openAdd}
               >
@@ -941,7 +942,7 @@ export default function BudgetsScreen() {
                 </Text>
               </View>
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={styles.closeButton}
                 onPress={closeForm}
                 disabled={saving}
@@ -967,7 +968,7 @@ export default function BudgetsScreen() {
                   const selected = categoryId === category.id
 
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       key={category.id}
                       style={[
                         styles.categoryChoice,
@@ -1032,7 +1033,7 @@ export default function BudgetsScreen() {
                 </View>
               ) : null}
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[
                   styles.saveButton,
                   saving && styles.disabledButton,
@@ -1049,7 +1050,7 @@ export default function BudgetsScreen() {
                 </Text>
               </Pressable>
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={styles.cancelButton}
                 onPress={closeForm}
                 disabled={saving}
@@ -1078,12 +1079,15 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   loadingText: {
     color: COLORS.muted,
-    fontSize: 14,
+    fontSize: 15,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
     paddingHorizontal: 20,
     paddingTop: 15,
     paddingBottom: 36,
@@ -1112,7 +1116,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   monthBadgeText: {
     color: COLORS.brand,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   addButton: {
@@ -1124,7 +1128,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   addButtonText: {
     color: (dark ? '#1b2a26' : '#ffffff'),
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
   },
   errorCard: {
@@ -1138,17 +1142,17 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   errorTitle: {
     color: COLORS.danger,
     fontWeight: '800',
-    fontSize: 14,
+    fontSize: 15,
   },
   errorMessage: {
     color: (dark ? '#ffaaa3' : '#7f1d1d'),
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 5,
     marginBottom: 9,
   },
   retryText: {
     color: COLORS.brand,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   sectionTitle: {
@@ -1177,7 +1181,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   summaryLabel: {
     color: COLORS.muted,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.6,
   },
@@ -1192,9 +1196,9 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   summaryDescription: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 5,
-    lineHeight: 15,
+    lineHeight: 17,
   },
   listHeader: {
     flexDirection: 'row',
@@ -1204,12 +1208,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   sectionSubtitle: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     marginTop: 4,
   },
   budgetCount: {
     color: COLORS.brand,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   budgetMetricsRow: {
@@ -1229,14 +1233,14 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   metricLabel: {
     color: COLORS.muted,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.55,
     marginBottom: 5,
   },
   remainingAmount: {
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     textAlign: 'right',
   },
@@ -1287,7 +1291,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     gap: 2,
   },
   warningHeadline: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   cautionHeadline: {
@@ -1297,8 +1301,8 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     color: dark ? '#ffaaa3' : '#b42318',
   },
   warningDescription: {
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 17,
   },
   cautionDescription: {
     color: dark ? '#e5c58d' : '#815d18',
@@ -1307,7 +1311,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     color: dark ? '#ffc0ba' : '#8f2922',
   },
   warningPercent: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '900',
   },
   budgetList: {
@@ -1348,12 +1352,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   categoryName: {
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   categoryLimit: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
   },
   percentText: {
@@ -1370,16 +1374,16 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   spentAmount: {
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   spendingOf: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
   },
   limitAmount: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
   },
   progressTrack: {
     height: 9,
@@ -1393,19 +1397,19 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   normalAlert: {
     color: COLORS.brand,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     marginTop: 8,
   },
   warningAlert: {
     color: COLORS.orange,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     marginTop: 8,
   },
   dangerAlert: {
     color: COLORS.danger,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     marginTop: 8,
   },
@@ -1426,7 +1430,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   editButtonText: {
     color: (dark ? '#aab4ff' : '#3b49df'),
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   archiveButton: {
@@ -1437,7 +1441,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   archiveButtonText: {
     color: (dark ? '#ffad70' : '#c2410c'),
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   emptyCard: {
@@ -1460,7 +1464,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     marginTop: 10,
   },
   emptyDescription: {
-    fontSize: 12,
+    fontSize: 13,
     color: COLORS.muted,
     textAlign: 'center',
     lineHeight: 19,
@@ -1475,7 +1479,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   emptyButtonText: {
     color: (dark ? '#1b2a26' : '#ffffff'),
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   availableCard: {
@@ -1488,12 +1492,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   availableTitle: {
     color: COLORS.ink,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   availableDescription: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 5,
   },
   availableChips: {
@@ -1510,12 +1514,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   availableChipText: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
   noAvailableText: {
     color: COLORS.brand,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
     marginTop: 12,
   },
@@ -1526,11 +1530,11 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   footerBrand: {
     color: COLORS.brand,
     fontWeight: '800',
-    fontSize: 12,
+    fontSize: 13,
   },
   footerText: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
   },
 
@@ -1563,12 +1567,12 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   modalSubtitle: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     marginTop: 4,
   },
   closeButton: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     backgroundColor: (dark ? '#1b2a26' : '#ffffff'),
     justifyContent: 'center',
@@ -1583,7 +1587,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   fieldLabel: {
     color: COLORS.ink,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
     marginTop: 14,
     marginBottom: 8,
@@ -1596,13 +1600,13 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 13,
     color: COLORS.ink,
-    fontSize: 14,
+    fontSize: 15,
   },
   fieldHint: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 6,
-    lineHeight: 15,
+    lineHeight: 17,
   },
   categoryChoices: {
     gap: 8,
@@ -1631,7 +1635,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   categoryChoiceText: {
     color: COLORS.ink,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     flex: 1,
   },
@@ -1654,8 +1658,8 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   formErrorText: {
     color: COLORS.danger,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   saveButton: {
     backgroundColor: COLORS.brand,
@@ -1666,7 +1670,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   saveButtonText: {
     color: (dark ? '#1b2a26' : '#ffffff'),
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   disabledButton: {
@@ -1683,7 +1687,7 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   },
   cancelButtonText: {
     color: COLORS.muted,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
 }) }

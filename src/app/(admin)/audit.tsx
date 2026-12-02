@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
@@ -79,7 +80,7 @@ export default function AdminAuditScreen() {
           ['users', 'User changes'],
           ['categories', 'Categories'],
         ] as [Filter, string][]).map(([value, label]) => (
-          <Pressable key={value} onPress={() => { setFilter(value); setPage(1) }} style={[styles.filterButton, filter === value && styles.filterActive]}>
+          <Pressable accessibilityRole="button" key={value} onPress={() => { setFilter(value); setPage(1) }} style={[styles.filterButton, filter === value && styles.filterActive]}>
             <Text style={[styles.filterText, filter === value && styles.filterTextActive]}>{label}</Text>
           </Pressable>
         ))}
@@ -108,11 +109,11 @@ export default function AdminAuditScreen() {
 
       {!loading && filtered.length > 0 ? (
         <View style={styles.pagination}>
-          <Pressable style={[styles.pageButton, page <= 1 && styles.pageDisabled]} disabled={page <= 1} onPress={() => setPage((value) => Math.max(1, value - 1))}>
+          <Pressable accessibilityRole="button" style={[styles.pageButton, page <= 1 && styles.pageDisabled]} disabled={page <= 1} onPress={() => setPage((value) => Math.max(1, value - 1))}>
             <Text style={styles.pageText}>Previous</Text>
           </Pressable>
           <Text style={styles.pageCount}>Page {page} of {pages}</Text>
-          <Pressable style={[styles.pageButton, page >= pages && styles.pageDisabled]} disabled={page >= pages} onPress={() => setPage((value) => Math.min(pages, value + 1))}>
+          <Pressable accessibilityRole="button" style={[styles.pageButton, page >= pages && styles.pageDisabled]} disabled={page >= pages} onPress={() => setPage((value) => Math.min(pages, value + 1))}>
             <Text style={styles.pageText}>Next</Text>
           </Pressable>
         </View>
@@ -124,24 +125,24 @@ export default function AdminAuditScreen() {
 const styles = StyleSheet.create({
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   summaryCard: { flex: 1, minWidth: 125, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: adminColors.border, borderRadius: 12, padding: 12 },
-  summaryLabel: { color: adminColors.muted, fontSize: 10 },
+  summaryLabel: { color: adminColors.muted, fontSize: 12 },
   summaryValue: { color: adminColors.text, fontSize: 24, fontWeight: '900', marginTop: 8 },
   filters: { flexDirection: 'row', gap: 6 },
-  filterButton: { flex: 1, minHeight: 42, paddingVertical: 9, borderRadius: 8, alignItems: 'center', backgroundColor: '#E9EBF4' },
+  filterButton: { flex: 1, minHeight: 44, paddingVertical: 9, borderRadius: 8, alignItems: 'center', backgroundColor: '#E4ECE9' },
   filterActive: { backgroundColor: adminColors.primary },
-  filterText: { color: adminColors.muted, fontSize: 9, fontWeight: '800' },
+  filterText: { color: adminColors.muted, fontSize: 11, fontWeight: '800' },
   filterTextActive: { color: '#FFFFFF' },
-  error: { color: adminColors.danger, backgroundColor: '#FEECEC', padding: 11, borderRadius: 9, fontSize: 11 },
+  error: { color: adminColors.danger, backgroundColor: '#FEECEC', padding: 11, borderRadius: 9, fontSize: 12.5 },
   emptyCard: { backgroundColor: '#FFFFFF', padding: 25, borderRadius: 12, alignItems: 'center' },
-  emptyText: { color: adminColors.muted, fontSize: 11 },
+  emptyText: { color: adminColors.muted, fontSize: 12.5 },
   logCard: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: adminColors.border, borderRadius: 11, padding: 13, gap: 8 },
   logTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  action: { flex: 1, color: adminColors.text, fontSize: 11, fontWeight: '900' },
-  time: { color: adminColors.muted, fontSize: 9, flexShrink: 0 },
-  actor: { color: adminColors.muted, fontSize: 10 },
+  action: { flex: 1, color: adminColors.text, fontSize: 12.5, fontWeight: '900' },
+  time: { color: adminColors.muted, fontSize: 11, flexShrink: 0 },
+  actor: { color: adminColors.muted, fontSize: 12 },
   pagination: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7 },
-  pageButton: { minHeight: 40, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: adminColors.border, backgroundColor: '#FFFFFF' },
+  pageButton: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: adminColors.border, backgroundColor: '#FFFFFF' },
   pageDisabled: { opacity: 0.4 },
-  pageText: { color: adminColors.text, fontSize: 10, fontWeight: '800' },
-  pageCount: { color: adminColors.muted, fontSize: 10 },
+  pageText: { color: adminColors.text, fontSize: 12, fontWeight: '800' },
+  pageCount: { color: adminColors.muted, fontSize: 12 },
 })

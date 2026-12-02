@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 
 import { useCallback, useEffect, useState } from 'react'
@@ -437,7 +438,7 @@ function ActionButtons({
 }) {
   return (
     <View style={styles.actions}>
-      <Pressable
+      <Pressable accessibilityRole="button"
         disabled={busy}
         onPress={onRestore}
         style={[styles.actionButton, styles.restoreButton]}
@@ -447,7 +448,7 @@ function ActionButtons({
         </Text>
       </Pressable>
 
-      <Pressable
+      <Pressable accessibilityRole="button"
         disabled={busy}
         onPress={onDelete}
         style={[styles.actionButton, styles.deleteButton]}
@@ -477,7 +478,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
     },
   headerText: { position: 'absolute', left: 72, right: 72, alignItems: 'center' },
   headerSpacer: { width: 44, height: 44 },
-  subtitle: { color: C.muted, fontSize: 12, marginTop: 3, textAlign: 'center' },
+  subtitle: { color: C.muted, fontSize: 13, marginTop: 3, textAlign: 'center' },
   title: { color: C.ink, fontSize: 24, fontWeight: '800', textAlign: 'center' },
   tabs: {
     flexDirection: 'row',
@@ -517,7 +518,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   tabText: {
     color: C.muted,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
   },
   activeTabText: {
@@ -537,7 +538,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   tabCountText: {
     color: C.muted,
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   activeTabCountText: {
@@ -551,9 +552,12 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   muted: {
     color: C.muted,
-    fontSize: 12,
+    fontSize: 13,
   },
   content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
     padding: 16,
     gap: 12,
     paddingBottom: 35,
@@ -566,7 +570,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   summaryLabel: {
     color: C.muted,
-    fontSize: 13,
+    fontSize: 14,
   },
   summaryValue: {
     color: C.ink,
@@ -597,7 +601,7 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   note: {
     color: C.muted,
-    fontSize: 12,
+    fontSize: 13,
   },
   amount: {
     color: C.ink,

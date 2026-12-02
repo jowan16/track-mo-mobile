@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import React, { useEffect, useState } from 'react'
 import {
@@ -98,7 +99,7 @@ export default function LearnHubScreen() {
         </View>
 
         <Text style={styles.sectionTitle}>Play & Learn</Text>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={styles.gameCard}
           onPress={() => router.push('/(user)/learn/financial-qa' as any)}
         >
@@ -113,7 +114,7 @@ export default function LearnHubScreen() {
           <Text style={styles.arrow}>›</Text>
         </Pressable>
 
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={styles.gameCard}
           onPress={() => router.push('/(user)/learn/financial-2048' as any)}
         >
@@ -142,7 +143,7 @@ export default function LearnHubScreen() {
           const matching = lessons.filter((lesson) => lesson.topic === topic.id)
 
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={topic.id}
               style={styles.topicCard}
               onPress={() => router.push({
@@ -180,12 +181,15 @@ export default function LearnHubScreen() {
 function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 30 },
+  content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 30 },
   hero: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 17, marginBottom: 20 },
-  heroEyebrow: { color: C.brand, fontSize: 10, lineHeight: 14, fontWeight: '900', letterSpacing: 1.1, marginBottom: 7 },
+  heroEyebrow: { color: C.brand, fontSize: 12, lineHeight: 17, fontWeight: '900', letterSpacing: 1.1, marginBottom: 7 },
   heroTitle: { color: C.ink, fontSize: 20, lineHeight: 26, fontWeight: '900' },
-  heroText: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 7 },
-  sectionTitle: { color: C.ink, fontSize: 17, lineHeight: 22, fontWeight: '900', marginBottom: 11, marginTop: 2 },
+  heroText: { color: C.muted, fontSize: 13, lineHeight: 18, marginTop: 7 },
+  sectionTitle: { color: C.ink, fontSize: 17, lineHeight: 24, fontWeight: '900', marginBottom: 11, marginTop: 2 },
   gameCard: { minHeight: 112, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: 13, marginBottom: 11, flexDirection: 'row', alignItems: 'center', gap: 11 },
   header: {
       position: 'relative',
@@ -201,13 +205,13 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
     },
   headerText: { position: 'absolute', left: 72, right: 72, alignItems: 'center' },
   headerSpacer: { width: 44, height: 44 },
-  subtitle: { color: C.muted, fontSize: 12, marginTop: 3, textAlign: 'center' },
+  subtitle: { color: C.muted, fontSize: 13, marginTop: 3, textAlign: 'center' },
   title: { color: C.ink, fontSize: 24, fontWeight: '800', textAlign: 'center' },
   gameIcon: { width: 50, height: 50, flexShrink: 0, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   gameText: { flex: 1, minWidth: 0 },
   gameTitle: { color: C.ink, fontSize: 15, lineHeight: 20, fontWeight: '900' },
-  gameDescription: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
-  gameMeta: { color: C.brand, fontSize: 9, lineHeight: 13, fontWeight: '900', letterSpacing: 0.45, marginTop: 7 },
+  gameDescription: { color: C.muted, fontSize: 12.5, lineHeight: 18, marginTop: 4 },
+  gameMeta: { color: C.brand, fontSize: 11, lineHeight: 15, fontWeight: '900', letterSpacing: 0.45, marginTop: 7 },
   topicCard: {
     minHeight: 91,
     backgroundColor: C.card,
@@ -222,13 +226,13 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
     gap: 12,
   },
   topicIcon: { width: 48, height: 48, flexShrink: 0, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  topicTitle: { color: C.ink, fontSize: 14, lineHeight: 19, fontWeight: '900' },
-  topicDescription: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 3 },
-  lessonCount: { color: C.brand, fontSize: 10, lineHeight: 14, fontWeight: '800', marginTop: 6 },
-  arrow: { color: C.muted, fontSize: 25, lineHeight: 28, marginLeft: 1 },
+  topicTitle: { color: C.ink, fontSize: 15, lineHeight: 21, fontWeight: '900' },
+  topicDescription: { color: C.muted, fontSize: 12.5, lineHeight: 18, marginTop: 3 },
+  lessonCount: { color: C.brand, fontSize: 12, lineHeight: 17, fontWeight: '800', marginTop: 6 },
+  arrow: { color: C.muted, fontSize: 25, lineHeight: 35, marginLeft: 1 },
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, padding: 15, borderRadius: 13, marginBottom: 10 },
-  error: { color: (dark ? '#ff8178' : '#b42318'), fontSize: 13, lineHeight: 19 },
+  error: { color: (dark ? '#ff8178' : '#b42318'), fontSize: 14, lineHeight: 19 },
   disclaimer: { backgroundColor: (dark ? '#3b3020' : '#fff7e8'), borderRadius: 13, padding: 15, marginTop: 8 },
-  disclaimerTitle: { color: (dark ? '#f5c56d' : '#80530c'), fontWeight: '900', fontSize: 13, lineHeight: 18 },
-  disclaimerText: { color: (dark ? '#c7b48b' : '#765f39'), fontSize: 11, lineHeight: 17, marginTop: 5 },
+  disclaimerTitle: { color: (dark ? '#f5c56d' : '#80530c'), fontWeight: '900', fontSize: 14, lineHeight: 20 },
+  disclaimerText: { color: (dark ? '#c7b48b' : '#765f39'), fontSize: 12.5, lineHeight: 17, marginTop: 5 },
 }) }
