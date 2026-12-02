@@ -54,24 +54,26 @@ export default function AdminCategoriesScreen() {
   const previewColor = draft?.color && /^#[0-9a-fA-F]{6}$/.test(draft.color) ? draft.color : '#0F766E'
 
   const loadCategories = useCallback(async () => {
-    const { data, error: queryError } = await supabase
-      .from('categories')
-      .select('id, slug, name, icon, color, bg, is_active, show_in_picker, sort_order')
-      .is('user_id', null)
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true })
-    if (queryError) {
-      setError(queryError.message)
-      setCategories([])
-    } else {
+    try {
+      const { data, error: queryError } = await supabase
+        .from('categories')
+        .select('id, slug, name, icon, color, bg, is_active, show_in_picker, sort_order')
+        .is('user_id', null)
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true })
+      if (queryError) throw queryError
       setError('')
       // Hide the legacy Savings expense category from admin management.
       // This does not update or delete its historical database row.
       setCategories(((data ?? []) as Category[]).filter((category) =>
         !isSavingsExpenseCategory(category),
       ))
+    } catch (queryError) {
+      console.error('Admin category loading error:', queryError)
+      setError('Unable to load categories. Check your connection and retry.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }, [])
 
   useEffect(() => {
