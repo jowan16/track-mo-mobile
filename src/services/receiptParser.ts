@@ -757,7 +757,11 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
   ])
   const bank_name = explicitBank
     ? normalizeBankName(explicitBank)
-    : detectPaymentProvider(raw)
+    // Merchant names in structured QR data (e.g. "Maya's Bakery") must
+    // not be mistaken for the wallet or bank used by the customer.
+    : structured || /^https?:\/\//i.test(raw) || /^\d{8,}/.test(raw)
+      ? ''
+      : detectPaymentProvider(raw)
 
   const paymentMethodValue = firstText([
     'paymentmethod', 'paymenttype', 'tendertype',
