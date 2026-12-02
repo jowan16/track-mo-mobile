@@ -106,10 +106,14 @@ function createEmailContent(
   currency: string,
 ) {
   const isLimitReached = threshold === 100;
+  // Category names and profile names are user-controlled data. Normalize
+  // control characters before placing names in mail headers or plain text.
+  const safeName = name.replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, 120) || "there";
+  const safeCategoryName = categoryName.replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, 100) || "Other";
 
   const subject = isLimitReached
-    ? `Budget Limit Reached - ${categoryName}`
-    : `Budget Warning - ${categoryName} is at 80%`;
+    ? `Budget Limit Reached - ${safeCategoryName}`
+    : `Budget Warning - ${safeCategoryName} is at 80%`;
 
   const percentage = Math.round((spent / budget) * 1000) / 10;
   const remaining = budget - spent;
@@ -124,9 +128,9 @@ function createEmailContent(
 
   const message = isLimitReached
     ? remaining < 0
-      ? `You have exceeded your ${categoryName} budget by ${formattedRemaining}.`
-      : `You have reached your ${categoryName} budget limit.`
-    : `Your ${categoryName} budget has reached 80% or more of its allocated limit.`;
+      ? `You have exceeded your ${safeCategoryName} budget by ${formattedRemaining}.`
+      : `You have reached your ${safeCategoryName} budget limit.`
+    : `Your ${safeCategoryName} budget has reached 80% or more of its allocated limit.`;
 
   const remainingLabel = remaining < 0
     ? `Exceeded by ${formattedRemaining}`
@@ -162,7 +166,7 @@ function createEmailContent(
           </p>
 
           <p style="color: #52525b;">
-            ${message}
+            ${escapeHtml(message)}
           </p>
 
           <div style="
@@ -220,11 +224,11 @@ function createEmailContent(
   const text = [
     heading,
     "",
-    `Hello ${name},`,
+    `Hello ${safeName},`,
     "",
     message,
     "",
-    `Category: ${categoryName}`,
+    `Category: ${safeCategoryName}`,
     `Amount Spent: ${formattedSpent}`,
     `Allocated Budget: ${formattedBudget}`,
     `Remaining Balance: ${remainingLabel}`,
@@ -386,7 +390,7 @@ async function deliverBudgetAlertEmail(
       .eq("id", logId);
 
     if (updateError) throw updateError;
-    console.info(`Budget alert email sent: ${categoryName} - ${threshold}%`);
+    console.info(`Budget alert email sent: ${safeCategoryName} - ${threshold}%`);
     return true;
   } catch (error) {
     await supabase
@@ -729,9 +733,9 @@ export default {
               : "80% Budget Warning";
             const message = threshold === 100
               ? remainingAmount < 0
-                ? `Budget Limit Reached! You have exceeded your ${categoryName} budget by ${formatMoney(Math.abs(remainingAmount), currency)}.`
-                : `You have reached your ${categoryName} budget limit.`
-              : `Your ${categoryName} budget has reached ${roundedPercentage}% of its allocated limit.`;
+                ? `Budget Limit Reached! You have exceeded your ${safeCategoryName} budget by ${formatMoney(Math.abs(remainingAmount), currency)}.`
+                : `You have reached your ${safeCategoryName} budget limit.`
+              : `Your ${safeCategoryName} budget has reached ${roundedPercentage}% of its allocated limit.`;
 
             const { error: notificationError } = await supabase
               .from("budget_alert_notifications")
