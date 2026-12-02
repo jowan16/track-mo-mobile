@@ -31,6 +31,7 @@ const peso = (value: number) =>
 
 export default function SavingsScreen() {
   const { profile } = useAuth()
+  const userId = profile?.id
   const { resolvedTheme } = useAppTheme()
   const dark = resolvedTheme === 'dark'
   const colors = {
@@ -52,21 +53,21 @@ export default function SavingsScreen() {
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
-    if (!profile?.id) {
+    if (!userId) {
       setItems([])
       setLoading(false)
       return
     }
     try {
       setError('')
-      const contributions = await listSavingsContributions(profile.id)
+      const contributions = await listSavingsContributions(userId)
       setItems(contributions)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load savings.')
     } finally {
       setLoading(false)
     }
-  }, [profile?.id])
+  }, [userId])
 
   useFocusEffect(useCallback(() => {
     setLoading(true)
