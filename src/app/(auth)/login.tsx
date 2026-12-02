@@ -45,6 +45,37 @@ async function readLock(): Promise<LoginLock> {
   }
 }
 
+/**
+ * The AsyncStorage lock is only a local user-experience safeguard.
+ * Supabase Auth rate limits remain the server-side protection.
+ */
+function isInvalidCredentialsError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+
+  const authError = error as { code?: string; message?: string }
+
+  return (
+    authError.code === 'invalid_credentials' ||
+    /invalid login credentials/i.test(authError.message ?? '')
+  )
+}
+
+function isRateLimitError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+
+  const authError = error as {
+    code?: string
+    status?: number
+    message?: string
+  }
+
+  return (
+    authError.status === 429 ||
+    authError.code === 'over_request_rate_limit' ||
+    /too many requests|rate limit exceeded/i.test(authError.message ?? '')
+  )
+}
+
 type Styles = ReturnType<typeof createStyles>
 
 // Label + input shell + inline error, shared by the email and password fields.
@@ -197,6 +228,19 @@ export default function LoginScreen() {
 
       if (message.toLowerCase().includes('unable to verify your account')) {
         setBanner('Unable to verify your account information. Please contact the administrator.')
+        return
+      }
+
+      // Do not count network failures, profile/database errors, or server
+      // rate-limit responses as incorrect passwords. Only failed credentials
+      // should advance this local convenience counter.
+      if (isRateLimitError(error)) {
+        setBanner('Too many login requests. Please wait a moment before trying again.')
+        return
+      }
+
+      if (!isInvalidCredentialsError(error)) {
+        setBanner('Unable to sign in right now. Check your connection and try again.')
         return
       }
 
