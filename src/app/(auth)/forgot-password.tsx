@@ -4,7 +4,6 @@ import { useState } from 'react'
 import {
   ActivityIndicator,
   Image,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -25,9 +24,11 @@ export default function ForgotPasswordScreen() {
   const [emailError, setEmailError] = useState('')
   const [sentEmail, setSentEmail] = useState('')
   const [loading, setLoading] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const sendResetLink = async (address: string) => {
     setEmailError('')
+    setFormError('')
     setLoading(true)
 
     try {
@@ -37,11 +38,13 @@ export default function ForgotPasswordScreen() {
 
       // Match the web app: do not reveal whether an email is registered.
       if (error) {
-        Alert.alert('Unable to send reset link', error.message || 'Please try again.')
+        setFormError(error.message || 'Unable to send the reset link. Please try again.')
         return
       }
 
       setSentEmail(address)
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to send the reset link. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -88,6 +91,30 @@ export default function ForgotPasswordScreen() {
             Enter your email and we will send you a link to choose a new one.
           </Text>
 
+          {formError ? (
+            <View style={styles.errorBanner} accessibilityRole="alert">
+              <Text style={styles.errorBannerText}>{formError}</Text>
+            </View>
+          ) : null}
+
+          {sentEmail ? (
+            <View style={[styles.successBanner, { marginTop: 0, alignSelf: 'stretch' }]}>
+              <Text style={styles.successTitle}>Check your email</Text>
+              <Text style={styles.successText}>
+                If this email is registered, a reset link is on its way. The link expires in 30 minutes.
+              </Text>
+              <Pressable
+                style={styles.resendButton}
+                onPress={() => void sendResetLink(sentEmail)}
+                disabled={loading}
+              >
+                <Text style={styles.resendText}>
+                  {loading ? 'Sending...' : 'Resend link'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
           <Text style={styles.label}>Email</Text>
           <TextInput
             style={[styles.input, emailError ? styles.inputInvalid : null]}
@@ -127,24 +154,6 @@ export default function ForgotPasswordScreen() {
             <Text style={styles.backText}>Back to log in</Text>
           </Pressable>
         </View>
-
-        {sentEmail ? (
-          <View style={styles.successBanner} >
-            <Text style={styles.successTitle}>Check your email</Text>
-            <Text style={styles.successText}>
-              If this email is registered, a reset link is on its way. The link expires in 30 minutes.
-            </Text>
-            <Pressable
-              style={styles.resendButton}
-              onPress={() => void sendResetLink(sentEmail)}
-              disabled={loading}
-            >
-              <Text style={styles.resendText}>
-                {loading ? 'Sending...' : 'Resend link'}
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
       </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -179,6 +188,11 @@ const styles = StyleSheet.create({
   },
   inputInvalid: { borderColor: '#FDA29B', marginBottom: 6 },
   fieldError: { color: '#FDA29B', fontSize: 12, marginBottom: 14 },
+  errorBanner: {
+    borderWidth: 1, borderColor: '#FDA29B', backgroundColor: 'rgba(253,162,155,0.10)',
+    borderRadius: 12, padding: 14, marginBottom: 18,
+  },
+  errorBannerText: { color: '#FDA29B', fontSize: 13, lineHeight: 19 },
   button: {
     height: 50, borderRadius: 11, backgroundColor: '#3BE8AB',
     alignItems: 'center', justifyContent: 'center',

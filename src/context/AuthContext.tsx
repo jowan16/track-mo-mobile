@@ -1,6 +1,6 @@
 
 import type { Session } from '@supabase/supabase-js'
-import { AppState } from 'react-native'
+import { Alert, AppState } from 'react-native'
 import {
     createContext,
     useCallback,
@@ -78,6 +78,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (result.error) throw result.error
 
     return result.data as Profile | null
+  }, [])
+
+  // Account-level messages (suspension, invalid role, unverifiable status)
+  // used to be thrown and then swallowed by the catch blocks below, so the
+  // user was signed out with no explanation. Surface the message instead.
+  const notifySignOut = useCallback((message: string) => {
+    if (!message) return
+    Alert.alert(
+      message.toLowerCase().includes('suspended') ? 'Account suspended' : 'Session ended',
+      message,
+    )
   }, [])
 
   const validateProfile = useCallback(async (id: string) => {
@@ -197,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         if (mounted) {
+          notifySignOut(message)
           setProfile(null)
           await supabase.auth.signOut({ scope: 'local' })
         }
@@ -210,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false
     }
-  }, [userId, validateProfile])
+  }, [userId, validateProfile, notifySignOut])
 
   // Immediately end the local session if an administrator suspends this
   // account while the user is already signed in.
@@ -230,6 +242,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         (payload) => {
           const updatedProfile = payload.new as Profile
           if (updatedProfile.status?.toLowerCase() !== 'active') {
+            notifySignOut(
+              updatedProfile.status?.toLowerCase() === 'suspended'
+                ? 'Your account has been suspended. Please contact the administrator for assistance.'
+                : 'Your account is no longer active. Please contact the administrator for assistance.',
+            )
             setProfile(null)
             void supabase.auth.signOut({ scope: 'local' })
           }
@@ -240,7 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       void supabase.removeChannel(channel)
     }
-  }, [userId])
+  }, [userId, notifySignOut])
 
   // Record a server-timestamped heartbeat while the app is in the foreground.
   // Admin screens consider a user online for 90 seconds after this heartbeat.
@@ -348,11 +365,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!message.toLowerCase().includes('suspended')) {
         console.error('Unable to refresh profile:', error)
       }
+      notifySignOut(message)
       setProfile(null)
       await supabase.auth.signOut({ scope: 'local' })
       return null
     }
-  }, [userId, validateProfile])
+  }, [userId, validateProfile, notifySignOut])
 
   // Sign out the current user.
   const signOut = useCallback(async () => {

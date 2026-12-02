@@ -50,7 +50,8 @@ const HINTS: Record<string, string> = {
   entertainment: 'Movies, games, outings',
   shopping: 'Clothes, gadgets, other items',
   rent: 'Housing and dorm',
-  'others-savings': 'Other costs and savings',
+  others: 'Miscellaneous expenses',
+  savings: 'Use the separate Savings page instead',
 }
 
 export default function CategoryDashboardScreen() {
@@ -80,6 +81,7 @@ export default function CategoryDashboardScreen() {
         .select('id, slug, name, icon, color, bg, is_active, show_in_picker, sort_order')
         .eq('is_active', true)
         .eq('show_in_picker', true)
+        .neq('slug', 'savings')
         .order('sort_order')
 
       if (!mounted) return
@@ -196,6 +198,7 @@ export default function CategoryDashboardScreen() {
                   .select('id, slug, name, icon, color, bg, is_active, show_in_picker, sort_order')
                   .eq('is_active', true)
                   .eq('show_in_picker', true)
+                  .neq('slug', 'savings')
                   .order('sort_order')
                   .then(({ data, error }) => {
                     if (error) {

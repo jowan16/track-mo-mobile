@@ -1,9 +1,10 @@
 import { useAppTheme } from '@/context/ThemeContext'
 
 import { LinearGradient } from 'expo-linear-gradient'
-import { router } from 'expo-router'
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
+  AppState,
   Modal,
   ActivityIndicator,
   Alert,
@@ -19,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { supabase, withValidSession } from '@/services/supabase'
+import { listSavingsContributions } from '@/services/savings'
 import { UserPageHeader } from '@/components/user-navigation'
 
 // --------------------------------------------------
@@ -63,6 +65,7 @@ type DashboardData = {
   categories: Category[]
   expenses: Expense[]
   budgets: Budget[]
+  savings: { amount: number; saved_on: string }[]
 }
 
 type SummaryCardProps = {
@@ -70,6 +73,8 @@ type SummaryCardProps = {
   amount: string
   description: string
   symbol: string
+  // Optional vector icon (CategoryIcon key) rendered instead of the text glyph.
+  icon?: string
   color: string
   background: string
   styles: any
@@ -117,6 +122,41 @@ function localDateString(date: Date) {
   return `${year}-${month}-${day}`
 }
 
+// Current wall-clock time in Asia/Manila, the app's reference timezone for
+// "current month" logic. The Manila values are projected onto a local Date so
+// the existing localDateString()/getMonth() helpers keep working unchanged.
+const manilaFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Manila',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+})
+
+function manilaNow(): Date {
+  const parts = manilaFormatter.formatToParts(new Date())
+
+  const value = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value)
+
+  return new Date(
+    value('year'),
+    value('month') - 1,
+    value('day'),
+    value('hour') % 24,
+    value('minute'),
+    value('second'),
+  )
+}
+
+// "YYYY-MM" key for the current Manila month, used to detect a month rollover.
+function manilaMonthKey() {
+  return localDateString(manilaNow()).slice(0, 7)
+}
+
 function peso(value: number) {
   return `₱ ${value.toLocaleString('en-PH', {
     minimumFractionDigits: 2,
@@ -158,21 +198,50 @@ function SummaryCard({
   amount,
   description,
   symbol,
+  icon,
   color,
   background,
   styles,
 }: SummaryCardProps) {
+  // Keep large peso values inside the half-width card without truncating.
+  const valueSize =
+    amount.length > 16
+      ? 16
+      : amount.length > 13
+        ? 18
+        : amount.length > 10
+          ? 21
+          : 24
+
   return (
     <View style={styles.summaryCard}>
       <View style={[styles.summaryIcon, { backgroundColor: background }]}>
-        <Text style={[styles.summarySymbol, { color }]}>{symbol}</Text>
+        {icon ? (
+          <CategoryIcon icon={icon} color={color} size={42} />
+        ) : (
+          <Text style={[styles.summarySymbol, { color }]}>{symbol}</Text>
+        )}
       </View>
 
-      <Text style={styles.summaryTitle}>{title}</Text>
-      <Text style={styles.summaryAmount} numberOfLines={1}>
+      <Text
+        style={styles.summaryTitle}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+      >
+        {title}
+      </Text>
+      <Text
+        style={[styles.summaryAmount, { fontSize: valueSize }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
+      >
         {amount}
       </Text>
-      <Text style={styles.summaryDescription}>{description}</Text>
+      <Text style={styles.summaryDescription} numberOfLines={2}>
+        {description}
+      </Text>
     </View>
   )
 }
@@ -180,16 +249,27 @@ function SummaryCard({
 function SectionHeader({
   title,
   subtitle,
+  large,
   styles,
 }: {
   title: string
   subtitle?: string
+  large?: boolean
   styles: any
 }) {
   return (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle} accessibilityRole="header">{title}</Text>
-      {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
+    <View style={[styles.sectionHeader, large && styles.sectionHeaderLarge]}>
+      <Text
+        style={[styles.sectionTitle, large && styles.sectionTitleLarge]}
+        accessibilityRole="header"
+      >
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text style={[styles.sectionSubtitle, large && styles.sectionSubtitleLarge]}>
+          {subtitle}
+        </Text>
+      ) : null}
     </View>
   )
 }
@@ -206,11 +286,13 @@ export default function UserDashboard() {
 
   const { profile, signOut } = useAuth()
   const realtimeInstanceId = useId().replace(/:/g, '')
+  const hasFocusedOnce = useRef(false)
 
   const [data, setData] = useState<DashboardData>({
     categories: [],
     expenses: [],
     budgets: [],
+    savings: [],
   })
 
   const [loading, setLoading] = useState(true)
@@ -230,7 +312,7 @@ export default function UserDashboard() {
 
     setErrorMessage('')
 
-    const now = new Date()
+    const now = manilaNow()
 
     const firstDayOfSixMonthsAgo = new Date(
       now.getFullYear(),
@@ -278,6 +360,7 @@ export default function UserDashboard() {
             .eq('is_archived', false)
             .eq('month', now.getMonth() + 1)
             .eq('year', now.getFullYear()),
+
         ])
 
         // Return a single error to the session helper so it can refresh an
@@ -296,6 +379,8 @@ export default function UserDashboard() {
       ] = results
 
       if (requestError) throw requestError
+
+      const savingsContributions = await listSavingsContributions(profile.id)
 
       const selectedCategoryIds = new Set(
         (userCategoriesResult.data ?? []).map(
@@ -334,6 +419,9 @@ export default function UserDashboard() {
         categories: trackedCategories,
         expenses: trackedExpenses,
         budgets: activeBudgets,
+        savings: savingsContributions
+          .filter((item) => item.saved_on <= localDateString(now))
+          .map((item) => ({ amount: item.amount, saved_on: item.saved_on })),
       })
     } catch (error) {
       console.error('Dashboard loading error:', error)
@@ -407,6 +495,42 @@ export default function UserDashboard() {
     }
   }, [loadDashboard, profile?.id, realtimeInstanceId])
 
+  // Reload on return from Savings without duplicating the initial load.
+  useFocusEffect(useCallback(() => {
+    if (!hasFocusedOnce.current) {
+      hasFocusedOnce.current = true
+      return
+    }
+    void loadDashboard()
+  }, [loadDashboard]))
+
+  // Reload when the app returns to the foreground so a month boundary crossed
+  // while backgrounded is reflected immediately.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void loadDashboard()
+    })
+
+    return () => subscription.remove()
+  }, [loadDashboard])
+
+  // Watch the Asia/Manila month so an app left open across midnight rolls
+  // over to the new month without waiting for a focus or foreground event.
+  const monthKeyRef = useRef(manilaMonthKey())
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const next = manilaMonthKey()
+
+      if (next !== monthKeyRef.current) {
+        monthKeyRef.current = next
+        void loadDashboard()
+      }
+    }, 30_000)
+
+    return () => clearInterval(interval)
+  }, [loadDashboard])
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     await loadDashboard()
@@ -417,7 +541,7 @@ export default function UserDashboard() {
   // CALCULATIONS
   // ------------------------------------------------
 
-  const now = new Date()
+  const now = manilaNow()
   const currentMonth = now.getMonth()
   const currentYear = now.getFullYear()
 
@@ -438,6 +562,16 @@ export default function UserDashboard() {
     (total, expense) => total + expense.amount,
     0,
   )
+
+  // Savings contributions are stored independently of expenses.
+  // The balance persists from one month to the next.
+  const totalSavings = data.savings.reduce(
+    (sum, item) => sum + item.amount,
+    0,
+  )
+  const savingsThisMonth = data.savings
+    .filter((item) => item.saved_on.slice(0, 7) === localDateString(now).slice(0, 7))
+    .reduce((sum, item) => sum + item.amount, 0)
 
   const totalBudget = data.budgets.reduce(
     (total, budget) => total + budget.amount,
@@ -514,12 +648,28 @@ export default function UserDashboard() {
   const trackedCategoryCount = data.categories.length
   const expenseEntryCount = currentMonthExpenses.length
 
+  // Recent Transactions: only the current calendar month (by spent_on, never
+  // the record's created_at), most recent first, limited AFTER the filter so
+  // older months can never push this month's entries out of the list.
+  const recentExpenses = useMemo(
+    () =>
+      currentMonthExpenses
+        .slice()
+        .sort((a, b) =>
+          a.spent_on === b.spent_on
+            ? b.created_at.localeCompare(a.created_at)
+            : b.spent_on.localeCompare(a.spent_on),
+        )
+        .slice(0, 5),
+    [currentMonthExpenses],
+  )
+
   // ------------------------------------------------
   // CATEGORY PICKER (MATCHES WEB CATEGORY PICKER LOGIC)
   // ------------------------------------------------
 
   const pickerOptions = availableCategories.filter(
-    (category) => category.is_active && category.show_in_picker,
+    (category) => category.is_active && category.show_in_picker && category.slug !== 'savings',
   )
 
   const openCategoryPicker = () => {
@@ -712,8 +862,37 @@ export default function UserDashboard() {
         <SectionHeader
           title="Your Overview"
           subtitle="A quick look at your finances"
+          large
           styles={styles}
         />
+
+        {/* SAVINGS: A SEPARATE BALANCE, NOT AN EXPENSE */}
+
+        <Pressable
+          onPress={() => router.push('/(user)/savings' as any)}
+          accessibilityRole="button"
+          accessibilityLabel="Open Savings"
+          style={styles.savingsCard}
+        >
+          <View style={styles.savingsIcon}>
+            <CategoryIcon icon="piggy-bank" color={dark ? '#6ee7a8' : '#16a34a'} size={34} />
+          </View>
+
+          <Text
+            style={styles.summaryTitle}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+          >
+            Total Accumulated Savings
+          </Text>
+          <Text style={styles.summaryAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {peso(totalSavings)}
+          </Text>
+          <Text style={styles.summaryDescription} numberOfLines={2}>
+            {peso(savingsThisMonth)} saved this month · View savings ›
+          </Text>
+        </Pressable>
 
         <View style={styles.summaryGrid}>
           <SummaryCard
@@ -721,8 +900,8 @@ export default function UserDashboard() {
             amount={peso(totalExpense)}
             description="Spent this month"
             symbol="₱"
-            color="#dc2626"
-            background="#fee8ea"
+            color={dark ? '#ff8b84' : '#dc2626'}
+            background={dark ? '#452321' : '#fee8ea'}
             styles={styles}
           />
 
@@ -733,8 +912,9 @@ export default function UserDashboard() {
               totalBudget > 0 ? 'From your monthly budgets' : 'No budget set'
             }
             symbol="◉"
-            color="#0f766e"
-            background="#e6f4f1"
+            icon="target"
+            color={dark ? '#55c6b0' : '#0f766e'}
+            background={dark ? '#1e3a33' : '#e6f4f1'}
             styles={styles}
           />
 
@@ -743,8 +923,8 @@ export default function UserDashboard() {
             amount={String(trackedCategoryCount)}
             description="Active categories"
             symbol="▦"
-            color="#4338ca"
-            background="#eaedff"
+            color={dark ? '#a5b4fc' : '#4338ca'}
+            background={dark ? '#272a4d' : '#eaedff'}
             styles={styles}
           />
 
@@ -753,8 +933,8 @@ export default function UserDashboard() {
             amount={String(expenseEntryCount)}
             description="Entries this month"
             symbol="↗"
-            color="#c2410c"
-            background="#fff1e0"
+            color={dark ? '#fdba74' : '#c2410c'}
+            background={dark ? '#42291a' : '#fff1e0'}
             styles={styles}
           />
         </View>
@@ -1203,10 +1383,10 @@ export default function UserDashboard() {
             styles={styles}
           />
 
-          {data.expenses.length === 0 ? (
+          {recentExpenses.length === 0 ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptySymbol}>₱</Text>
-              <Text style={styles.emptyTitle}>No recent expenses</Text>
+              <Text style={styles.emptyTitle}>No transactions recorded this month.</Text>
               <Text style={styles.emptyDescription}>
                 Your transactions will appear here when you start recording
                 expenses.
@@ -1222,7 +1402,7 @@ export default function UserDashboard() {
             </View>
           ) : (
             <View style={styles.listCard}>
-              {data.expenses.slice(0, 5).map((expense) => {
+              {recentExpenses.map((expense) => {
                 const category = data.categories.find(
                   (item) => item.id === expense.category_id,
                 )
@@ -1547,59 +1727,91 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   sectionHeader: {
     marginBottom: 13,
   },
+  sectionHeaderLarge: {
+    marginBottom: 18,
+  },
   sectionTitle: {
     color: COLORS.ink,
     fontSize: 19,
     fontWeight: '800',
+  },
+  sectionTitleLarge: {
+    fontSize: 24,
+    letterSpacing: -0.4,
   },
   sectionSubtitle: {
     color: COLORS.muted,
     fontSize: 13,
     marginTop: 4,
   },
+  sectionSubtitleLarge: {
+    fontSize: 15,
+    marginTop: 6,
+  },
   summaryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    gap: 12,
-    marginBottom: 22,
+    gap: 14,
+    marginBottom: 26,
   },
   summaryCard: {
-    width: '47%',
-    minHeight: 154,
+    width: '47.5%',
+    minHeight: 200,
     backgroundColor: (dark ? '#1b2a26' : '#ffffff'),
-    borderRadius: 18,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: COLORS.line,
-    padding: 14,
+    padding: 20,
   },
-  summaryIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+  savingsCard: {
+    width: '100%',
+    marginBottom: 14,
+    backgroundColor: (dark ? '#1b2a26' : '#ffffff'),
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    padding: 20,
+  },
+  savingsIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 11,
+    marginBottom: 16,
+    backgroundColor: (dark ? '#1c3327' : '#e7f6ec'),
+  },
+  summaryIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
   },
   summarySymbol: {
-    fontSize: 19,
+    fontSize: 22,
     fontWeight: '800',
   },
   summaryTitle: {
-    color: COLORS.muted,
-    fontSize: 12.5,
-    fontWeight: '600',
+    color: COLORS.ink,
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 20,
   },
   summaryAmount: {
     color: COLORS.ink,
-    fontSize: 19,
+    fontSize: 24,
     fontWeight: '800',
-    marginTop: 6,
+    marginTop: 8,
+    letterSpacing: -0.3,
   },
   summaryDescription: {
     color: (dark ? '#9aaba3' : '#84908b'),
-    fontSize: 12,
-    marginTop: 5,
+    fontSize: 14,
+    lineHeight: 19,
+    marginTop: 8,
   },
   healthCard: {
     backgroundColor: (dark ? '#1b2a26' : '#ffffff'),

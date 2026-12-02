@@ -1,6 +1,6 @@
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -11,11 +11,12 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 
 import { UserPageHeader } from '@/components/user-navigation'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
+import { listSavingsContributions } from '@/services/savings'
 
 type Mode = 'weekly' | 'monthly' | 'yearly'
 
@@ -86,6 +87,7 @@ export default function ReportsScreen() {
   const styles = makeStyles(dark, C)
 
   const { profile } = useAuth()
+  const hasFocusedOnce = useRef(false)
   const today = new Date()
 
   const [mode, setMode] = useState<Mode>('weekly')
@@ -98,6 +100,7 @@ export default function ReportsScreen() {
   })
   const [categories, setCategories] = useState<Category[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
+  const [savings, setSavings] = useState<{ amount: number; saved_on: string }[]>([])
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -127,7 +130,7 @@ export default function ReportsScreen() {
         : `${year + 1}-01-01`
 
     try {
-      const [categoryResult, trackedResult, expenseResult, budgetResult] =
+      const [categoryResult, trackedResult, expenseResult, budgetResult, savingsResult] =
         await Promise.all([
           supabase.from('categories').select('id,name,icon,color')
             .order('sort_order'),
@@ -140,12 +143,19 @@ export default function ReportsScreen() {
           supabase.from('budgets').select('category_id,amount')
             .eq('user_id', profile.id).eq('is_archived', false)
             .eq('month', month).eq('year', year),
+
+          listSavingsContributions(profile.id),
         ])
 
       if (categoryResult.error) throw categoryResult.error
       if (trackedResult.error) throw trackedResult.error
       if (expenseResult.error) throw expenseResult.error
       if (budgetResult.error) throw budgetResult.error
+      setSavings(
+        savingsResult
+          .filter((item) => item.saved_on <= dateKey(new Date()))
+          .map((item) => ({ amount: item.amount, saved_on: item.saved_on })),
+      )
 
       const trackedIds = new Set(
         (trackedResult.data ?? []).map((item) => Number(item.category_id)),
@@ -210,6 +220,15 @@ export default function ReportsScreen() {
     }
   }, [loadReport, profile?.id])
 
+  // Returning from the Savings page should refresh report figures.
+  useFocusEffect(useCallback(() => {
+    if (!hasFocusedOnce.current) {
+      hasFocusedOnce.current = true
+      return
+    }
+    void loadReport()
+  }, [loadReport]))
+
   const refresh = async () => {
     setRefreshing(true)
     await loadReport()
@@ -246,6 +265,28 @@ export default function ReportsScreen() {
     }),
     [expenses, mode, year, month, weekStart],
   )
+
+  const savingsStart = mode === 'weekly'
+    ? dateKey(weekStart)
+    : mode === 'monthly'
+      ? dateKey(new Date(year, month - 1, 1))
+      : year + '-01-01'
+  const savingsEndExclusive = mode === 'weekly'
+    ? (() => {
+        const end = new Date(weekStart)
+        end.setDate(end.getDate() + 7)
+        return dateKey(end)
+      })()
+    : mode === 'monthly'
+      ? dateKey(new Date(year, month, 1))
+      : (year + 1) + '-01-01'
+
+  const savingsAdded = savings
+    .filter((item) => item.saved_on >= savingsStart && item.saved_on < savingsEndExclusive)
+    .reduce((sum, item) => sum + item.amount, 0)
+  const savingsBalanceAtPeriodEnd = savings
+    .filter((item) => item.saved_on < savingsEndExclusive)
+    .reduce((sum, item) => sum + item.amount, 0)
 
   const total = currentExpenses.reduce((sum, item) => sum + item.amount, 0)
   const previousTotal = previousExpenses.reduce((sum, item) => sum + item.amount, 0)
@@ -435,6 +476,21 @@ export default function ReportsScreen() {
               <Text style={styles.summaryLabel}>TOTAL SPENT</Text>
               <Text style={styles.summaryAmount}>{peso(total)}</Text>
               <Text style={styles.summaryPeriod}>{periodName}</Text>
+            </View>
+
+            <View style={styles.summaryCard}>
+              <Text style={styles.summaryLabel}>SAVINGS ADDED IN THIS PERIOD</Text>
+              <Text style={styles.summaryAmount}>{peso(savingsAdded)}</Text>
+              <Text style={styles.summaryPeriod}>
+                Savings balance as of period end: {peso(savingsBalanceAtPeriodEnd)}
+              </Text>
+              <Pressable
+                onPress={() => router.push('/(user)/savings' as any)}
+                accessibilityRole="button"
+                style={{ paddingVertical: 10 }}
+              >
+                <Text style={styles.link}>View savings history ›</Text>
+              </Pressable>
             </View>
 
             <View style={styles.statsRow}>

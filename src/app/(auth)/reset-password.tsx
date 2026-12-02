@@ -32,6 +32,8 @@ export default function ResetPasswordScreen() {
   const [saving, setSaving] = useState(false)
   const [passwordError, setPasswordError] = useState('')
   const [confirmError, setConfirmError] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const passwordsMatch = password.length > 0 && password === confirmPassword
 
@@ -112,55 +114,44 @@ export default function ResetPasswordScreen() {
     }
   }, [code, verifiedParam])
 
+  const passwordIssue = (value: string) => {
+    if (!value) return 'Please enter a new password.'
+    if (value.length < 8 || !/[A-Za-z]/.test(value) || !/\d/.test(value)) {
+      return 'Password must be at least 8 characters and include a letter and a number.'
+    }
+    return ''
+  }
+
+  const confirmIssue = (value: string, confirmation: string) => {
+    if (!confirmation) return 'Please confirm your new password.'
+    if (value !== confirmation) return 'Passwords do not match.'
+    return ''
+  }
+
+  // Both fields use the same rule: nothing shows until the first submit attempt,
+  // then both validate live so neither field behaves differently from the other.
   const handlePasswordChange = (value: string) => {
     setPassword(value)
-    setPasswordError('')
-
-    if (confirmPassword && value !== confirmPassword) {
-      setConfirmError('Passwords do not match.')
-    } else {
-      setConfirmError('')
-    }
+    setPasswordError(submitted ? passwordIssue(value) : '')
+    setConfirmError(submitted ? confirmIssue(value, confirmPassword) : '')
   }
 
   const handleConfirmChange = (value: string) => {
     setConfirmPassword(value)
-    setConfirmError(
-      value.length > 0 && value !== password ? 'Passwords do not match.' : '',
-    )
+    setConfirmError(submitted ? confirmIssue(password, value) : '')
   }
 
   const handleUpdatePassword = async () => {
     Keyboard.dismiss()
-    let hasError = false
+    setSubmitted(true)
+    setFormError('')
 
-    if (!password) {
-      setPasswordError('Please enter a new password.')
-      hasError = true
-    } else if (
-      password.length < 8 ||
-      !/[A-Za-z]/.test(password) ||
-      !/\d/.test(password)
-    ) {
-      setPasswordError(
-        'Password must be at least 8 characters and include a letter and a number.',
-      )
-      hasError = true
-    } else {
-      setPasswordError('')
-    }
+    const nextPasswordError = passwordIssue(password)
+    const nextConfirmError = confirmIssue(password, confirmPassword)
+    setPasswordError(nextPasswordError)
+    setConfirmError(nextConfirmError)
 
-    if (!confirmPassword) {
-      setConfirmError('Please confirm your new password.')
-      hasError = true
-    } else if (password !== confirmPassword) {
-      setConfirmError('Passwords do not match.')
-      hasError = true
-    } else {
-      setConfirmError('')
-    }
-
-    if (hasError || saving) return
+    if (nextPasswordError || nextConfirmError || saving) return
 
     try {
       setSaving(true)
@@ -185,8 +176,7 @@ export default function ResetPasswordScreen() {
         ],
       )
     } catch (error) {
-      Alert.alert(
-        'Update failed',
+      setFormError(
         error instanceof Error
           ? error.message
           : 'Unable to update your password. Please try again.',
@@ -281,6 +271,12 @@ export default function ResetPasswordScreen() {
           <Text style={styles.description}>
             Choose a strong password to keep your account secure.
           </Text>
+
+          {formError ? (
+            <View style={styles.errorBanner} accessibilityRole="alert">
+              <Text style={styles.errorBannerText}>{formError}</Text>
+            </View>
+          ) : null}
 
           <Text style={styles.label}>New password</Text>
           <View style={[styles.passwordContainer, passwordError ? styles.inputInvalid : null]}>
@@ -459,6 +455,15 @@ const styles = StyleSheet.create({
     marginTop: -11,
     marginBottom: 13,
   },
+  errorBanner: {
+    borderWidth: 1,
+    borderColor: '#FDA29B',
+    backgroundColor: 'rgba(253,162,155,0.10)',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 18,
+  },
+  errorBannerText: { color: '#FDA29B', fontSize: 13, lineHeight: 19 },
   matchText: {
     color: '#6FF0C2',
     fontSize: 12,
