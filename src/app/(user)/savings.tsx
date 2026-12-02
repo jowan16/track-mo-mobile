@@ -234,10 +234,6 @@ export default function SavingsScreen() {
           )}
         </View>
 
-        <Text style={[styles.helper, { color: colors.muted, textAlign: 'center' }]}>
-          Previously recorded “Savings” expenses are not automatically included or converted.
-          This screen tracks new savings contributions separately from expenses.
-        </Text>
       </ScrollView>
     </SafeAreaView>
   )
