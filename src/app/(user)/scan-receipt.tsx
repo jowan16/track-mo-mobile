@@ -142,7 +142,9 @@ export default function ScanReceiptScreen() {
               textDraft.total ?? qrDraft?.total ?? null,
             )
           : qrDraft?.items ?? [],
-        merchant_name: textDraft?.merchant_name || qrDraft?.merchant_name || '',
+        // Prefer the explicit payee embedded in QR data when available.
+        // App branding picked up by OCR is not the merchant.
+        merchant_name: qrDraft?.merchant_name || textDraft?.merchant_name || '',
         receipt_date: textDraft?.receipt_date || qrDraft?.receipt_date || '',
         total: textDraft?.total ?? qrDraft?.total ?? null,
         // A QR merchant category code or an explicit QR category is more
