@@ -2,7 +2,7 @@
 
 ## Safety and scope
 - Implemented on feature/savings-rollover, not main.
-- Live Supabase tables and data have NOT been modified.
+- Hosted Supabase Savings table deployed on 2026-12-02 as migration 20261202090226. Existing expenses, budgets, and categories were not altered.
 - Existing Others and Savings default categories remain untouched.
 - Existing Savings-category expense rows are not converted automatically.
 - Expenses, budgets, receipts, and historical reports are preserved.
@@ -15,7 +15,7 @@
 - Expense and Budget new-entry pickers no longer offer the Savings slug.
 - Existing historical expenses tagged Savings remain expenses until individually reviewed.
 
-## Safe rollout
+## Original rollout checklist (hosted schema now deployed)
 1. Save or stash any uncommitted local work before switching branches.
 2. Run: git fetch origin
 3. Run: git switch --track origin/feature/savings-rollover
@@ -46,7 +46,7 @@ IT-SAV-10: Existing receipt-scanner workflow still works.
 - CSV/PDF report exports remain expense-focused; new savings figures appear in the on-screen Reports UI.
 - Old Savings expense entries are not migrated automatically; reclassification requires review.
 - Date is entered as YYYY-MM-DD for this initial screen.
-- Code and migration have not undergone runtime TypeScript, simulator, or database integration testing by the assistant.
+- Local TypeScript checks and 129 existing Jest tests passed on Fedora (reported by developer); the new Savings tests and actual mobile UI still require a run. The migration was applied and its security settings verified on hosted Supabase.
 
 ## Fedora checks
 cd ~/Downloads/track-mo-mobile
