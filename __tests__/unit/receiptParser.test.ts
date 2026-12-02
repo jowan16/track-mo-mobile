@@ -233,6 +233,72 @@ describe('receipt item-only details', () => {
     expect(formatReceiptItemPrices(parsed.items)).toBe('')
   })
 
+  it('extracts the photographed Golden Roast Chicken invoice without metadata noise', () => {
+    const ocrText = [
+      'GOLDEN ROAST CHICKEN INC.',
+      'Operated by: GOLDEN ROAST CHICKEN INC.',
+      'VAT REG TIN 209-447-234-016',
+      'CITY TIME SQUARE MANTAWI INTERNATIONAL DRIVE',
+      'S/N: KIC14025J15010',
+      'MIN: 26060313345742903',
+      'PTU No: FP062026-080-0611636-00016',
+      'Date Issued: 06/04/2026',
+      'SALES INVOICE',
+      'Nov 10 2026 (Tue)',
+      'TM#0012 INV#00007616',
+      '* CLAIM# 8 *',
+      'P.BLLY R.SOLO 180.00V',
+      '1 ORDER x @ 180.00',
+      'CUCUMBER GLASS 45.00V',
+      '1 ORDER x @ 45.00',
+      'TOTAL 225.00',
+      'CASH 500.00',
+      'CHANGE 275.00',
+      'VATable Sales 200.89',
+      'VAT Amount 24.11',
+    ].join('\n')
+
+    const parsed = parseReceiptText(ocrText)
+    expect(parsed.total).toBe(225)
+    expect(formatReceiptItemPrices(parsed.items)).toBe(
+      'P.BLLY R.SOLO — ₱180.00\nCUCUMBER GLASS — ₱45.00',
+    )
+    expect(formatReceiptItemPrices(parsed.items)).not.toMatch(/MIN|CLAIM|ORDER|TIN|VAT|CASH|RDER/)
+  })
+
+  it('extracts restaurant item prices printed on separate OCR lines with VAT suffixes', () => {
+    const parsed = parseReceiptText([
+      'GOLDEN ROAST CHICKEN',
+      'SALES INVOICE',
+      'CLAIM# 8',
+      'P.BLLY R.SOLO',
+      '180.00V',
+      '1 ORDER x @ 180.00',
+      'CUCUMBER GLASS',
+      '45.00V',
+      '1 ORDER x @ 45.00',
+      'TOTAL 225.00',
+    ].join('\n'))
+
+    expect(formatReceiptItemPrices(parsed.items)).toBe(
+      'P.BLLY R.SOLO — ₱180.00\nCUCUMBER GLASS — ₱45.00',
+    )
+  })
+
+  it('does not treat receipt header IDs or partial ORDER labels as products', () => {
+    const parsed = parseReceiptText([
+      'MIN: 26060313345742903',
+      'S/N: KIC14025J15010',
+      'SALES INVOICE',
+      'Nov 10 2026',
+      'CLAIM# 8',
+      'RDER 180.00',
+      'TOTAL 225.00',
+    ].join('\n'))
+
+    expect(formatReceiptItemPrices(parsed.items)).toBe('')
+  })
+
   it('leaves Receipt Details blank when the scan contains no product names', () => {
     const draft = parseReceiptText('GCash\nPAYMENT SUCCESSFUL\nAmount Paid: PHP 500.00\nReference No: 123456\n2026-12-02')
     expect(formatReceiptItemPrices(draft.items)).toBe('')
