@@ -199,7 +199,7 @@ export default function SavingsScreen() {
             onPress={() => void submit()}
             disabled={saving}
             accessibilityRole="button"
-            style={[styles.button, { backgroundColor: colors.brand, opacity: saving ? 0.55 : 1 }]}
+            style={[styles.button, { backgroundColor: '#0f766e', opacity: saving ? 0.55 : 1 }]}
           >
             <Text style={styles.buttonText}>{saving ? 'Saving...' : 'Add to savings'}</Text>
           </Pressable>
