@@ -106,7 +106,7 @@ const merchantFromLines = (lines: string[]) => {
 const extractItems = (lines: string[]): ParsedReceiptItem[] => {
   const items: ParsedReceiptItem[] = []
   const seen = new Set<string>()
-  const ignored = /\b(sub\s*total|subtotal|grand\s+total|total\s+due|amount\s+due|net\s+total|total\s+amount|total|amount|paid|vat|tax|change|cash|tendered|discount|receipt|invoice|cashier|terminal|date|time|address|phone|thank\s+you|balance|payment|tin|vatable|senior|pwd|approval|reference|auth\s+code|card\s+no|transaction|serial|min#|order(?:\s+(?:no\.?|number|id|x))?|qty|quantity|unit\s+price|price\s+each|description|item\s*name|product\s*name|barcode|sku)\b/i
+  const ignored = /\b(sub\s*total|subtotal|grand\s+total|total\s+due|amount\s+due|net\s+total|total\s+amount|total|amount|paid|vat|tax|change|cash|tendered|discount|receipt|invoice|cashier|terminal|date|time|address|phone|thank\s+you|balance|payment|tin|vatable|senior|pwd|approval|reference|auth\s+code|card\s+no|transaction|serial|min#|\bmin\b|claim|rder|ptu|tin|s/n|inv#|tm#|effectivity|issued|order(?:\s+(?:no\.?|number|id|x))?|qty|quantity|unit\s+price|price\s+each|description|item\s*name|product\s*name|barcode|sku)\b/i
   const isPercent = (line: string) => /^[-+]?\s*\d+(?:\.\d+)?\s*%$/.test(line)
   const isQuantity = (line: string) => /^\d+(?:\.\d+)?\s*(?:PCS?|PIECES?|EA|EACH|UNIT|UNITS)?$/i.test(line)
 
@@ -212,7 +212,7 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
     if (!isLikelyItemName(name) || amountTokens(name).length) return
 
     const lineTotal = money(priceValue)
-    if (lineTotal === null || lineTotal <= 0 || itemQuantity <= 0 || itemQuantity > 100) return
+    if (lineTotal === null || lineTotal <= 0 || lineTotal > 9999999.99 || itemQuantity <= 0 || itemQuantity > 100) return
 
     // Avoid duplicates already extracted by the two-price passes.
     if (items.some((item) => item.item_name.toLowerCase() === name.toLowerCase())) return
@@ -225,19 +225,21 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
   }
 
   const totalLine = lines.findIndex((line) => /^\s*(?:GRAND\s+TOTAL|TOTAL(?:\s+DUE)?|AMOUNT\s+DUE|NET\s+TOTAL|AMOUNT\s+PAID)\b/i.test(line))
-  for (let i = 0; i < lines.length; i += 1) {
+  const invoiceHeading = lines.findIndex((line) => /\b(?:SALES\s+INVOICE|OFFICIAL\s+RECEIPT|TAX\s+INVOICE)\b/i.test(line))
+  const firstItemLine = invoiceHeading < 0 ? 0 : invoiceHeading + 1
+  for (let i = firstItemLine; i < lines.length; i += 1) {
     if (totalLine >= 0 && i > totalLine) break
     const line = lines[i]
     if (ignored.test(line) || isPercent(line)) continue
 
     if (amountTokens(line).length === 1) {
-      const sameLine = line.match(/^(.+?)\s+(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*\.\d{2})\s*$/i)
+      const sameLine = line.match(/^(.+?)\s+(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*\.\d{2})\s*[VET]?\s*$/i)
       if (sameLine) {
         addSinglePriceItem(sameLine[1], sameLine[2])
         continue
       }
 
-      const priceOnly = line.match(/^(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*\.\d{2})\s*$/i)
+      const priceOnly = line.match(/^(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*\.\d{2})\s*[VET]?\s*$/i)
       if (priceOnly) {
         let nameIndex = i - 1
         let quantity = 1
@@ -261,7 +263,7 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
   const plainPrice = /^(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*(?:\.\d{1,2})?)$/i
   const productAndPrice = /^(.+?)\s+(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*(?:\.\d{1,2})?)$/i
 
-  for (let i = 0; i < lines.length; i += 1) {
+  for (let i = firstItemLine; i < lines.length; i += 1) {
     if (totalLine >= 0 && i >= totalLine) break
     const current = lines[i]
     if (ignored.test(current) || isPercent(current)) continue
