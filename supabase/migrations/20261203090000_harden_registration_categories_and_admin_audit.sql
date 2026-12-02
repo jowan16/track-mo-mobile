@@ -265,3 +265,55 @@ revoke all on function public.admin_save_default_category(bigint, text, text, te
 grant execute on function public.admin_save_default_category(bigint, text, text, text, text, text, boolean, integer) to authenticated;
 revoke all on function public.admin_soft_delete_default_category(bigint) from public, anon;
 grant execute on function public.admin_soft_delete_default_category(bigint) to authenticated;
+
+
+-- Backfill display names for existing accounts when Auth metadata contains a
+-- valid name. Do not overwrite names that users have already edited.
+update public.profiles as profile
+set full_name = nullif(btrim(auth_user.raw_user_meta_data ->> 'full_name'), '')
+from auth.users as auth_user
+where auth_user.id = profile.id
+  and profile.full_name is null
+  and nullif(btrim(auth_user.raw_user_meta_data ->> 'full_name'), '') is not null
+  and char_length(btrim(auth_user.raw_user_meta_data ->> 'full_name')) <= 60;
+
+alter table public.profiles
+  add constraint profiles_full_name_length_check
+  check (full_name is null or char_length(btrim(full_name)) <= 60);
+
+-- Keep the UI's supported amount ceiling consistent with database enforcement.
+alter table public.budgets
+  add constraint budgets_amount_max_check
+  check (amount <= 9999999.99);
+
+-- The app treats financial entry dates as Manila-local calendar dates and
+-- rejects future dates. Enforce the same rule for direct API/database writes.
+create or replace function public.enforce_financial_entry_dates()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_manila_today date := (now() at time zone 'Asia/Manila')::date;
+begin
+  if tg_table_name = 'expenses' and new.spent_on > v_manila_today then
+    raise exception 'Financial entry date cannot be in the future';
+  end if;
+
+  if tg_table_name = 'savings_contributions' and new.saved_on > v_manila_today then
+    raise exception 'Financial entry date cannot be in the future';
+  end if;
+
+  return new;
+end;
+$function$;
+
+drop trigger if exists expenses_reject_future_dates on public.expenses;
+create trigger expenses_reject_future_dates
+before insert or update of spent_on on public.expenses
+for each row execute function public.enforce_financial_entry_dates();
+
+drop trigger if exists savings_reject_future_dates on public.savings_contributions;
+create trigger savings_reject_future_dates
+before insert or update of saved_on on public.savings_contributions
+for each row execute function public.enforce_financial_entry_dates();
