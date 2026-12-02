@@ -91,6 +91,82 @@ describe('receipt parsing', () => {
   })
 })
 
+describe('QR payment receipt category detection', () => {
+  it('classifies an unfamiliar merchant using QR Ph MCC tag 52', () => {
+    const field = (tag: string, value: string) =>
+      tag + String(value.length).padStart(2, '0') + value
+    const qr = [
+      field('00', '01'),
+      field('52', '5912'),
+      field('53', '608'),
+      field('54', '125.50'),
+      field('58', 'PH'),
+      field('59', 'ABC COMPANY'),
+      field('63', 'ABCD'),
+    ].join('')
+
+    const parsed = parseReceiptQR(qr)
+    expect(parsed.merchant_name).toBe('ABC COMPANY')
+    expect(parsed.suggestedCategory).toBe('Medicine')
+    expect(parsed.total).toBe(125.5)
+    expect(parsed.receipt_type).toBe('merchant')
+  })
+
+  it('uses QR merchant category codes for grocery, dining, utilities and transit', () => {
+    for (const [mcc, category] of [
+      ['5411', 'Food & Water'],
+      ['5812', 'Food & Water'],
+      ['4900', 'Bills & Utilities'],
+      ['4121', 'Transportation'],
+      ['7832', 'Entertainment'],
+      ['6513', 'Rent'],
+    ]) {
+      const parsed = parseReceiptQR(JSON.stringify({
+        merchant: 'ABC COMPANY', merchant_category_code: mcc, amount: 25,
+      }))
+      expect(parsed.suggestedCategory).toBe(category)
+    }
+  })
+
+  it('reads explicit QR category labels when an MCC is unavailable', () => {
+    expect(parseReceiptQR(JSON.stringify({
+      merchant: 'ABC COMPANY', merchant_category: 'Restaurant', amount: 45,
+    })).suggestedCategory).toBe('Food & Water')
+    expect(parseReceiptQR(JSON.stringify({
+      merchant: 'ABC COMPANY', merchant_type: 'Pharmacy', amount: 70,
+    })).suggestedCategory).toBe('Medicine')
+    expect(parseReceiptQR(JSON.stringify({
+      merchant: 'ABC COMPANY', category: 'Fashion', amount: 50,
+    })).suggestedCategory).toBe('Shopping')
+  })
+
+  it('uses the merchant business name when the QR has no category field', () => {
+    const parsed = parseReceiptQR(JSON.stringify({
+      merchant: 'The Neighborhood Pharmacy', amount: 200,
+      bank: 'BPI', status: 'SUCCESS',
+    }))
+    expect(parsed.suggestedCategory).toBe('Medicine')
+    expect(parsed.merchant_name).toBe('The Neighborhood Pharmacy')
+  })
+
+  it('does not guess an expense category from the payment provider alone', () => {
+    const parsed = parseReceiptQR(JSON.stringify({
+      merchant: 'ABC COMPANY',
+      bank: 'GCash',
+      status: 'SUCCESS',
+      amount: 150,
+    }))
+    expect(parsed.suggestedCategory).toBe('Others')
+  })
+
+  it('does not overrule a known merchant with an unknown MCC', () => {
+    const parsed = parseReceiptQR(JSON.stringify({
+      merchant: 'A Neighborhood Restaurant', mcc: '0000', amount: 85,
+    }))
+    expect(parsed.suggestedCategory).toBe('Food & Water')
+  })
+})
+
 describe('receipt item-only details', () => {
   it('shows medicine product names instead of the whole receipt text', () => {
     const parsed = parseReceiptText([
