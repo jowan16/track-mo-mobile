@@ -1391,8 +1391,8 @@ export default function ExpensesScreen() {
                   ) : null}
                   <Text style={styles.fieldHint}>
                     {form.note.trim()
-                      ? 'Purchased items and their prices only. Review the OCR results before saving.'
-                      : 'No purchased items or prices were detected. Try rescanning a clearer receipt or enter them manually.'}
+                      ? 'Purchased items and their prices only. If any text is blurry, incorrect, or missing, you can edit or type the details manually before saving.'
+                      : 'No purchased items or prices were detected. If the receipt is blurry, scan it again or type the purchased items and prices manually.'}
                   </Text>
                   <Text style={styles.characterCount}>{form.note.length}/10000 characters</Text>
 
@@ -1403,8 +1403,8 @@ export default function ExpensesScreen() {
                       receiptContext.draft.total - 1 ? (
                     <Text style={[styles.fieldHint, { color: COLORS.danger, marginTop: 8 }]}>
                       {receiptContext.draft.items.length} product(s) recognized, but their prices are less than the
-                      receipt total. Some items may be missing (or tax/fees may account for the difference).
-                      Check the recognized text below and correct the list before saving.
+                      receipt total. Some items may not have been read clearly, or tax/fees may explain the difference.
+                      You can review the recognized text and type any missing items and prices manually before saving.
                     </Text>
                   ) : null}
 
@@ -1416,7 +1416,7 @@ export default function ExpensesScreen() {
                         style={{ paddingVertical: 8, alignSelf: 'flex-start' }}
                       >
                         <Text style={[styles.fieldHint, { color: COLORS.brand }]}>
-                          {showScannerText ? 'Hide recognized text' : 'View recognized text (troubleshooting)'}
+                          {showScannerText ? 'Hide recognized text' : 'View recognized text'}
                         </Text>
                       </Pressable>
                       {showScannerText ? (
