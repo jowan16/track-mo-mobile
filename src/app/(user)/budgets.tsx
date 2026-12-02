@@ -380,6 +380,7 @@ export default function BudgetsScreen() {
 
   const freeCategories = categories.filter(
     (category) =>
+      category.name.toLowerCase() !== 'savings' &&
       !budgets.some(
         (budget) => budget.category_id === category.id,
       ),
