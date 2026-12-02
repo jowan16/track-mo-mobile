@@ -17,6 +17,7 @@ import { deleteReceipt, recognizeReceipt, uploadReceipt } from '@/services/recei
 import { validateReceiptImage } from '@/services/receiptValidation'
 import { ReceiptValidationPopup } from '@/components/ReceiptValidationPopup'
 import { parseReceiptQR, parseReceiptText } from '@/services/receiptParser'
+import { recoverReceiptItemsFromDetections } from '@/services/receiptDetections'
 
 const LIGHT_COLORS = {
   canvas: '#f6f7f5', white: '#ffffff', ink: '#14201c', muted: '#68756f',
@@ -134,7 +135,13 @@ export default function ScanReceiptScreen() {
       const baseDraft = textDraft ?? qrDraft!
       const draft = {
         ...baseDraft,
-        items: textDraft?.items.length ? textDraft.items : qrDraft?.items ?? [],
+        items: textDraft
+          ? recoverReceiptItemsFromDetections(
+              textDraft.items,
+              ocrResult?.detections ?? [],
+              textDraft.total ?? qrDraft?.total ?? null,
+            )
+          : qrDraft?.items ?? [],
         merchant_name: textDraft?.merchant_name || qrDraft?.merchant_name || '',
         receipt_date: textDraft?.receipt_date || qrDraft?.receipt_date || '',
         total: textDraft?.total ?? qrDraft?.total ?? null,
