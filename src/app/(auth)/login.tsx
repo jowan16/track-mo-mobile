@@ -53,12 +53,14 @@ function Field({
   label,
   error,
   focused,
+  invalid = true,
   styles,
   children,
 }: {
   label: string
   error: string
   focused: boolean
+  invalid?: boolean
   styles: Styles
   children: ReactNode
 }) {
@@ -69,7 +71,7 @@ function Field({
         style={[
           styles.inputContainer,
           focused ? styles.inputFocused : null,
-          error ? styles.inputInvalid : null,
+          error && invalid ? styles.inputInvalid : null,
         ]}
       >
         {children}
@@ -95,6 +97,7 @@ export default function LoginScreen() {
   const [banner, setBanner] = useState('')
   const [emailError, setEmailError] = useState('')
   const [passwordError, setPasswordError] = useState('')
+  const [credentialError, setCredentialError] = useState(false)
   const [focused, setFocused] = useState<'email' | 'password' | null>(null)
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null)
 
@@ -107,6 +110,7 @@ export default function LoginScreen() {
     setBanner('')
     setEmailError('')
     setPasswordError('')
+    setCredentialError(false)
 
     const normalizedEmail = email.trim()
 
@@ -228,6 +232,7 @@ export default function LoginScreen() {
 
         if (/invalid login credentials|invalid_credentials|invalid password|wrong password/i.test(message)) {
           setPasswordError(GENERIC_ERROR + ` ${MAX_TRIES - tries} attempts left.`)
+          setCredentialError(true)
         } else {
           setBanner('Unable to log in right now. Please check your connection and try again.')
         }
@@ -285,6 +290,7 @@ export default function LoginScreen() {
                 setEmail(value)
                 setEmailError('')
                 setPasswordError('')
+                setCredentialError(false)
                 setBanner('')
               }}
               keyboardType="email-address"
@@ -300,7 +306,13 @@ export default function LoginScreen() {
             />
           </Field>
 
-          <Field label="Password" error={passwordError} focused={focused === 'password'} styles={styles}>
+          <Field
+            label="Password"
+            error={passwordError}
+            focused={focused === 'password'}
+            invalid={!credentialError}
+            styles={styles}
+          >
             <AppIcon name="lock" color={MUTED} size={18} style={styles.inputIcon} />
             <TextInput
               ref={passwordRef}
