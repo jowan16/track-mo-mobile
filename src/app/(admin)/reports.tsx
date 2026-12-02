@@ -139,7 +139,7 @@ export default function AdminReportsScreen() {
             setReportReady(true)
           }
         }
-      } catch (err) {
+      } catch {
         if (active) setError('Unable to load system reports. Check your connection and retry.')
       } finally {
         if (active) {
@@ -233,7 +233,7 @@ export default function AdminReportsScreen() {
       } else {
         Alert.alert('CSV created', 'The CSV report was saved successfully.')
       }
-    } catch (err) {
+    } catch {
       Alert.alert('CSV export failed', 'Unable to export the CSV report. Please try again.')
     } finally {
       setExporting(null)
@@ -334,7 +334,7 @@ export default function AdminReportsScreen() {
       } else {
         await Share.share({ message: `System report PDF created: ${file.uri}` })
       }
-    } catch (err) {
+    } catch {
       Alert.alert('Export failed', 'Unable to export the report. Please try again.')
     } finally {
       setExporting(null)
