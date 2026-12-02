@@ -90,5 +90,12 @@ describe('admin audit and report helpers', () => {
       { id: 1, name: ' transportation ', color: '#0f766e', show: true },
       [{ id: 1, name: 'Transportation', is_active: true, show_in_picker: true }],
     )).toEqual({})
+    expect(validateCategoryDraft(
+      { id: null, name: ' Savings ', color: '#0f766e', show: true },
+      [{ id: 4, name: 'Others', is_active: true, show_in_picker: true }],
+    )).toEqual({
+      name: 'Savings has a separate feature and cannot be an expense category.',
+    })
+
   })
 })
