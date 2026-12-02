@@ -785,6 +785,7 @@ export default function ExpensesScreen() {
               reference_number: receiptContext.draft.reference_number?.trim() || null,
               invoice_number: receiptContext.draft.invoice_number?.trim() || null,
               payment_channel: receiptContext.draft.payment_channel?.trim() || null,
+              transaction_type: receiptContext.draft.transaction_type?.trim() || null,
               trace_number: receiptContext.draft.trace_number?.trim() || null,
               approval_code: receiptContext.draft.approval_code?.trim() || null,
               transaction_status: receiptContext.draft.transaction_status || null,
@@ -1308,7 +1309,11 @@ export default function ExpensesScreen() {
                     maxLength={100}
                   />
 
-                  <Text style={styles.fieldLabel}>Bank / E-wallet Provider</Text>
+                  <Text style={styles.fieldLabel}>
+                    {receiptContext.draft.payment_channel === 'QR Ph'
+                      ? 'Payment Terminal Provider'
+                      : 'Bank / E-wallet Provider'}
+                  </Text>
                   <TextInput
                     style={styles.input}
                     value={receiptContext.draft.bank_name || ''}
@@ -1332,6 +1337,16 @@ export default function ExpensesScreen() {
                             value={receiptContext.draft.payment_channel}
                             editable={false}
                           />
+                          {receiptContext.draft.transaction_type ? (
+                            <>
+                              <Text style={styles.fieldLabel}>Transaction Type</Text>
+                              <TextInput
+                                style={styles.input}
+                                value={receiptContext.draft.transaction_type}
+                                editable={false}
+                              />
+                            </>
+                          ) : null}
                         </>
                       ) : null}
                       <Text style={styles.fieldLabel}>Reference No. (optional)</Text>
