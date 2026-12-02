@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
+import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 
 import {
   AuthBrand,
@@ -17,7 +18,7 @@ import {
   AuthTextField,
 } from '@/components/auth/auth-ui'
 import { supabase } from '@/services/supabase'
-import { getPasswordPolicyError, PASSWORD_POLICY_MESSAGE } from '@/utils/passwordPolicy'
+import { getPasswordPolicyError } from '@/utils/passwordPolicy'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
@@ -34,6 +35,12 @@ export default function RegisterScreen() {
   const [resending, setResending] = useState(false)
   const [resendFeedback, setResendFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [passwordMismatch, setPasswordMismatch] = useState(false)
+
+  useAutoDismiss(banner, () => setBanner(''))
+  useAutoDismiss(errors, () => setErrors({}))
+  useAutoDismiss(passwordMismatch, () => setPasswordMismatch(false))
+  useAutoDismiss(resendFeedback, () => setResendFeedback(null))
 
   const handleRegister = async () => {
     if (loading) return
@@ -54,8 +61,10 @@ export default function RegisterScreen() {
       nextErrors.password = passwordMessage
     }
 
-    if (!confirmPassword || password !== confirmPassword) {
-      nextErrors.confirmPassword = 'Passwords do not match.'
+    const hasPasswordMismatch = Boolean(password && confirmPassword) && password !== confirmPassword
+    setPasswordMismatch(hasPasswordMismatch)
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = 'Please confirm your password.'
     }
 
     if (!acceptedTerms) {
@@ -254,7 +263,9 @@ export default function RegisterScreen() {
           value={password}
           onChangeText={(value) => {
             setPassword(value)
-            setErrors((previous) => ({ ...previous, password: '' }))
+            const passwordMessage = value ? (getPasswordPolicyError(value) ?? '') : ''
+            setErrors((previous) => ({ ...previous, password: passwordMessage }))
+            setPasswordMismatch(Boolean(value && confirmPassword) && value !== confirmPassword)
           }}
           placeholder="Create a password"
           // Prevent Android/iOS password autofill from inserting different
@@ -264,8 +275,7 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           editable={!loading}
-          error={errors.password}
-          hint={PASSWORD_POLICY_MESSAGE}
+          error={passwordMismatch ? 'Passwords do not match.' : errors.password}
         />
 
         <AuthTextField
@@ -276,6 +286,7 @@ export default function RegisterScreen() {
           onChangeText={(value) => {
             setConfirmPassword(value)
             setErrors((previous) => ({ ...previous, confirmPassword: '' }))
+            setPasswordMismatch(Boolean(password && value) && password !== value)
           }}
           placeholder="Re-enter your password"
           autoComplete="off"
@@ -283,7 +294,7 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           editable={!loading}
-          error={errors.confirmPassword}
+          error={passwordMismatch ? 'Passwords do not match.' : errors.confirmPassword}
         />
 
         <AuthCheckbox

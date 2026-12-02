@@ -21,6 +21,7 @@ import {
 import { supabase } from '@/services/supabase'
 import { getPasswordPolicyError, PASSWORD_POLICY_MESSAGE } from '@/utils/passwordPolicy'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 
 export default function ResetPasswordScreen() {
   const { code, verified: verifiedParam } = useLocalSearchParams<{ code?: string; verified?: string }>()
@@ -38,6 +39,10 @@ export default function ResetPasswordScreen() {
   const [formError, setFormError] = useState('')
 
   const passwordsMatch = password.length > 0 && password === confirmPassword
+
+  useAutoDismiss(passwordError, () => setPasswordError(''))
+  useAutoDismiss(confirmError, () => setConfirmError(''))
+  useAutoDismiss(formError, () => setFormError(''))
 
   useEffect(() => {
     let mounted = true
@@ -131,12 +136,14 @@ export default function ResetPasswordScreen() {
   // then both validate live so neither field behaves differently from the other.
   const handlePasswordChange = (value: string) => {
     setPassword(value)
+    setFormError('')
     setPasswordError(submitted ? passwordIssue(value) : '')
     setConfirmError(submitted ? confirmIssue(value, confirmPassword) : '')
   }
 
   const handleConfirmChange = (value: string) => {
     setConfirmPassword(value)
+    setFormError('')
     setConfirmError(submitted ? confirmIssue(password, value) : '')
   }
 
