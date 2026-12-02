@@ -192,17 +192,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (mounted) setProfile(result)
       } catch (error) {
         const message = error instanceof Error ? error.message : ''
-        const isSuspension = message.toLowerCase().includes('suspended')
+        const normalizedMessage = message.toLowerCase()
+        const isSuspension = normalizedMessage.includes('suspended')
+        const isConfirmedAccessFailure =
+          isSuspension ||
+          normalizedMessage.includes('invalid role') ||
+          normalizedMessage.includes('unable to verify your account')
 
-        // A suspension is an expected access-control result, not an app error.
-        if (!isSuspension) {
-          console.error('Unable to load user profile:', error)
-        }
-
-        if (mounted) {
-          notifySignOut(message)
-          setProfile(null)
-          await supabase.auth.signOut({ scope: 'local' })
+        if (isConfirmedAccessFailure) {
+          // Only confirmed account/profile failures should end the session.
+          if (mounted) {
+            notifySignOut(message)
+            setProfile(null)
+            await supabase.auth.signOut({ scope: 'local' })
+          }
+        } else {
+          // A transient network/PostgREST failure must not sign the user out.
+          console.error('Temporary profile loading failure:', error)
+          if (mounted) {
+            setProfile(null)
+            Alert.alert(
+              'Connection problem',
+              'Your session is still active, but your account details could not be loaded. Check your connection and reopen the app to retry.',
+            )
+          }
         }
       } finally {
         if (mounted) setLoading(false)

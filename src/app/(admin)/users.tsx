@@ -50,28 +50,28 @@ export default function AdminUsersScreen() {
   const [activityClock, setActivityClock] = useState(Date.now)
 
   const loadAccounts = useCallback(async (showLoading = true) => {
-    const [profilesResult, sessionsResult] = await Promise.all([
-      supabase
-        .from('profiles')
-        .select('id, full_name, email, role, status, created_at, last_seen_at')
-        .order('created_at', { ascending: false }),
-      supabase.rpc('admin_get_user_activity_sessions'),
-    ])
+    if (showLoading) setLoading(true)
+    try {
+      const [profilesResult, sessionsResult] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, full_name, email, role, status, created_at, last_seen_at')
+          .order('created_at', { ascending: false }),
+        supabase.rpc('admin_get_user_activity_sessions'),
+      ])
 
-    if (profilesResult.error || sessionsResult.error) {
-      const queryError = profilesResult.error ?? sessionsResult.error
-      console.error('Admin account activity error:', queryError)
-      setError(queryError?.message ?? 'Unable to load user activity information.')
-      if (showLoading) {
-        setAccounts([])
-        setActivitySessions([])
-      }
-    } else {
+      if (profilesResult.error) throw profilesResult.error
+      if (sessionsResult.error) throw sessionsResult.error
+
       setError('')
       setAccounts((profilesResult.data ?? []) as Account[])
       setActivitySessions((sessionsResult.data ?? []) as ActivitySession[])
+    } catch (error) {
+      console.error('Admin account activity error:', error)
+      setError('Unable to load account information. Check your connection and retry.')
+    } finally {
+      if (showLoading) setLoading(false)
     }
-    if (showLoading) setLoading(false)
   }, [])
 
   useEffect(() => {
@@ -143,16 +143,6 @@ export default function AdminUsersScreen() {
   const page = Math.min(requestedPage, pageCount - 1)
   const visibleAccounts = filtered.slice(page * pageSize, (page + 1) * pageSize)
 
-  const writeAudit = async (action: string) => {
-    if (!profile) return
-    const { error: auditError } = await supabase.from('audit_log').insert({
-      actor_id: profile.id,
-      actor_name: profile.full_name || profile.email,
-      action,
-    })
-    if (auditError) console.warn('Unable to write audit entry:', auditError.message)
-  }
-
   const askAction = (kind: 'suspend' | 'reactivate', target: Account) => {
     if (kind === 'suspend') {
       // Surface the block next to the button that triggered it (the list can
@@ -174,14 +164,13 @@ export default function AdminUsersScreen() {
     if (!pending || working) return
     setWorking(true)
     try {
-      const targetName = pending.target.full_name || pending.target.email || 'account'
       const status = pending.kind === 'suspend' ? 'suspended' : 'active'
       const { error: statusError } = await supabase.rpc('admin_set_account_status', {
         p_target_user_id: pending.target.id,
         p_status: status,
       })
       if (statusError) throw statusError
-      await writeAudit(`${pending.kind === 'suspend' ? 'Suspended' : 'Reactivated'} ${pending.target.role} ${targetName}`)
+      // The database RPC writes the audit record in the same transaction.
 
       // Reflect the confirmed database update immediately in the admin list.
       setAccounts((current) =>
@@ -200,7 +189,15 @@ export default function AdminUsersScreen() {
       await loadAccounts()
       setPending(null)
     } catch (err) {
-      Alert.alert('Action failed', err instanceof Error ? err.message : 'Please try again.')
+      const message = err instanceof Error ? err.message.toLowerCase() : ''
+      Alert.alert(
+        'Action failed',
+        message.includes('last active administrator')
+          ? 'At least one active administrator must remain.'
+          : message.includes('cannot suspend your own')
+            ? 'You cannot suspend your own account.'
+            : 'Unable to update this account. Check your connection and try again.',
+      )
     } finally {
       setWorking(false)
     }

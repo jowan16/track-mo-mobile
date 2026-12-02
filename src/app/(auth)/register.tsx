@@ -84,7 +84,17 @@ export default function RegisterScreen() {
           setErrors({ email: 'This email is already registered. Log in instead.' })
           return
         }
-        setBanner(error.message)
+        const code = 'code' in error ? String(error.code ?? '') : ''
+        const message = `${code} ${error.message}`.toLowerCase()
+        setBanner(
+          /rate.?limit|too many requests|429/.test(message)
+            ? 'Too many registration attempts. Please wait a moment and try again.'
+            : /password.*(weak|short)|weak_password/.test(message)
+              ? 'Your password does not meet the security requirements. Please choose a stronger password.'
+              : /network|fetch|timeout|connection/.test(message)
+                ? 'Unable to connect. Check your internet connection and try again.'
+                : 'Unable to create your account. Please review your details and try again.',
+        )
         return
       }
 

@@ -18,7 +18,6 @@ import {
 import { AdminShell, adminColors } from '@/components/admin/AdminShell'
 import { AppIcon } from '@/components/AppIcon'
 import { CategoryIcon, CATEGORY_ICON_OPTIONS } from '@/components/CategoryIcon'
-import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/services/supabase'
 import { validateCategoryDraft } from '@/utils/adminHelpers'
 import { isSavingsExpenseCategory } from '@/utils/categoryHelpers'
@@ -39,7 +38,6 @@ type Draft = { id: number | null; name: string; color: string; icon: string; sho
 const emptyDraft: Draft = { id: null, name: '', color: '#0F766E', icon: 'coins', show: true }
 
 export default function AdminCategoriesScreen() {
-  const { profile } = useAuth()
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -54,24 +52,26 @@ export default function AdminCategoriesScreen() {
   const previewColor = draft?.color && /^#[0-9a-fA-F]{6}$/.test(draft.color) ? draft.color : '#0F766E'
 
   const loadCategories = useCallback(async () => {
-    const { data, error: queryError } = await supabase
-      .from('categories')
-      .select('id, slug, name, icon, color, bg, is_active, show_in_picker, sort_order')
-      .is('user_id', null)
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true })
-    if (queryError) {
-      setError(queryError.message)
-      setCategories([])
-    } else {
+    try {
+      const { data, error: queryError } = await supabase
+        .from('categories')
+        .select('id, slug, name, icon, color, bg, is_active, show_in_picker, sort_order')
+        .is('user_id', null)
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true })
+      if (queryError) throw queryError
       setError('')
       // Hide the legacy Savings expense category from admin management.
       // This does not update or delete its historical database row.
       setCategories(((data ?? []) as Category[]).filter((category) =>
         !isSavingsExpenseCategory(category),
       ))
+    } catch (queryError) {
+      console.error('Admin category loading error:', queryError)
+      setError('Unable to load categories. Check your connection and retry.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }, [])
 
   useEffect(() => {
@@ -87,16 +87,6 @@ export default function AdminCategoriesScreen() {
       void supabase.removeChannel(channel)
     }
   }, [loadCategories])
-
-  const writeAudit = async (action: string) => {
-    if (!profile) return
-    const { error: auditError } = await supabase.from('audit_log').insert({
-      actor_id: profile.id,
-      actor_name: profile.full_name || profile.email,
-      action,
-    })
-    if (auditError) console.warn('Unable to write audit entry:', auditError.message)
-  }
 
   const openNew = () => {
     setNameError('')
@@ -151,23 +141,43 @@ export default function AdminCategoriesScreen() {
         const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
         const slug = `${slugBase}-${Date.now().toString(36)}`
         const sort_order = Math.max(0, ...categories.map((c) => c.sort_order)) + 1
-        const { error: insertError } = await supabase.from('categories').insert({ ...row, slug, sort_order })
+        const { error: insertError } = await supabase.rpc('admin_save_default_category', {
+          p_category_id: null,
+          p_name: name,
+          p_slug: slug,
+          p_icon: row.icon,
+          p_color: row.color,
+          p_bg: row.bg,
+          p_show_in_picker: row.show_in_picker,
+          p_sort_order: sort_order,
+        })
         if (insertError) throw insertError
-        await writeAudit(`Added category "${name}"`)
       } else {
-        const { error: updateError } = await supabase.from('categories').update(row).eq('id', draft.id)
+        const { error: updateError } = await supabase.rpc('admin_save_default_category', {
+          p_category_id: draft.id,
+          p_name: name,
+          p_slug: null,
+          p_icon: row.icon,
+          p_color: row.color,
+          p_bg: row.bg,
+          p_show_in_picker: row.show_in_picker,
+          p_sort_order: null,
+        })
         if (updateError) throw updateError
-        await writeAudit(`Updated category "${name}"`)
       }
       setDraft(null)
       await loadCategories()
       Alert.alert('Saved', 'Category changes have been saved.')
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to save category.'
-      if (message.toLowerCase().includes('duplicate') || message.includes('23505')) {
-        setNameError('This category already exists.')
+      const code = err && typeof err === 'object' && 'code' in err
+        ? String((err as { code?: unknown }).code ?? '')
+        : ''
+      const message = err instanceof Error ? err.message.toLowerCase() : ''
+      if (code === '23505' || message.includes('duplicate') || message.includes('already exists')) {
+        setNameError('This category already exists. Please enter a different name.')
       } else {
-        Alert.alert('Save failed', message)
+        console.error('Admin category save error:', err)
+        Alert.alert('Save failed', 'Unable to save this category. Check your connection and try again.')
       }
     } finally {
       setSaving(false)
@@ -176,20 +186,50 @@ export default function AdminCategoriesScreen() {
 
 
   const softDeleteCategory = (category: Category) => {
-    if (category.is_active && categories.filter((item) => item.id !== category.id && item.is_active && item.show_in_picker).length === 0) {
+    if (
+      category.is_active &&
+      categories.filter((item) => item.id !== category.id && item.is_active && item.show_in_picker).length === 0
+    ) {
       Alert.alert('Keep one category available', 'At least one active category must remain available to users.')
       return
     }
-    Alert.alert('Delete category?', '“' + category.name + '” will be hidden from category selection. Existing expenses and budgets will be preserved.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => { void (async () => {
-        setSaving(true)
-        const { error: deleteError } = await supabase.from('categories').update({ is_active: false }).eq('id', category.id).is('user_id', null)
-        if (deleteError) Alert.alert('Unable to delete category', deleteError.message)
-        else { await writeAudit('Deleted category "' + category.name + '" (soft delete)'); await loadCategories(); Alert.alert('Category deleted', 'The category is hidden. Historical records remain unchanged.') }
-        setSaving(false)
-      })() } },
-    ])
+
+    Alert.alert(
+      'Delete category?',
+      `“${category.name}” will be hidden from category selection. Existing expenses and budgets will be preserved.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              if (saving) return
+              setSaving(true)
+              try {
+                const { error: deleteError } = await supabase.rpc('admin_soft_delete_default_category', {
+                  p_category_id: category.id,
+                })
+                if (deleteError) throw deleteError
+                await loadCategories()
+                Alert.alert('Category deleted', 'The category is hidden. Historical records remain unchanged.')
+              } catch (error) {
+                console.error('Admin category deletion error:', error)
+                const message = error instanceof Error ? error.message.toLowerCase() : ''
+                Alert.alert(
+                  'Unable to delete category',
+                  message.includes('remain visible')
+                    ? 'At least one active category must remain visible in the picker.'
+                    : 'Unable to delete this category. Check your connection and try again.',
+                )
+              } finally {
+                setSaving(false)
+              }
+            })()
+          },
+        },
+      ],
+    )
   }
 
 
