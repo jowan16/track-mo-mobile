@@ -91,6 +91,81 @@ describe('receipt parsing', () => {
   })
 })
 
+describe('QR Ph terminal payment slips', () => {
+  const mayaTerminalReceipt = [
+    'maya',
+    'MCDO 964 CORDOVASOK1',
+    'BABANG II SAN MIGUEL CORDOVA CEBU',
+    'MERCHANT ID EFS20103B36D',
+    'TERMINAL ID 22288106',
+    'PAYMENT CHANNEL QR Ph',
+    'TRANS. TYPE SALE',
+    'BATCH NO.: 000902 TRACE NO.: 016440',
+    'REF. NO. EBFA21B9AFF9',
+    'REQ. REF. NO. FE51E9C24CE9',
+    'APPR. CODE JY3DBL',
+    'DATE/TIME 2026/12/03 00:24:26',
+    '----- APPROVED -----',
+    'SALE AMOUNT ₱177.00',
+    '--- CONSUMER COPY ---',
+    'MODEL: A920 APP: 1.3.6_20230901',
+  ].join('\n')
+
+  it('recognizes the merchant, amount, channel, date, and approval metadata on a Maya terminal slip', () => {
+    const parsed = parseReceiptText(mayaTerminalReceipt)
+    expect(parsed.merchant_name).toBe('MCDO 964 CORDOVASOK1')
+    expect(parsed.bank_name).toBe('Maya')
+    expect(parsed.payment_channel).toBe('QR Ph')
+    expect(parsed.payment_method).toBe('')
+    expect(parsed.receipt_date).toBe('2026-12-03')
+    expect(parsed.total).toBe(177)
+    expect(parsed.transaction_status).toBe('Successful')
+    expect(parsed.receipt_type).toBe('payment')
+    expect(parsed.suggestedCategory).toBe('Food & Water')
+    expect(parsed.reference_number).toBe('EBFA21B9AFF9')
+    expect(parsed.trace_number).toBe('016440')
+    expect(parsed.approval_code).toBe('JY3DBL')
+    expect(formatReceiptItemPrices(parsed.items)).toBe('')
+  })
+
+  it('recognizes sale amount printed below the amount label on separate OCR lines', () => {
+    const parsed = parseReceiptText([
+      'maya',
+      'MCDO 964 CORDOVASOK1',
+      'MERCHANT ID 123',
+      'PAYMENT CHANNEL QR Ph',
+      'TRANS. TYPE SALE',
+      'REF. NO.',
+      'EBFA21B9AFF9',
+      'APPR. CODE',
+      'JY3DBL',
+      'DATE/TIME 2026/12/03 00:24:26',
+      'APPROVED',
+      'SALE AMOUNT',
+      'P177.00',
+      'CONSUMER COPY',
+    ].join('\n'))
+    expect(parsed.merchant_name).toBe('MCDO 964 CORDOVASOK1')
+    expect(parsed.reference_number).toBe('EBFA21B9AFF9')
+    expect(parsed.approval_code).toBe('JY3DBL')
+    expect(parsed.total).toBe(177)
+    expect(parsed.suggestedCategory).toBe('Food & Water')
+    expect(parsed.items).toHaveLength(0)
+  })
+
+  it('does not assign the payer a Maya wallet when the slip only says QR Ph', () => {
+    const parsed = parseReceiptText(mayaTerminalReceipt)
+    expect(parsed.bank_name).toBe('Maya')
+    expect(parsed.payment_method).toBe('')
+  })
+
+  it('does not extract reference, terminal or model IDs as purchased products', () => {
+    const parsed = parseReceiptText(mayaTerminalReceipt)
+    expect(parsed.items).toEqual([])
+    expect(formatReceiptItemPrices(parsed.items)).toBe('')
+  })
+})
+
 describe('GCash payment screenshot recognition', () => {
   const exampleConfirmation = [
     'Payment',
