@@ -141,6 +141,7 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
     if (candidate.length < 3 || letters.length < 3 || letters.length < digits.length) return false
     if (ignored.test(candidate)) return false
     if (/^(?:order|quantity|qty|item|description|price|unit|product|x\s*@)(?:\s|:|#|$)/i.test(candidate)) return false
+    if (/^(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+\d{1,2}$/i.test(candidate)) return false
     if (/\b\d{1,2}:\d{2}(?::\d{2})?\b|\b(?:AM|PM)\b/i.test(candidate)) return false
     if (/\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b/.test(candidate)) return false
     if (/^[-+\d.,\s:]+$/.test(candidate)) return false
