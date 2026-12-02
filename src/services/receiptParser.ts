@@ -106,9 +106,33 @@ const merchantFromLines = (lines: string[]) => {
 const extractItems = (lines: string[]): ParsedReceiptItem[] => {
   const items: ParsedReceiptItem[] = []
   const seen = new Set<string>()
-  const ignored = /\b(sub\s*total|subtotal|grand\s+total|total\s+due|amount\s+due|net\s+total|total\s+amount|total|amount|paid|vat|tax|change|cash|tendered|discount|receipt|invoice|cashier|terminal|date|time|address|phone|thank\s+you|balance|payment|tin|vatable|senior|pwd|approval|reference|auth\s+code|card\s+no|transaction|serial|min#)\b/i
+  const ignored = /\b(sub\s*total|subtotal|grand\s+total|total\s+due|amount\s+due|net\s+total|total\s+amount|total|amount|paid|vat|tax|change|cash|tendered|discount|receipt|invoice|cashier|terminal|date|time|address|phone|thank\s+you|balance|payment|tin|vatable|senior|pwd|approval|reference|auth\s+code|card\s+no|transaction|serial|min#|order(?:\s+(?:no\.?|number|id|x))?|qty|quantity|unit\s+price|price\s+each|description|item\s*name|product\s*name|barcode|sku)\b/i
   const isPercent = (line: string) => /^[-+]?\s*\d+(?:\.\d+)?\s*%$/.test(line)
   const isQuantity = (line: string) => /^\d+(?:\.\d+)?\s*(?:PCS?|PIECES?|EA|EACH|UNIT|UNITS)?$/i.test(line)
+
+  // Quantity can be printed before or after a product name, and OCR can
+  // merge receipt columns into a single line (e.g. "BIOGESIC 2 15.00").
+  const parseItemLabel = (label: string, fallbackQuantity = 1) => {
+    let name = cleanLine(label).replace(/\s+[xX×]\s*@\s*$/i, '').trim()
+    let quantity = fallbackQuantity
+
+    const prefix = name.match(/^(\d{1,3})\s*(?:[xX×]\s*)?([A-Za-z].*)$/)
+    if (prefix && Number(prefix[1]) > 0 && Number(prefix[1]) <= 100) {
+      if (fallbackQuantity === 1) quantity = Number(prefix[1])
+      name = prefix[2]
+    }
+
+    const suffix = name.match(/^(.+?)\s+(?:[xX×]\s*)?(\d{1,3})\s*(?:PCS?|PIECES?|EA|EACH|UNITS?|PACKS?)?\s*(?:[xX×@])?$/i)
+    if (suffix && Number(suffix[2]) > 0 && Number(suffix[2]) <= 100) {
+      if (fallbackQuantity === 1) quantity = Number(suffix[2])
+      name = suffix[1]
+    }
+
+    return {
+      name: cleanLine(name).replace(/^[\d.,\s]+/, '').replace(/[-:\s]+$/g, '').trim(),
+      quantity,
+    }
+  }
 
   const isLikelyItemName = (value: string) => {
     const candidate = cleanLine(value)
@@ -116,6 +140,7 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
     const digits = candidate.match(/\d/g) ?? []
     if (candidate.length < 3 || letters.length < 3 || letters.length < digits.length) return false
     if (ignored.test(candidate)) return false
+    if (/^(?:order|quantity|qty|item|description|price|unit|product|x\s*@)(?:\s|:|#|$)/i.test(candidate)) return false
     if (/\b\d{1,2}:\d{2}(?::\d{2})?\b|\b(?:AM|PM)\b/i.test(candidate)) return false
     if (/\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b/.test(candidate)) return false
     if (/^[-+\d.,\s:]+$/.test(candidate)) return false
@@ -123,23 +148,19 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
   }
 
   const add = (nameValue: string, quantity: number, priceLine: string) => {
-    const name = cleanLine(nameValue)
-      .replace(/\b\d+(?:\.\d+)?\s*(?:PCS?|PIECES?)\b/ig, '')
-      .replace(/^[\d.,\s]+/, '')
-      .replace(/[-:]+$/g, '')
-      .trim()
+    const { name, quantity: itemQuantity } = parseItemLabel(nameValue, quantity)
     if (!isLikelyItemName(name)) return
     const prices = amountTokens(priceLine)
     if (prices.length < 2) return
     const unit = money(prices[0].raw)
     const printed = money(prices[prices.length - 1].raw)
-    if (unit === null || printed === null || unit <= 0 || printed <= 0 || quantity <= 0 || quantity > 100) return
-    const calculated = Math.round(unit * quantity * 100) / 100
+    if (unit === null || printed === null || unit <= 0 || printed <= 0 || itemQuantity <= 0 || itemQuantity > 100) return
+    const calculated = Math.round(unit * itemQuantity * 100) / 100
     const lineTotal = Math.abs(calculated - printed) <= 0.05 ? calculated : printed
     const key = name.toLowerCase() + '|' + lineTotal.toFixed(2)
     if (seen.has(key)) return
     seen.add(key)
-    items.push({ item_name: name.slice(0, 200), quantity, unit_price: unit, line_total: lineTotal })
+    items.push({ item_name: name.slice(0, 200), quantity: itemQuantity, unit_price: unit, line_total: lineTotal })
   }
 
   // First pass: pharmacy/POS layout where quantity is its own OCR line and
@@ -186,22 +207,19 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
   // product, rather than both unit and extended prices. Capture only lines
   // with a plausible product name AND an explicit printed price.
   const addSinglePriceItem = (nameValue: string, priceValue: string, quantity = 1) => {
-    const name = cleanLine(nameValue)
-      .replace(/^\d{1,3}\s*[xX]?\s+(?=[A-Za-z])/, '')
-      .replace(/\s+\d{1,3}\s*(?:PCS?|PIECES?|EA|EACH)?$/i, '')
-      .trim()
+    const { name, quantity: itemQuantity } = parseItemLabel(nameValue, quantity)
 
     if (!isLikelyItemName(name) || amountTokens(name).length) return
 
     const lineTotal = money(priceValue)
-    if (lineTotal === null || lineTotal <= 0 || quantity <= 0 || quantity > 100) return
+    if (lineTotal === null || lineTotal <= 0 || itemQuantity <= 0 || itemQuantity > 100) return
 
     // Avoid duplicates already extracted by the two-price passes.
     if (items.some((item) => item.item_name.toLowerCase() === name.toLowerCase())) return
     items.push({
       item_name: name.slice(0, 200),
-      quantity,
-      unit_price: quantity === 1 ? lineTotal : null,
+      quantity: itemQuantity,
+      unit_price: itemQuantity === 1 ? lineTotal : null,
       line_total: lineTotal,
     })
   }
@@ -237,14 +255,28 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
   return items
 }
 
-/** The visible Receipt Details field contains purchased product names only. */
+/** Receipt Details shows recognized products and their quantities only. */
 export function formatReceiptItemNames(items: ParsedReceiptItem[]): string {
-  const names = new Set<string>()
+  const products = new Map<string, { name: string; quantity: number }>()
   for (const item of items) {
     const name = cleanLine(item.item_name || '')
-    if (name && name.length <= 200) names.add(name)
+    // OCR can mistake a receipt's column headings for purchasable products.
+    if (
+      !name || name.length > 200 ||
+      /^(?:order|quantity|qty|item|description|price|unit|product|total|amount|payment|cash|change)(?:\s|:|#|@|$)/i.test(name)
+    ) continue
+
+    const quantity = Number(item.quantity)
+    if (!Number.isFinite(quantity) || quantity <= 0) continue
+    const key = name.toLocaleLowerCase('en')
+    const current = products.get(key)
+    if (current) current.quantity += quantity
+    else products.set(key, { name, quantity })
   }
-  return [...names].join('\n').slice(0, 10000)
+  return [...products.values()]
+    .map(({ name, quantity }) => `${name} × ${quantity}`)
+    .join('\n')
+    .slice(0, 10000)
 }
 
 const totalFromReceiptLines = (lines: string[]) => {
