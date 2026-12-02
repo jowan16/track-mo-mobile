@@ -271,7 +271,7 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           editable={!loading}
-          error={errors.password}
+          error={passwordMismatch ? 'Passwords do not match.' : errors.password}
           hint={PASSWORD_POLICY_MESSAGE}
         />
 
@@ -290,7 +290,7 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           editable={!loading}
-          error={errors.confirmPassword || (passwordMismatch ? 'Passwords do not match.' : '')}
+          error={passwordMismatch ? 'Passwords do not match.' : errors.confirmPassword}
         />
 
         <AuthCheckbox
