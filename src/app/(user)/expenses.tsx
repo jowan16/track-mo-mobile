@@ -1396,6 +1396,18 @@ export default function ExpensesScreen() {
                   </Text>
                   <Text style={styles.characterCount}>{form.note.length}/10000 characters</Text>
 
+                  {receiptContext.draft.receipt_type !== 'payment' &&
+                    receiptContext.draft.total !== null &&
+                    receiptContext.draft.items.length > 0 &&
+                    receiptContext.draft.items.reduce((sum, item) => sum + (item.line_total ?? 0), 0) <
+                      receiptContext.draft.total - 1 ? (
+                    <Text style={[styles.fieldHint, { color: COLORS.danger, marginTop: 8 }]}>
+                      {receiptContext.draft.items.length} product(s) recognized, but their prices are less than the
+                      receipt total. Some items may be missing (or tax/fees may account for the difference).
+                      Check the recognized text below and correct the list before saving.
+                    </Text>
+                  ) : null}
+
                   {receiptContext.rawText.trim() ? (
                     <View style={{ marginTop: 10 }}>
                       <Pressable
