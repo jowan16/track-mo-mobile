@@ -15,6 +15,8 @@ export type ParsedReceipt = {
   suggestedCategory: string
   payment_method: string
   bank_name?: string
+  reference_number?: string
+  invoice_number?: string
   transaction_status?: 'Successful' | 'Pending' | 'Failed' | ''
   receipt_type?: 'payment' | 'merchant'
 }
@@ -111,6 +113,30 @@ const isPaymentProviderName = (name: string) => {
   ]).has(normalized)
 }
 
+// Payment confirmations may print their reference and QRPH invoice numbers
+// without a colon, sometimes on the next OCR row.
+const paymentIdsFromLines = (lines: string[]) => {
+  const referenceLabel = /^(?:reference\s*(?:no\.?|number|#|id)?|ref\.?\s*(?:no\.?|number|#|id)?|transaction\s*(?:id|no\.?|reference))\s*[:#.-]?\s*([A-Za-z0-9-]{4,})?\s*$/i
+  const invoiceLabel = /^(?:(?:QR\s*PH|QRPH)\s*(?:invoice|inv)\s*(?:no\.?|number|#)?|(?:invoice|receipt)\s*(?:no\.?|number|#|id)?)\s*[:#.-]?\s*([A-Za-z0-9-]{4,})?\s*$/i
+  let reference_number = ''
+  let invoice_number = ''
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = cleanLine(lines[i])
+    const reference = referenceLabel.exec(line)
+    const invoice = invoiceLabel.exec(line)
+    if (!reference && !invoice) continue
+    const inline = (reference ?? invoice)?.[1] ?? ''
+    const next = cleanLine(lines[i + 1] ?? '')
+    const value = inline || (/^[A-Za-z0-9-]{4,}$/.test(next) ? next : '')
+    if (!value) continue
+    if (reference && !reference_number) reference_number = value
+    if (invoice && !invoice_number) invoice_number = value
+  }
+
+  return { reference_number, invoice_number }
+}
+
 const merchantFromLines = (lines: string[]) => {
   const usableMerchant = (value: string) => {
     const name = cleanLine(value).replace(/^[\s:#-]+/, '').trim()
@@ -130,6 +156,18 @@ const merchantFromLines = (lines: string[]) => {
     if (onSameLine) return onSameLine
     const following = usableMerchant(lines[i + 1] ?? '')
     if (following) return following
+  }
+
+  // The payee on a GCash payment confirmation usually appears directly
+  // above "Paid via GCash". A later promotional banner is not the merchant.
+  const paidViaIndex = lines.findIndex((line) =>
+    /^paid\s+via\s+(?:gcash|maya|paymaya|grabpay|shopeepay|[a-z][a-z ]+bank)\b/i.test(line),
+  )
+  if (paidViaIndex > 0) {
+    for (let i = paidViaIndex - 1; i >= Math.max(0, paidViaIndex - 3); i -= 1) {
+      const candidate = usableMerchant(lines[i])
+      if (candidate) return candidate
+    }
   }
 
   const header = lines.slice(0, 18).join(' ')
@@ -437,6 +475,7 @@ export const parseReceiptText = (text: string): ParsedReceipt => {
   const lines = full.split('\n').map(cleanLine).filter(Boolean)
   const merchant_name = merchantFromLines(lines)
   const receipt_date = dateFromText(full)
+  const { reference_number, invoice_number } = paymentIdsFromLines(lines)
   const items = extractItems(lines)
   const total = totalFromReceiptLines(lines)
   const bank_name = detectPaymentProvider(full)
@@ -449,7 +488,14 @@ export const parseReceiptText = (text: string): ParsedReceipt => {
     : bank_name ? (/GCash|Maya/i.test(bank_name) ? 'E-wallet' : 'Bank transfer')
     : ''
 
-  const categoryText = (merchant_name + ' ' + items.map((item) => item.item_name).join(' ') + ' ' + full).toLowerCase()
+  // Successful payment screenshots may have unrelated ads below the proof.
+  // Infer the category from the recipient and product rows, not promotions.
+  const isPaymentConfirmation = /\bpaid\s+via\b/i.test(full) &&
+    /\bpayment\b/i.test(full) && transaction_status === 'Successful'
+  const categoryText = (
+    merchant_name + ' ' + items.map((item) => item.item_name).join(' ') +
+    (isPaymentConfirmation ? '' : ' ' + full)
+  ).toLowerCase()
 
   // Score the complete OCR text instead of stopping at the first broad
   // keyword. This avoids words such as "ticket" or "store" overriding the
@@ -497,9 +543,9 @@ export const parseReceiptText = (text: string): ParsedReceipt => {
     {
       name: 'Food & Water',
       patterns: [
-        /\b(supermarket|grocery|groceries|sari[- ]?sari|puregold|savemore|alfamart|robinsons\s+(?:supermarket|easy)|metro\s+supermarket|gaisano|bottled\s+water|drinking\s+water|water\s+gallon|purified\s+water|rice|milk|milo|bread|eggs|vegetable|vegetables|meat|pork|beef|chicken|fish|seafood|fruit|fruits|noodles|instant\s+noodles|canned\s+goods|grocery\s+items|market|restaurant|cafe|coffee|fast\s+food|foodpanda|grabfood|jollibee|mcdonald'?s?|mang\s+inasal|chowking|greenwich|kfc|pizza\s+hut|burger\s+king|wendy'?s|potato\s+corner|7[- ]?eleven|ministop|lawson|food|meal|snack|bakery|panaderia|carinderia|canteen|milk\s+tea|milkshake|soft\s+drink|coke|pepsi|nestle|nido|milo|piattos|skyflakes|fita|oishi)\b/gi,
+        /\b(supermarket|grocery|groceries|sari[- ]?sari|puregold|savemore|alfamart|robinsons\s+(?:supermarket|easy)|metro\s+supermarket|gaisano|bottled\s+water|drinking\s+water|water\s+gallon|purified\s+water|rice|milk|milo|bread|eggs|vegetable|vegetables|meat|pork|beef|chicken|fish|seafood|fruit|fruits|noodles|instant\s+noodles|canned\s+goods|grocery\s+items|market|restaurant|cafe|coffee|fast\s+food|foodpanda|grabfood|jollibee|mcdonald'?s?|mcdo|mang\s+inasal|chowking|greenwich|kfc|pizza\s+hut|burger\s+king|wendy'?s|potato\s+corner|7[- ]?eleven|ministop|lawson|food|meal|snack|bakery|panaderia|carinderia|canteen|milk\s+tea|milkshake|soft\s+drink|coke|pepsi|nestle|nido|milo|piattos|skyflakes|fita|oishi)\b/gi,
       ],
-      merchantPatterns: [/\b(jollibee|mcdonald'?s?|mang\s+inasal|chowking|greenwich|kfc|pizza\s+hut|burger\s+king|puregold|savemore|alfamart|robinsons\s+supermarket|metro\s+supermarket|gaisano|7[- ]?eleven|lawson)\b/gi],
+      merchantPatterns: [/\b(jollibee|mcdonald'?s?|mcdo|mang\s+inasal|chowking|greenwich|kfc|pizza\s+hut|burger\s+king|puregold|savemore|alfamart|robinsons\s+supermarket|metro\s+supermarket|gaisano|7[- ]?eleven|lawson)\b/gi],
     },
   ]
 
@@ -524,7 +570,7 @@ export const parseReceiptText = (text: string): ParsedReceipt => {
   const hasPaymentEvidence = Boolean(transaction_status || /\b(payment confirmation|payment receipt|transaction receipt|reference (?:no|number|id))\b/i.test(full))
   const receipt_type: 'payment' | 'merchant' = hasPaymentEvidence ? 'payment' : 'merchant'
 
-  return { merchant_name, receipt_date, subtotal: null, tax: null, total, items, suggestedCategory, payment_method, bank_name, transaction_status, receipt_type }
+  return { merchant_name, receipt_date, subtotal: null, tax: null, total, items, suggestedCategory, payment_method, bank_name, reference_number, invoice_number, transaction_status, receipt_type }
 }
 
 
@@ -690,6 +736,16 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
   const receipt_date = normalizeDate(
     firstText(['receiptdate', 'transactiondate', 'issuedate', 'invoicedate', 'date', 'datetime', 'timestamp']),
   ) || fallback.receipt_date
+  const reference_number = firstText([
+    'transactionid', 'transactionreference', 'transactionref',
+    'referenceno', 'referencenumber', 'referenceid', 'reference',
+    'paymentreference', 'paymentreferenceno', 'rrn', 'traceid',
+  ]) || fallback.reference_number || ''
+  const invoice_number = firstText([
+    'qrphinvoiceno', 'qrphinvoicenumber', 'qrphinvoice',
+    'invoiceno', 'invoicenumber', 'invoiceid',
+    'receiptnumber', 'receiptno',
+  ]) || fallback.invoice_number || ''
 
   const itemPayload = valuesFor(['items', 'lineitems', 'products', 'purchaseditems']).find(Array.isArray)
   const items: ParsedReceiptItem[] = Array.isArray(itemPayload)
@@ -898,6 +954,8 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
     // or carefully from an unstructured payment receipt. Avoid rescanning
     // the entire QR payload for brand words inside the merchant name.
     bank_name,
+    reference_number,
+    invoice_number,
     transaction_status,
     receipt_type,
   }
