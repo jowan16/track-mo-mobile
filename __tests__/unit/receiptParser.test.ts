@@ -186,6 +186,7 @@ describe('QR payment merchant and provider separation', () => {
     }))
     expect(parsed.merchant_name).toBe("Maya's Bakery")
     expect(parsed.bank_name).toBe('')
+    expect(parsed.payment_method).toBe('')
     expect(parsed.suggestedCategory).toBe('Food & Water')
   })
 
