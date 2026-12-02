@@ -116,6 +116,7 @@ describe('QR Ph terminal payment slips', () => {
     expect(parsed.merchant_name).toBe('MCDO 964 CORDOVASOK1')
     expect(parsed.bank_name).toBe('Maya')
     expect(parsed.payment_channel).toBe('QR Ph')
+    expect(parsed.transaction_type).toBe('SALE')
     expect(parsed.payment_method).toBe('')
     expect(parsed.receipt_date).toBe('2026-12-03')
     expect(parsed.total).toBe(177)
