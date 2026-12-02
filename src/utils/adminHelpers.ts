@@ -98,6 +98,9 @@ export function validateCategoryDraft(draft: CategoryDraft, categories: Existing
   const errors: { name?: string; color?: string; show?: string } = {}
   const name = draft.name.trim()
   if (!name) errors.name = 'Enter a category name.'
+  else if (name.toLowerCase() === 'savings') {
+    errors.name = 'Savings has a separate feature and cannot be an expense category.'
+  }
   else if (name.length > 30) errors.name = 'Name is too long (30 characters max).'
   else if (categories.some((category) => category.id !== draft.id && category.is_active && category.name.trim().toLowerCase() === name.toLowerCase())) {
     errors.name = 'This category already exists. Please enter a different name.'
