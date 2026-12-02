@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { formatReceiptItemNames, parseReceiptQR, parseReceiptText } from '@/services/receiptParser'
+import { formatReceiptItemPrices, parseReceiptQR, parseReceiptText } from '@/services/receiptParser'
 
 describe('receipt parsing', () => {
   it('extracts merchant, date, total, and payment method from OCR text', () => {
@@ -103,8 +103,8 @@ describe('receipt item-only details', () => {
       'CASH 50.00',
       'CHANGE 5.00',
     ].join('\n'))
-    expect(formatReceiptItemNames(parsed.items)).toBe('BIOGESIC × 1\nNEOZEP × 1')
-    expect(formatReceiptItemNames(parsed.items)).not.toMatch(/CASH|TOTAL|DATE|MERCURY/i)
+    expect(formatReceiptItemPrices(parsed.items)).toBe('BIOGESIC — ₱15.00\nNEOZEP — ₱30.00')
+    expect(formatReceiptItemPrices(parsed.items)).not.toMatch(/CASH|TOTAL|DATE|MERCURY/i)
   })
 
   it('recognizes separate quantity, product, and price OCR rows', () => {
@@ -117,8 +117,8 @@ describe('receipt item-only details', () => {
       '20.00',
       'TOTAL 50.00',
     ].join('\n'))
-    expect(formatReceiptItemNames(parsed.items)).toContain('BIOGESIC 500MG × 2')
-    expect(formatReceiptItemNames(parsed.items)).toContain('NEOZEP × 1')
+    expect(formatReceiptItemPrices(parsed.items)).toContain('BIOGESIC 500MG — ₱30.00')
+    expect(formatReceiptItemPrices(parsed.items)).toContain('NEOZEP — ₱20.00')
   })
 
   it('formats structured QR line-item names without transaction metadata', () => {
@@ -131,7 +131,7 @@ describe('receipt item-only details', () => {
         { name: 'Neozep', price: 40 },
       ],
     }))
-    expect(formatReceiptItemNames(draft.items)).toBe('Biogesic × 1\nNeozep × 1')
+    expect(formatReceiptItemPrices(draft.items)).toBe('Biogesic — ₱15.00\nNeozep — ₱40.00')
   })
 
   it('ignores payment summary labels as item names', () => {
@@ -143,7 +143,7 @@ describe('receipt item-only details', () => {
       '2026-12-02',
     ].join('\n'))
     expect(receipt.items).toEqual([])
-    expect(formatReceiptItemNames(receipt.items)).toBe('')
+    expect(formatReceiptItemPrices(receipt.items)).toBe('')
   })
 
   it('keeps actual medicine product names but not amount-paid rows', () => {
@@ -155,7 +155,7 @@ describe('receipt item-only details', () => {
       'Amount Paid: PHP 50.00',
       'CHANGE 5.00',
     ].join('\n'))
-    expect(formatReceiptItemNames(receipt.items)).toBe('BIOGESIC × 1\nNEOZEP × 1')
+    expect(formatReceiptItemPrices(receipt.items)).toBe('BIOGESIC — ₱15.00\nNEOZEP — ₱30.00')
   })
 
   it('rejects the ORDER X @ column heading as an item', () => {
@@ -166,7 +166,7 @@ describe('receipt item-only details', () => {
       'TOTAL 225.00',
       'CASH',
     ].join('\n'))
-    expect(formatReceiptItemNames(draft.items)).toBe('')
+    expect(formatReceiptItemPrices(draft.items)).toBe('')
   })
 
   it('extracts quantities from two-price product rows without keeping their prices', () => {
@@ -177,7 +177,7 @@ describe('receipt item-only details', () => {
       'NEOZEP 3 20.00 60.00',
       'TOTAL 90.00',
     ].join('\n'))
-    expect(formatReceiptItemNames(draft.items)).toBe('BIOGESIC × 2\nNEOZEP × 3')
+    expect(formatReceiptItemPrices(draft.items)).toBe('BIOGESIC — ₱30.00\nNEOZEP — ₱60.00')
   })
 
   it('extracts quantities written before names or with an x suffix', () => {
@@ -187,7 +187,7 @@ describe('receipt item-only details', () => {
       'NEOZEP x3 60.00',
       'TOTAL 90.00',
     ].join('\n'))
-    expect(formatReceiptItemNames(draft.items)).toBe('BIOGESIC × 2\nNEOZEP × 3')
+    expect(formatReceiptItemPrices(draft.items)).toBe('BIOGESIC — ₱30.00\nNEOZEP — ₱60.00')
   })
 
   it('shows structured QR quantities and excludes item prices', () => {
@@ -200,11 +200,41 @@ describe('receipt item-only details', () => {
         { name: 'Neozep', quantity: 3, price: 40, line_total: 120 },
       ],
     }))
-    expect(formatReceiptItemNames(draft.items)).toBe('Biogesic × 2\nNeozep × 3')
+    expect(formatReceiptItemPrices(draft.items)).toBe('Biogesic — ₱30.00\nNeozep — ₱120.00')
+  })
+
+  it('extracts products with whole-peso prices from OCR', () => {
+    const parsed = parseReceiptText([
+      'MERCURY DRUG',
+      'SALES INVOICE',
+      'BIOGESIC 15',
+      'NEOZEP 30',
+      'TOTAL 45.00',
+      'CASH 50.00',
+    ].join('\n'))
+    expect(formatReceiptItemPrices(parsed.items)).toBe('BIOGESIC — ₱15.00\nNEOZEP — ₱30.00')
+  })
+
+  it('extracts product names when OCR places the price on the next line', () => {
+    const parsed = parseReceiptText([
+      'MERCURY DRUG',
+      'OFFICIAL RECEIPT',
+      'BIOGESIC',
+      '15',
+      'NEOZEP',
+      '30',
+      'TOTAL 45.00',
+    ].join('\n'))
+    expect(formatReceiptItemPrices(parsed.items)).toBe('BIOGESIC — ₱15.00\nNEOZEP — ₱30.00')
+  })
+
+  it('never fills products from a total amount or order header', () => {
+    const parsed = parseReceiptText('MERCURY DRUG\nORDER X @\n225\nTOTAL 225.00\nCASH')
+    expect(formatReceiptItemPrices(parsed.items)).toBe('')
   })
 
   it('leaves Receipt Details blank when the scan contains no product names', () => {
     const draft = parseReceiptText('GCash\nPAYMENT SUCCESSFUL\nAmount Paid: PHP 500.00\nReference No: 123456\n2026-12-02')
-    expect(formatReceiptItemNames(draft.items)).toBe('')
+    expect(formatReceiptItemPrices(draft.items)).toBe('')
   })
 })

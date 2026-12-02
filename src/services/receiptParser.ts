@@ -250,33 +250,72 @@ const extractItems = (lines: string[]): ParsedReceiptItem[] => {
     }
   }
 
-  // Do not create guessed item names from arbitrary numbers when no product
-  // label was detected. The review form lets the user correct real OCR text.
+  // Fourth pass: some OCR providers return integer prices (e.g. 15 instead
+  // of 15.00), or break an item name and its price onto separate lines.
+  // Accept only real product labels next to an explicit amount, never headers.
+  const merchantHeader = cleanLine(merchantFromLines(lines)).toLowerCase()
+  const isProductLabel = (label: string) => {
+    const cleaned = cleanLine(label)
+    return isLikelyItemName(cleaned) && cleaned.toLowerCase() !== merchantHeader
+  }
+  const plainPrice = /^(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*(?:\.\d{1,2})?)$/i
+  const productAndPrice = /^(.+?)\s+(?:₱\s*|PHP\s*|P\s*)?(\d[\d,]*(?:\.\d{1,2})?)$/i
+
+  for (let i = 0; i < lines.length; i += 1) {
+    if (totalLine >= 0 && i >= totalLine) break
+    const current = lines[i]
+    if (ignored.test(current) || isPercent(current)) continue
+
+    const inline = current.match(productAndPrice)
+    if (inline && amountTokens(current).length === 0 && isProductLabel(inline[1])) {
+      addSinglePriceItem(inline[1], inline[2])
+      continue
+    }
+
+    const standalone = current.match(plainPrice)
+    if (!standalone || i === 0 || amountTokens(current).length !== 0) continue
+    const prior = lines[i - 1]
+    let quantity = 1
+    let nameIndex = i - 1
+    if (isQuantity(prior)) {
+      quantity = Number(prior.match(/^\d+(?:\.\d+)?/)?.[0] ?? 1)
+      nameIndex -= 1
+    }
+    if (nameIndex >= 0 && isProductLabel(lines[nameIndex])) {
+      addSinglePriceItem(lines[nameIndex], standalone[1], quantity)
+    }
+  }
+
+  // Do not invent product names or prices when OCR failed to recognize them.
   return items
 }
 
-/** Receipt Details shows recognized products and their quantities only. */
-export function formatReceiptItemNames(items: ParsedReceiptItem[]): string {
-  const products = new Map<string, { name: string; quantity: number }>()
+/** Show only detected products and their printed prices in Receipt Details. */
+export function formatReceiptItemPrices(items: ParsedReceiptItem[]): string {
+  const seen = new Set<string>()
+  const lines: string[] = []
+
   for (const item of items) {
     const name = cleanLine(item.item_name || '')
-    // OCR can mistake a receipt's column headings for purchasable products.
+    const price = item.line_total ?? item.unit_price
+    // Never turn order headings or unpriced OCR text into purchased items.
     if (
       !name || name.length > 200 ||
-      /^(?:order|quantity|qty|item|description|price|unit|product|total|amount|payment|cash|change)(?:\s|:|#|@|$)/i.test(name)
+      /^(?:order|quantity|qty|item|description|price|unit|product|total|amount|payment|cash|change)(?:\s|:|#|@|$)/i.test(name) ||
+      typeof price !== 'number' || !Number.isFinite(price) || price <= 0
     ) continue
 
-    const quantity = Number(item.quantity)
-    if (!Number.isFinite(quantity) || quantity <= 0) continue
-    const key = name.toLocaleLowerCase('en')
-    const current = products.get(key)
-    if (current) current.quantity += quantity
-    else products.set(key, { name, quantity })
+    const key = name.toLowerCase() + '|' + price.toFixed(2)
+    if (seen.has(key)) continue
+    seen.add(key)
+
+    const printedPrice = price.toLocaleString('en-PH', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+    lines.push(name + ' — ₱' + printedPrice)
   }
-  return [...products.values()]
-    .map(({ name, quantity }) => `${name} × ${quantity}`)
-    .join('\n')
-    .slice(0, 10000)
+  return lines.join('\n').slice(0, 10000)
 }
 
 const totalFromReceiptLines = (lines: string[]) => {

@@ -28,7 +28,7 @@ import { CategoryIcon } from '@/components/CategoryIcon'
 import { queryPages } from '@/services/queryPages'
 import { supabase, withValidSession } from '@/services/supabase'
 import { validateReceiptRoute } from '@/services/receiptValidation'
-import { formatReceiptItemNames } from '@/services/receiptParser'
+import { formatReceiptItemPrices } from '@/services/receiptParser'
 import { ReceiptValidationPopup } from '@/components/ReceiptValidationPopup'
 import {
   cleanAmount,
@@ -524,10 +524,10 @@ export default function ExpensesScreen() {
         // Match the OCR suggestion against the user's active, selected categories.
         // The form remains editable if no matching category is available.
         const category = findReceiptCategory(availableCategories, draft.suggestedCategory, params.receiptRawText || '')
-        // Receipt Details displays recognized product names and quantities only.
+        // Receipt Details displays recognized product names and prices only.
         // Raw OCR is preserved separately in receiptContext for audit/storage.
         const source = params.receiptSource === 'qr' ? 'qr' : 'image'
-        const note = formatReceiptItemNames(draft.items)
+        const note = formatReceiptItemPrices(draft.items)
 
         setEditing(null)
         setReceiptContext({
@@ -1375,7 +1375,7 @@ export default function ExpensesScreen() {
                     style={[styles.input, styles.noteInput, styles.receiptDetailsInput]}
                     value={form.note}
                     onChangeText={(value) => updateForm({ note: value.slice(0, 10000) })}
-                    placeholder={'Purchased items (e.g. Biogesic × 2\nNeozep × 1). Edit if needed.'}
+                    placeholder={'Enter purchased items and prices, one per line.'}
                     placeholderTextColor="#84908b"
                     multiline
                     textAlignVertical="top"
@@ -1385,7 +1385,11 @@ export default function ExpensesScreen() {
                   {fieldErrors.note ? (
                     <Text style={styles.fieldError}>{fieldErrors.note}</Text>
                   ) : null}
-                  <Text style={styles.fieldHint}>Purchased product names and quantities only, one per line. Check and correct the scan before saving.</Text>
+                  <Text style={styles.fieldHint}>
+                    {form.note.trim()
+                      ? 'Purchased items and their prices only. Review the OCR results before saving.'
+                      : 'No purchased items or prices were detected. Try rescanning a clearer receipt or enter them manually.'}
+                  </Text>
                   <Text style={styles.characterCount}>{form.note.length}/10000 characters</Text>
 
                   {/* PAYMENT METHOD remains available after receipt details */}

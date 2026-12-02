@@ -134,6 +134,7 @@ export default function ScanReceiptScreen() {
       const baseDraft = textDraft ?? qrDraft!
       const draft = {
         ...baseDraft,
+        items: textDraft?.items.length ? textDraft.items : qrDraft?.items ?? [],
         merchant_name: textDraft?.merchant_name || qrDraft?.merchant_name || '',
         receipt_date: textDraft?.receipt_date || qrDraft?.receipt_date || '',
         total: textDraft?.total ?? qrDraft?.total ?? null,
