@@ -152,9 +152,14 @@ const merchantFromLines = (lines: string[]) => {
   }
 
   // Prefer explicit payees on mobile banking / e-wallet receipt screenshots.
+  // "MERCHANT ID", "STORE CODE", etc. identify terminals/accounts, not the
+  // business name. Never treat the text after those labels as a payee.
   const payeeLabel = /^(?:merchant(?:\s+name)?|store(?:\s+name)?|business(?:\s+name)?|seller(?:\s+name)?|recipient(?:\s+name)?|receiver(?:\s+name)?|beneficiary(?:\s+name)?|payee(?:\s+name)?|paid\s+to|sent\s+to|transfer(?:red)?\s+to|pay(?:ment)?\s+to)\b\s*[:#-]?\s*(.*)$/i
+  const payeeMetadataLabel = /^(?:merchant|store|business|seller|recipient|receiver|beneficiary|payee)\s+(?:id|no\.?|number|code|reference|account|terminal|type|category|address)\b/i
   for (let i = 0; i < lines.length; i += 1) {
-    const labeled = cleanLine(lines[i]).match(payeeLabel)
+    const labelLine = cleanLine(lines[i])
+    if (payeeMetadataLabel.test(labelLine)) continue
+    const labeled = labelLine.match(payeeLabel)
     if (!labeled) continue
     const onSameLine = usableMerchant(labeled[1])
     if (onSameLine) return onSameLine
