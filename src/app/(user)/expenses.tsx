@@ -37,6 +37,7 @@ import {
 
 type Category = {
   id: number
+  slug: string
   name: string
   icon: string
   color: string
@@ -317,7 +318,7 @@ export default function ExpensesScreen() {
       // after a category is removed from the user's tracked selection.
       const allCategories = (categoriesResult.data ?? []) as Category[]
       const trackedCategories = allCategories.filter(
-        (category) => category.is_active && selectedIds.has(category.id) && category.name.toLowerCase() !== 'savings',
+        (category) => category.is_active && selectedIds.has(category.id) && category.slug !== 'savings',
       )
 
       const trackedIds = new Set(
