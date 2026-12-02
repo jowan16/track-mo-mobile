@@ -151,7 +151,7 @@ export default function SavingsScreen() {
       setNoteError('')
       await load()
       Alert.alert('Saved', 'Your contribution has been added to your savings history.')
-    } catch (err) {
+    } catch {
       setFormError('Unable to save this contribution. Check your details and try again.')
     } finally {
       setSaving(false)
@@ -173,7 +173,7 @@ export default function SavingsScreen() {
             try {
               await deleteSavingsContribution(profile.id, item.id)
               await load()
-            } catch (err) {
+            } catch {
               Alert.alert('Delete failed', 'Unable to delete this contribution. Please try again.')
             }
           },
