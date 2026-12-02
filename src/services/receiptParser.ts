@@ -724,11 +724,91 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
     : /bank|transfer/i.test(firstText(['paymentmethod', 'paymenttype', 'tendertype'])) ? 'Bank transfer'
     : fallback.payment_method
 
-  const categorySource = parseReceiptText([
+  // QR Ph / EMVCo tag 52 and structured QR payment receipts can include
+  // merchant category information even if the receipt has no item list.
+  // Do not infer the purchase category from the bank or payment-app name.
+  const merchantCategoryCode = firstText([
+    'merchantcategorycode', 'merchantcategoryid', 'mcc', 'mcccode',
+  ])
+  const mccToExpenseCategory: Record<string, string> = {
+    // Grocers, food merchants and restaurants
+    '5411': 'Food & Water', '5422': 'Food & Water',
+    '5441': 'Food & Water', '5451': 'Food & Water',
+    '5462': 'Food & Water', '5499': 'Food & Water',
+    '5811': 'Food & Water', '5812': 'Food & Water',
+    '5813': 'Food & Water', '5814': 'Food & Water',
+    // Drugstores and healthcare
+    '5912': 'Medicine', '8011': 'Medicine',
+    '8021': 'Medicine', '8041': 'Medicine',
+    '8042': 'Medicine', '8043': 'Medicine',
+    '8049': 'Medicine', '8062': 'Medicine',
+    '8099': 'Medicine',
+    // General retail
+    '5300': 'Shopping', '5310': 'Shopping',
+    '5311': 'Shopping', '5331': 'Shopping',
+    '5399': 'Shopping', '5611': 'Shopping',
+    '5621': 'Shopping', '5631': 'Shopping',
+    '5641': 'Shopping', '5651': 'Shopping',
+    '5661': 'Shopping', '5691': 'Shopping',
+    '5699': 'Shopping', '5732': 'Shopping',
+    '5941': 'Shopping', '5942': 'Shopping',
+    '5943': 'Shopping',
+    // Commuting, transport and fuel
+    '4111': 'Transportation', '4112': 'Transportation',
+    '4121': 'Transportation', '4131': 'Transportation',
+    '4789': 'Transportation', '5541': 'Transportation',
+    '5542': 'Transportation', '7523': 'Transportation',
+    // Utility bills
+    '4814': 'Bills & Utilities', '4900': 'Bills & Utilities',
+    // Cinemas, leisure and recreation
+    '7832': 'Entertainment', '7911': 'Entertainment',
+    '7922': 'Entertainment', '7932': 'Entertainment',
+    '7941': 'Entertainment', '7994': 'Entertainment',
+    '7996': 'Entertainment',
+    // Rental agents
+    '6513': 'Rent',
+  }
+
+  const explicitCategoryText = firstText([
+    'expensecategory', 'purchasecategory',
+    'merchantcategory', 'merchantcategoryname',
+    'businesscategory', 'businesscategoryname',
+    'category', 'categoryname', 'categorylabel',
+    'merchanttype', 'businesstype', 'storetype', 'industry',
+  ])
+
+  const classifyCategoryText = (value: string): string => {
+    const label = value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    if (!label) return 'Others'
+    if (/\b(pharmacy|pharmaceutical|medicine|medicines|health|healthcare|medical|drugstore)\b/.test(label)) return 'Medicine'
+    if (/\b(food|water|grocery|groceries|dining|restaurant|restaurants|cafe|cafeteria|bakery|fast food|supermarket|beverages)\b/.test(label)) return 'Food & Water'
+    if (/\b(utilities|utility|electricity|internet|telecom|bill payment|bills)\b/.test(label)) return 'Bills & Utilities'
+    if (/\b(transport|transportation|commute|taxi|fuel|gas station|petroleum|travel)\b/.test(label)) return 'Transportation'
+    if (/\b(entertainment|cinema|movies|gaming|leisure|recreation)\b/.test(label)) return 'Entertainment'
+    if (/\b(rent|rental|housing|landlord|lease)\b/.test(label)) return 'Rent'
+    if (/\b(shopping|shop|retail|clothing|fashion|apparel|department store|general merchandise)\b/.test(label)) return 'Shopping'
+    return 'Others'
+  }
+
+  // Names and purchased items are useful evidence; an opaque QR string and
+  // the payment provider alone are not evidence of what was purchased.
+  const categoryFromMerchant = parseReceiptText([
     merchant_name,
     ...items.map((item) => item.item_name),
-    raw,
-  ].join('\n'))
+  ].join('\n')).suggestedCategory
+
+  const suggestedCategory =
+    mccToExpenseCategory[merchantCategoryCode] ??
+    (() => {
+      const explicit = classifyCategoryText(explicitCategoryText)
+      if (explicit !== 'Others') return explicit
+      if (categoryFromMerchant !== 'Others') return categoryFromMerchant
+      // Preserve text-receipt classification for QR payloads that themselves
+      // contain a printed receipt, but not for opaque bank payment URLs.
+      return /^https?:\/\//i.test(raw) || /^\d{8,}/.test(raw)
+        ? 'Others'
+        : fallback.suggestedCategory
+    })()
 
   // Only classify a QR as a bank/payment confirmation when transaction evidence
   // is present. A merchant's QR code used to receive payment remains a merchant.
@@ -757,7 +837,7 @@ export const parseReceiptQR = (payload: string): ParsedReceipt => {
     tax: firstMoney(['tax', 'vat', 'taxamount', 'vatamount']) ?? fallback.tax,
     total,
     items: items.length ? items : fallback.items,
-    suggestedCategory: categorySource.suggestedCategory,
+    suggestedCategory,
     payment_method,
     bank_name: bank_name || detectPaymentProvider(raw),
     transaction_status,
