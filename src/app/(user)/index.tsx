@@ -22,6 +22,7 @@ import { useAuth } from '@/context/AuthContext'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { supabase, withValidSession } from '@/services/supabase'
 import { listSavingsContributions } from '@/services/savings'
+import { isSavingsExpenseCategory } from '@/utils/categoryHelpers'
 import { queryPages } from '@/services/queryPages'
 import { UserPageHeader } from '@/components/user-navigation'
 
@@ -549,8 +550,7 @@ export default function UserDashboard() {
   // categories or legacy monthly budgets. Keep those records untouched, but
   // show only real expense categories in Spending by Category and budget health.
   const expenseCategories = data.categories.filter((category) =>
-    category.slug?.trim().toLowerCase() !== 'savings' &&
-    category.name.trim().toLowerCase() !== 'savings',
+    !isSavingsExpenseCategory(category),
   )
   const expenseCategoryIds = new Set(expenseCategories.map((category) => category.id))
   const expenseBudgets = data.budgets.filter((budget) =>
@@ -629,7 +629,7 @@ export default function UserDashboard() {
   // ------------------------------------------------
 
   const pickerOptions = availableCategories.filter(
-    (category) => category.is_active && category.show_in_picker && category.slug !== 'savings',
+    (category) => category.is_active && category.show_in_picker && !isSavingsExpenseCategory(category),
   )
 
   const openCategoryPicker = () => {
