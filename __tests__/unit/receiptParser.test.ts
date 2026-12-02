@@ -146,6 +146,19 @@ describe('receipt item-only details', () => {
     expect(formatReceiptItemPrices(receipt.items)).toBe('')
   })
 
+  it('keeps the pharmacy merchant separate from a single-word product', () => {
+    const parsed = parseReceiptText([
+      'MERCURY DRUG',
+      'BIOGESIC 15.00',
+      'NEOZEP 30.00',
+      'TOTAL PHP 45.00',
+    ].join('\n'))
+
+    expect(formatReceiptItemPrices(parsed.items)).toBe(
+      'BIOGESIC — ₱15.00\nNEOZEP — ₱30.00',
+    )
+  })
+
   it('keeps actual medicine product names but not amount-paid rows', () => {
     const receipt = parseReceiptText([
       'MERCURY DRUG',
