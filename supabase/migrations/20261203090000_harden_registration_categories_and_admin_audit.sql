@@ -119,3 +119,149 @@ begin
   );
 end;
 $function$;
+
+
+-- Category writes and their audit records are also atomic. These RPCs are
+-- restricted to active admins and accept only global/default categories.
+create or replace function public.admin_save_default_category(
+  p_category_id bigint,
+  p_name text,
+  p_slug text,
+  p_icon text,
+  p_color text,
+  p_bg text,
+  p_show_in_picker boolean,
+  p_sort_order integer
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_category_id bigint;
+  v_actor_id uuid := (select auth.uid());
+  v_actor_name text;
+  v_name text := btrim(coalesce(p_name, ''));
+begin
+  if not public.is_admin() then
+    raise exception 'Admin access required';
+  end if;
+
+  if v_name = '' or char_length(v_name) > 30
+     or lower(v_name) = 'savings'
+     or p_icon is null or p_icon = ''
+     or p_color !~ '^#[0-9A-Fa-f]{6}$'
+     or p_bg is null or p_show_in_picker is null then
+    raise exception 'Invalid category details';
+  end if;
+
+  if p_category_id is null then
+    if p_slug is null or p_slug = '' or p_sort_order is null then
+      raise exception 'Invalid category details';
+    end if;
+
+    insert into public.categories
+      (slug, name, icon, color, bg, show_in_picker, sort_order, user_id, is_active)
+    values
+      (p_slug, v_name, p_icon, upper(p_color), p_bg, p_show_in_picker, p_sort_order, null, true)
+    returning id into v_category_id;
+  else
+    update public.categories
+    set name = v_name,
+        icon = p_icon,
+        color = upper(p_color),
+        bg = p_bg,
+        show_in_picker = p_show_in_picker
+    where id = p_category_id
+      and user_id is null
+      and is_active = true
+    returning id into v_category_id;
+
+    if v_category_id is null then
+      raise exception 'Category not found';
+    end if;
+  end if;
+
+  select coalesce(nullif(full_name, ''), email)
+    into v_actor_name
+  from public.profiles
+  where id = v_actor_id;
+
+  insert into public.audit_log (actor_id, actor_name, action)
+  values (
+    v_actor_id,
+    v_actor_name,
+    case when p_category_id is null then 'Added category "' else 'Updated category "' end
+      || v_name || '"'
+  );
+
+  return v_category_id;
+end;
+$function$;
+
+create or replace function public.admin_soft_delete_default_category(
+  p_category_id bigint
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_category_name text;
+  v_is_active boolean;
+  v_show_in_picker boolean;
+  v_remaining_visible bigint;
+  v_actor_id uuid := (select auth.uid());
+  v_actor_name text;
+begin
+  if not public.is_admin() then
+    raise exception 'Admin access required';
+  end if;
+
+  select name, is_active, show_in_picker
+    into v_category_name, v_is_active, v_show_in_picker
+  from public.categories
+  where id = p_category_id and user_id is null
+  for update;
+
+  if not found then
+    raise exception 'Category not found';
+  end if;
+
+  if v_is_active and v_show_in_picker then
+    select count(*) into v_remaining_visible
+    from public.categories
+    where user_id is null
+      and is_active = true
+      and show_in_picker = true
+      and id <> p_category_id;
+
+    if v_remaining_visible = 0 then
+      raise exception 'At least one category must remain visible in the picker';
+    end if;
+  end if;
+
+  update public.categories
+  set is_active = false
+  where id = p_category_id and user_id is null;
+
+  select coalesce(nullif(full_name, ''), email)
+    into v_actor_name
+  from public.profiles
+  where id = v_actor_id;
+
+  insert into public.audit_log (actor_id, actor_name, action)
+  values (
+    v_actor_id,
+    v_actor_name,
+    'Deleted category "' || v_category_name || '" (soft delete)'
+  );
+end;
+$function$;
+
+revoke all on function public.admin_save_default_category(bigint, text, text, text, text, text, boolean, integer) from public, anon;
+grant execute on function public.admin_save_default_category(bigint, text, text, text, text, text, boolean, integer) to authenticated;
+revoke all on function public.admin_soft_delete_default_category(bigint) from public, anon;
+grant execute on function public.admin_soft_delete_default_category(bigint) to authenticated;
