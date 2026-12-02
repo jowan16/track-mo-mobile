@@ -3,7 +3,7 @@ import { useAppTheme } from '@/context/ThemeContext'
 
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   AppState,
   Modal,
@@ -561,9 +561,8 @@ export default function UserDashboard() {
     0,
   )
 
-  const budgetedCategoryIds = useMemo(
-    () => new Set(expenseBudgets.map((budget) => budget.category_id)),
-    [data.budgets, data.categories],
+  const budgetedCategoryIds = new Set(
+    expenseBudgets.map((budget) => budget.category_id),
   )
 
   // Budget Remaining only subtracts spending in categories that have an
