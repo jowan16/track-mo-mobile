@@ -149,6 +149,12 @@ function findReceiptCategory(
   })
   if (textMatch) return textMatch
 
+  // When the QR gives a specific category that the user has not enabled,
+  // do not silently select Others. They should choose a tracked category.
+  if (suggested && !['other', 'others', 'miscellaneous'].includes(suggested)) {
+    return null
+  }
+
   // If the receipt cannot be confidently classified, use the user's
   // catch-all category when it is enabled in their category picker.
   return categories.find((category) =>
@@ -1490,6 +1496,12 @@ export default function ExpensesScreen() {
                   !availableCategories.some((category) => category.id === editing.category_id) ? (
                     <Text style={styles.fieldHint}>
                       This expense uses a category you no longer track. You can keep it unchanged or choose a currently tracked category.
+                    </Text>
+                  ) : null}
+                  {receiptContext && receiptContext.draft.suggestedCategory !== 'Others' &&
+                    !findReceiptCategory(availableCategories, receiptContext.draft.suggestedCategory) ? (
+                    <Text style={styles.fieldHint}>
+                      Suggested category: {receiptContext.draft.suggestedCategory}. This category is not in your tracked categories. Enable it in your category settings or choose an available category.
                     </Text>
                   ) : null}
                   {availableCategories.length === 0 ? (
