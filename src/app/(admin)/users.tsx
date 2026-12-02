@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -266,7 +267,7 @@ export default function AdminUsersScreen() {
           })}
         </View>
         <View style={styles.searchWrap}>
-          <Text style={styles.searchIcon}>⌕</Text>
+          <AppIcon name="search" color={styles.searchIcon.color} size={18} />
           <TextInput value={search} onChangeText={(value) => { setSearch(value); setPage(0) }}
             placeholder="Search by name or email" placeholderTextColor="#6B7A75"
             style={styles.search} autoCapitalize="none" returnKeyType="search"
@@ -274,7 +275,7 @@ export default function AdminUsersScreen() {
           {search.length > 0 ? (
             <Pressable onPress={() => { setSearch(''); setPage(0) }} style={styles.clearSearch}
               accessibilityRole="button" accessibilityLabel="Clear search">
-              <Text style={styles.clearSearchText}>×</Text>
+              <AppIcon name="close" color={styles.clearSearchText.color} size={18} />
             </Pressable>
           ) : null}
         </View>
@@ -311,7 +312,7 @@ export default function AdminUsersScreen() {
         </View>
       ) : visibleAccounts.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyIcon}>⌕</Text>
+          <AppIcon name="search" color={styles.emptyIcon.color} size={30} />
           <Text style={styles.emptyTitle}>No accounts found</Text>
           <Text style={styles.emptyText}>Try another name or email search.</Text>
         </View>
@@ -360,14 +361,14 @@ export default function AdminUsersScreen() {
                 <Pressable style={({ pressed }) => [styles.dangerAction, pressed && styles.actionPressed]}
                   onPress={() => askAction('suspend', account)} accessibilityRole="button"
                   accessibilityLabel={'Suspend ' + (account.full_name || account.email || 'account')}>
-                  <Text style={styles.dangerActionIcon}>⊘</Text>
+                  <AppIcon name="suspend" color={styles.dangerActionIcon.color} size={18} />
                   <Text style={styles.dangerActionText}>Suspend</Text>
                 </Pressable>
               ) : (
                 <Pressable style={({ pressed }) => [styles.successAction, pressed && styles.actionPressed]}
                   onPress={() => askAction('reactivate', account)} accessibilityRole="button"
                   accessibilityLabel={'Reactivate ' + (account.full_name || account.email || 'account')}>
-                  <Text style={styles.successActionIcon}>↻</Text>
+                  <AppIcon name="refresh" color={styles.successActionIcon.color} size={18} />
                   <Text style={styles.successActionText}>Reactivate</Text>
                 </Pressable>
               )}
@@ -382,13 +383,13 @@ export default function AdminUsersScreen() {
             <Pressable onPress={() => setPage((current) => Math.max(0, current - 1))}
               disabled={page === 0} style={[styles.pageButton, page === 0 && styles.pageButtonDisabled]}
               accessibilityRole="button" accessibilityLabel="Previous page">
-              <Text style={[styles.pageButtonText, page === 0 && styles.pageButtonTextDisabled]}>‹</Text>
+              <AppIcon name="back" color={page === 0 ? styles.pageButtonTextDisabled.color : styles.pageButtonText.color} size={18} />
             </Pressable>
             <Text style={styles.pageNumber}>{page + 1} / {pageCount}</Text>
             <Pressable onPress={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
               disabled={page >= pageCount - 1} style={[styles.pageButton, page >= pageCount - 1 && styles.pageButtonDisabled]}
               accessibilityRole="button" accessibilityLabel="Next page">
-              <Text style={[styles.pageButtonText, page >= pageCount - 1 && styles.pageButtonTextDisabled]}>›</Text>
+              <AppIcon name="forward" color={page >= pageCount - 1 ? styles.pageButtonTextDisabled.color : styles.pageButtonText.color} size={18} />
             </Pressable>
           </View>
         </View>
@@ -398,7 +399,7 @@ export default function AdminUsersScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.modalIconWrap}>
-              <Text style={styles.modalIcon}>{pending?.kind === 'suspend' ? '!' : '✓'}</Text>
+              <AppIcon name={pending?.kind === 'suspend' ? 'warning' : 'check'} color={styles.modalIcon.color} size={22} />
             </View>
             <Text style={styles.modalTitle}>{pending?.kind === 'suspend' ? 'Suspend this account?' : 'Reactivate this account?'}</Text>
             <Text style={styles.modalMessage}>

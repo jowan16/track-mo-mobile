@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useCallback, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
@@ -116,7 +117,10 @@ export default function AdminOverviewScreen() {
         >
           {loading
             ? <ActivityIndicator size="small" color={adminColors.primary} />
-            : <Text style={styles.refreshText}>↻ Refresh</Text>}
+            : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="refresh" color={styles.refreshText.color} size={16} />
+              <Text style={styles.refreshText}>Refresh</Text>
+            </View>}
         </Pressable>
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}

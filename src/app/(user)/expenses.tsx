@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 
@@ -176,22 +177,6 @@ function shortDate(value: string) {
     month: 'short',
     day: 'numeric',
   })
-}
-
-function categorySymbol(icon: string) {
-  const symbols: Record<string, string> = {
-    bus: '↔',
-    'plus-square': '+',
-    utensils: '♨',
-    zap: 'ϟ',
-    play: '▶',
-    'shopping-bag': '▣',
-    home: '⌂',
-    coins: '◉',
-    'piggy-bank': '●',
-  }
-
-  return symbols[icon] ?? '●'
 }
 
 function emptyForm(): ExpenseForm {
@@ -899,7 +884,7 @@ export default function ExpensesScreen() {
             onPress={openAdd}
             accessibilityRole="button"
           >
-            <Text style={styles.expenseActionIcon}>＋</Text>
+            <AppIcon name="add" color={styles.expenseActionIcon.color} size={20} />
             <Text style={styles.expenseActionTitle}>Add Expense</Text>
             <Text style={styles.expenseActionDescription}>
               Record an expense manually
@@ -911,7 +896,7 @@ export default function ExpensesScreen() {
             onPress={() => router.push('/(user)/scan-receipt')}
             accessibilityRole="button"
           >
-            <Text style={styles.expenseActionIcon}>▧</Text>
+            <AppIcon name="scan-receipt" color={styles.expenseActionIcon.color} size={20} />
             <Text style={styles.expenseActionTitle}>Scan Receipts</Text>
             <Text style={styles.expenseActionDescription}>
               Scan or upload a receipt
@@ -949,7 +934,7 @@ export default function ExpensesScreen() {
         {/* SEARCH */}
 
         <View style={styles.searchContainer}>
-          <Text style={styles.searchIcon}>⌕</Text>
+          <AppIcon name="search" color={styles.searchIcon.color} size={18} />
 
           <TextInput
             style={styles.searchInput}
@@ -961,8 +946,8 @@ export default function ExpensesScreen() {
           />
 
           {search.length > 0 ? (
-            <Pressable accessibilityRole="button" onPress={() => setSearch('')}>
-              <Text style={styles.clearSearch}>×</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear expense search" hitSlop={10} onPress={() => setSearch('')}>
+              <AppIcon name="close" color={styles.clearSearch.color} size={18} />
             </Pressable>
           ) : null}
         </View>
@@ -1097,9 +1082,10 @@ export default function ExpensesScreen() {
                       <Text style={styles.expenseAmount}>
                         -{peso(expense.amount)}
                       </Text>
-                      <Text style={styles.expandHint}>
-                        {expanded ? 'Hide details －' : 'View details ＋'}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <AppIcon name={expanded ? "remove" : "add"} color={styles.expandHint.color} size={16} />
+                        <Text style={styles.expandHint}>{expanded ? 'Hide details' : 'View details'}</Text>
+                      </View>
                     </View>
                   </Pressable>
 
@@ -1141,14 +1127,20 @@ export default function ExpensesScreen() {
                           style={styles.editButton}
                           onPress={() => openEdit(expense)}
                         >
-                          <Text style={styles.editButtonText}>✎ Edit</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <AppIcon name="edit" color={styles.editButtonText.color} size={16} />
+                            <Text style={styles.editButtonText}>Edit</Text>
+                          </View>
                         </Pressable>
 
                         <Pressable accessibilityRole="button"
                           style={styles.archiveButton}
                           onPress={() => archiveExpense(expense)}
                         >
-                          <Text style={styles.archiveButtonText}>▣ Archive</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <AppIcon name="archive" color={styles.archiveButtonText.color} size={16} />
+                            <Text style={styles.archiveButtonText}>Archive</Text>
+                          </View>
                         </Pressable>
                       </View>
                     </View>
@@ -1174,6 +1166,7 @@ export default function ExpensesScreen() {
 
             <View style={styles.paginationControls}>
               <Pressable accessibilityRole="button"
+                accessibilityLabel="Previous expense page"
                 disabled={currentPage <= 1}
                 style={[
                   styles.pageButton,
@@ -1181,7 +1174,7 @@ export default function ExpensesScreen() {
                 ]}
                 onPress={() => setPage((value) => Math.max(1, value - 1))}
               >
-                <Text style={styles.pageButtonText}>‹</Text>
+                <AppIcon name="back" color={styles.pageButtonText.color} size={18} />
               </Pressable>
 
               <Text style={styles.pageNumber}>
@@ -1189,6 +1182,7 @@ export default function ExpensesScreen() {
               </Text>
 
               <Pressable accessibilityRole="button"
+                accessibilityLabel="Next expense page"
                 disabled={currentPage >= totalPages}
                 style={[
                   styles.pageButton,
@@ -1198,7 +1192,7 @@ export default function ExpensesScreen() {
                   setPage((value) => Math.min(totalPages, value + 1))
                 }
               >
-                <Text style={styles.pageButtonText}>›</Text>
+                <AppIcon name="forward" color={styles.pageButtonText.color} size={18} />
               </Pressable>
             </View>
           </View>
@@ -1245,9 +1239,10 @@ export default function ExpensesScreen() {
               <Pressable accessibilityRole="button"
                 onPress={closeForm}
                 disabled={saving}
+                accessibilityLabel="Close expense form"
                 style={styles.closeButton}
               >
-                <Text style={styles.closeButtonText}>×</Text>
+                <AppIcon name="close" color={styles.closeButtonText.color} size={22} />
               </Pressable>
             </View>
 
@@ -1303,7 +1298,7 @@ export default function ExpensesScreen() {
                               <CategoryIcon icon={category.icon} color={category.color || COLORS.brand} size={26} />
                             </View>
                             <Text style={[styles.categoryChoiceText, active && styles.categoryChoiceTextActive]}>{category.name}</Text>
-                            {active ? <Text style={styles.selectedCheck}>✓</Text> : null}
+                            {active ? <AppIcon name="check" color={styles.selectedCheck.color} size={15} /> : null}
                           </Pressable>
                         )
                       })}
@@ -1449,7 +1444,7 @@ export default function ExpensesScreen() {
                               <CategoryIcon icon={category.icon} color={category.color || COLORS.brand} size={26} />
                             </View>
                             <Text style={[styles.categoryChoiceText, active && styles.categoryChoiceTextActive]}>{category.name}</Text>
-                            {active ? <Text style={styles.selectedCheck}>✓</Text> : null}
+                            {active ? <AppIcon name="check" color={styles.selectedCheck.color} size={15} /> : null}
                           </Pressable>
                         )
                       })}
@@ -1504,9 +1499,10 @@ export default function ExpensesScreen() {
               {/* BUDGET CHECK */}
 
               <View style={styles.budgetCheckCard}>
-                <Text style={styles.budgetCheckTitle}>
-                  ◉ Budget Check
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <AppIcon name="target" color={styles.budgetCheckTitle.color} size={16} />
+                  <Text style={styles.budgetCheckTitle}>Budget Check</Text>
+                </View>
 
                 {projectedBudget === null ? (
                   <Text style={styles.budgetCheckDescription}>
@@ -1527,9 +1523,10 @@ export default function ExpensesScreen() {
 
               {budgetWarning ? (
                 <View style={styles.warningCard}>
-                  <Text style={styles.warningTitle}>
-                    ⚠ Budget Warning
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <AppIcon name="warning" color={styles.warningTitle.color} size={16} />
+                    <Text style={styles.warningTitle}>Budget Warning</Text>
+                  </View>
 
                   <Text style={styles.warningDescription}>
                     This expense will bring{' '}
@@ -1917,10 +1914,6 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  categorySymbol: {
-    fontSize: 21,
-    fontWeight: '800',
   },
   expenseContent: {
     flex: 1,

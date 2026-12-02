@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
@@ -132,9 +133,7 @@ export default function VerifyEmailScreen() {
 
         <View style={styles.card}>
           <View style={[styles.statusIcon, isSuccess ? styles.successIcon : styles.errorIcon]}>
-            <Text style={[styles.statusIconText, isSuccess ? styles.successIconText : styles.errorIconText]}>
-              {isSuccess ? '✓' : '!'}
-            </Text>
+            <AppIcon name={isSuccess ? "check" : "error"} color={isSuccess ? styles.successIconText.color : styles.errorIconText.color} size={28} />
           </View>
 
           <Text style={styles.eyebrow}>{isSuccess ? 'EMAIL VERIFICATION COMPLETE' : 'EMAIL VERIFICATION'}</Text>
@@ -227,7 +226,6 @@ const styles = StyleSheet.create({
   },
   successIcon: { backgroundColor: 'rgba(59,232,171,0.14)', borderWidth: 1, borderColor: 'rgba(59,232,171,0.35)' },
   errorIcon: { backgroundColor: 'rgba(180,35,24,0.18)', borderWidth: 1, borderColor: 'rgba(253,162,155,0.4)' },
-  statusIconText: { fontSize: 40, fontWeight: '900' },
   successIconText: { color: '#6FF0C2' },
   errorIconText: { color: '#FDA29B' },
   eyebrow: {

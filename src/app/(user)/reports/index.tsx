@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -415,6 +416,7 @@ export default function ReportsScreen() {
 
         <View style={styles.periodRow}>
           <Pressable accessibilityRole="button"
+            accessibilityLabel="Previous report period"
             style={styles.periodButton}
             onPress={() => {
               if (mode === 'weekly') {
@@ -435,10 +437,11 @@ export default function ReportsScreen() {
               }
             }}
           >
-            <Text style={styles.periodArrow}>‹</Text>
+            <AppIcon name="back" color={styles.periodArrow.color} size={20} />
           </Pressable>
           <Text style={styles.periodText}>{periodName}</Text>
           <Pressable accessibilityRole="button"
+            accessibilityLabel="Next report period"
             style={styles.periodButton}
             onPress={() => {
               if (mode === 'weekly') {
@@ -459,7 +462,7 @@ export default function ReportsScreen() {
               }
             }}
           >
-            <Text style={styles.periodArrow}>›</Text>
+            <AppIcon name="forward" color={styles.periodArrow.color} size={20} />
           </Pressable>
         </View>
 
@@ -489,7 +492,10 @@ export default function ReportsScreen() {
                 accessibilityRole="button"
                 style={{ paddingVertical: 10 }}
               >
-                <Text style={styles.link}>View savings history ›</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <AppIcon name="forward" color={styles.link.color} size={16} />
+                  <Text style={styles.link}>View savings history</Text>
+                </View>
               </Pressable>
             </View>
 

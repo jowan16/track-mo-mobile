@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import { useState } from 'react'
@@ -159,7 +160,7 @@ export default function ScanReceiptScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.intro}>
           <View style={styles.introIcon}>
-            <Text style={styles.introIconText}>✦</Text>
+            <AppIcon name="scan-receipt" color={styles.introIconText.color} size={28} />
           </View>
           <Text style={styles.title}>Turn receipts into expenses</Text>
           <Text style={styles.description}>
@@ -176,14 +177,20 @@ export default function ScanReceiptScreen() {
             onPress={() => void chooseImage('camera')}
             disabled={processing}
           >
-            <Text style={styles.primaryText}>▣  Take a Photo / Scan QR</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="camera" color={styles.primaryText.color} size={16} />
+              <Text style={styles.primaryText}>Take a Photo / Scan QR</Text>
+            </View>
           </Pressable>
           <Pressable accessibilityRole="button"
             style={[styles.secondaryButton, processing && styles.disabled]}
             onPress={() => void chooseImage('gallery')}
             disabled={processing}
           >
-            <Text style={styles.secondaryText}>▧  Upload from Gallery</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="gallery" color={styles.secondaryText.color} size={16} />
+              <Text style={styles.secondaryText}>Upload from Gallery</Text>
+            </View>
           </Pressable>
 
           <Text style={styles.hint}>JPG or PNG · Maximum 10 MB · Crop before scanning · QR receipt codes supported</Text>

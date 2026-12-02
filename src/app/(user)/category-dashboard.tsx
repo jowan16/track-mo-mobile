@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/AppIcon'
 // ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import { router } from 'expo-router'
@@ -28,18 +29,6 @@ type Category = {
   is_active: boolean
   show_in_picker: boolean
   sort_order: number
-}
-
-const CATEGORY_SYMBOLS: Record<string, string> = {
-  bus: '↔',
-  'plus-square': '+',
-  utensils: '♨',
-  zap: 'ϟ',
-  play: '▶',
-  'shopping-bag': '▣',
-  home: '⌂',
-  coins: '◉',
-  'piggy-bank': '●',
 }
 
 const HINTS: Record<string, string> = {
@@ -235,7 +224,6 @@ export default function CategoryDashboardScreen() {
             <View style={styles.grid}>
               {categories.map((category) => {
                 const selected = selectedIds.has(category.id)
-                const symbol = CATEGORY_SYMBOLS[category.icon] ?? '●'
 
                 return (
                   <Pressable
@@ -265,7 +253,7 @@ export default function CategoryDashboardScreen() {
                           selected && styles.checkboxSelected,
                         ]}
                       >
-                        {selected ? <Text style={styles.checkmark}>✓</Text> : null}
+                        {selected ? <AppIcon name="check" color={styles.checkmark.color} size={16} /> : null}
                       </View>
                     </View>
 
@@ -379,7 +367,6 @@ function makeStyles(dark: boolean) { return StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  categorySymbol: { fontSize: 23, fontWeight: '800' },
   checkbox: {
     width: 21,
     height: 21,
