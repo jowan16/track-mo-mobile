@@ -53,6 +53,17 @@ describe('receipt image acceptance', () => {
     expect(result.accepted).toBe(false)
   })
 
+  it('rejects a shopping list with two priced items even when a date and total appear', () => {
+    const result = check([
+      'SHOPPING LIST',
+      'Date: 2026-12-02',
+      'Milk 40.00',
+      'Bread 35.00',
+      'TOTAL PHP 75.00',
+    ].join('\n'))
+    expect(result.accepted).toBe(false)
+  })
+
   it('rejects a generic QR URL even when it contains an amount', () => {
     const result = check('', 'https://merchant.example/pay?amount=50')
     expect(result.accepted).toBe(false)
