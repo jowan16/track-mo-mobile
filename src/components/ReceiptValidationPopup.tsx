@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Modal, StyleSheet, Text, View } from 'react-native'
 
 type Props = {
@@ -9,17 +9,30 @@ type Props = {
 
 /** The popup cannot be dismissed early; it closes after five seconds. */
 export function ReceiptValidationPopup({ message, dark, onDismiss }: Props) {
-  useEffect(() => {
-    if (!message) return
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-    const timer = setTimeout(onDismiss, 5000)
-    return () => clearTimeout(timer)
-  }, [message, onDismiss])
+  useEffect(() => {
+    if (!message && timer.current) {
+      clearTimeout(timer.current)
+      timer.current = null
+    }
+  }, [message])
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current)
+  }, [])
+
+  const startMinimumDisplay = () => {
+    if (timer.current) clearTimeout(timer.current)
+    // Count from when the native Modal is visibly shown, not from render.
+    timer.current = setTimeout(onDismiss, 5000)
+  }
 
   return (
     <Modal
       visible={Boolean(message)}
       animationType="fade"
+      onShow={startMinimumDisplay}
       transparent
       onRequestClose={() => {
         // Prevent Android back from hiding the validation before five seconds.
