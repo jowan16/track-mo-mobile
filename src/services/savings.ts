@@ -37,19 +37,34 @@ export async function listSavingsContributions(
 ): Promise<SavingsContribution[]> {
   if (!userId) throw new Error('Sign in to view your savings.')
 
-  const { data, error } = await supabase
-    .from('savings_contributions')
-    .select(SELECT_COLUMNS)
-    .eq('user_id', userId)
-    .order('saved_on', { ascending: false })
-    .order('created_at', { ascending: false })
+  // Supabase queries may have a server-side row cap. Page through the
+  // contributions so long-running savings histories do not lose old months.
+  const pageSize = 500
+  let offset = 0
+  const all: SavingsContribution[] = []
 
-  if (error) throw new Error('Unable to load savings: ' + error.message)
+  while (true) {
+    const { data, error } = await supabase
+      .from('savings_contributions')
+      .select(SELECT_COLUMNS)
+      .eq('user_id', userId)
+      .order('saved_on', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + pageSize - 1)
 
-  return ((data ?? []) as SavingsContribution[]).map((item) => ({
-    ...item,
-    amount: Number(item.amount),
-  }))
+    if (error) throw new Error('Unable to load savings: ' + error.message)
+
+    const batch = ((data ?? []) as SavingsContribution[]).map((item) => ({
+      ...item,
+      amount: Number(item.amount),
+    }))
+    all.push(...batch)
+    if (batch.length < pageSize) break
+    offset += pageSize
+  }
+
+  return all
 }
 
 export async function addSavingsContribution(
