@@ -1,45 +1,12 @@
 // ui-polish: type-scale
 import { Redirect, Stack } from 'expo-router'
-import { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/context/AuthContext'
-import { supabase } from '@/services/supabase'
-
-type MfaStatus = 'checking' | 'required' | 'verified' | 'error'
 
 export default function AdminLayout() {
   const { session, profile, loading } = useAuth()
-  const [mfaStatus, setMfaStatus] = useState<MfaStatus>('checking')
-
-  useEffect(() => {
-    let mounted = true
-
-    const checkAdminMfa = async () => {
-      if (!session || profile?.role !== 'admin' || profile.status !== 'active') {
-        setMfaStatus('checking')
-        return
-      }
-
-      setMfaStatus('checking')
-      try {
-        const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-        if (error) throw error
-        if (mounted) {
-          setMfaStatus(data.currentLevel === 'aal2' ? 'verified' : 'required')
-        }
-      } catch (error) {
-        console.error('Unable to verify administrator MFA status:', error)
-        if (mounted) setMfaStatus('error')
-      }
-    }
-
-    void checkAdminMfa()
-    return () => {
-      mounted = false
-    }
-  }, [session, profile?.role, profile?.status])
 
   if (loading) {
     return (
@@ -61,22 +28,6 @@ export default function AdminLayout() {
     return <Redirect href="/(auth)/login" />
   }
 
-  if (mfaStatus === 'checking') {
-    return (
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <ActivityIndicator size="large" color="#0F766E" />
-      </SafeAreaView>
-    )
-  }
-
-  if (mfaStatus === 'required') {
-    return <Redirect href="/(auth)/admin-mfa" />
-  }
-
-  if (mfaStatus === 'error') {
-    return <Redirect href="/(auth)/admin-mfa" />
-  }
-
   return (
     <Stack screenOptions={{ headerShown: false, animation: "none" }}>
       <Stack.Screen name="index" />
@@ -93,6 +44,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8FAF9',
+    backgroundColor: '#F8F9FA',
   },
 })
