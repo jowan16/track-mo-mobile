@@ -32,7 +32,7 @@ export function rebuildReceiptTextFromDetections(detections: ReceiptWordDetectio
     const text = detection.text_prediction?.text?.trim()
     if (!text || !detection.bounding_box || typeof detection.bounding_box !== 'object') continue
 
-    const box = detection.bounding_box as { points?: Array<{ x?: number; y?: number }> }
+    const box = detection.bounding_box as { points?: { x?: number; y?: number }[] }
     if (!Array.isArray(box.points)) continue
 
     const points = box.points.filter(
