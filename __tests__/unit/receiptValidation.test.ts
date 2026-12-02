@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
 import { parseReceiptQR, parseReceiptText } from '@/services/receiptParser'
-import { validateReceiptImage } from '@/services/receiptValidation'
+import { validateReceiptImage, validateReceiptRoute } from '@/services/receiptValidation'
 
 function check(ocrText = '', qrPayload = '') {
   return validateReceiptImage({
@@ -90,5 +90,70 @@ describe('receipt image acceptance', () => {
     const qr = 'https://merchant.example/pay?amount=125.50'
     const ocr = 'SM SUPERMARKET\nDate: 2026-12-02\nTOTAL PHP 125.50\nGCASH'
     expect(check(ocr, qr).accepted).toBe(true)
+  })
+})
+
+
+describe('scanner route validation', () => {
+  it('rejects the non-receipt screenshot even if an old scanner passes it to Expenses', () => {
+    const screenText = [
+      'Pull Latest Code',
+      '88',
+      'improve Expense Scanner(5)',
+      'Edit Database Template',
+      'track-mo-pake-ko',
+      'Create OJT Journal',
+      'Improve Integration Testing Scan the QR code above to open',
+      'Download Mobile Extension',
+    ].join('\n')
+    const result = validateReceiptRoute({
+      draft: parseReceiptText(screenText),
+      receiptRawText: screenText,
+      receiptSource: 'image',
+    })
+    expect(result.accepted).toBe(false)
+    expect(result.reason).toMatch(/receipt total/i)
+  })
+
+  it('rejects forged or stale OCR drafts with no parsed receipt evidence', () => {
+    const result = validateReceiptRoute({
+      draft: {
+        ...parseReceiptText('Random computer screenshot with no receipt'),
+        total: 100,
+      },
+      receiptRawText: 'Random computer screenshot with no receipt',
+      receiptSource: 'image',
+    })
+    expect(result.accepted).toBe(false)
+  })
+
+  it('accepts a legitimate OCR receipt route', () => {
+    const ocrText = 'SM SUPERMARKET\nDate: 2026-12-02\nTOTAL PHP 125.50\nGCASH'
+    expect(validateReceiptRoute({
+      draft: parseReceiptText(ocrText),
+      receiptRawText: ocrText,
+      receiptSource: 'image',
+      receiptQrPayload: '',
+    }).accepted).toBe(true)
+  })
+
+  it('accepts a completed payment QR route', () => {
+    const qr = JSON.stringify({ bank: 'BDO', amount: '500', status: 'SUCCESS', transactionId: 'abc123' })
+    expect(validateReceiptRoute({
+      draft: parseReceiptQR(qr),
+      receiptRawText: qr,
+      receiptSource: 'qr',
+      receiptQrPayload: qr,
+    }).accepted).toBe(true)
+  })
+
+  it('rejects pending QR payment routes', () => {
+    const qr = JSON.stringify({ bank: 'Maya', amount: '125.50', status: 'PENDING', transactionId: 'pending-123' })
+    expect(validateReceiptRoute({
+      draft: parseReceiptQR(qr),
+      receiptRawText: qr,
+      receiptSource: 'qr',
+      receiptQrPayload: qr,
+    }).accepted).toBe(false)
   })
 })
