@@ -211,7 +211,6 @@ as $function$
 declare
   v_category_name text;
   v_is_active boolean;
-  v_show_in_picker boolean;
   v_remaining_visible bigint;
   v_actor_id uuid := (select auth.uid());
   v_actor_name text;
@@ -220,8 +219,8 @@ begin
     raise exception 'Admin access required';
   end if;
 
-  select name, is_active, show_in_picker
-    into v_category_name, v_is_active, v_show_in_picker
+  select name, is_active
+    into v_category_name, v_is_active
   from public.categories
   where id = p_category_id and user_id is null
   for update;
