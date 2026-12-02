@@ -80,7 +80,7 @@ export default function SavingsScreen() {
       setError('')
       const contributions = await listSavingsContributions(userId)
       setItems(contributions)
-    } catch (err) {
+    } catch {
       setError('Unable to load savings. Check your connection and retry.')
     } finally {
       setLoading(false)
