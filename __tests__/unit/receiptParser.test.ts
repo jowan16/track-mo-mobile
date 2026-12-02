@@ -134,6 +134,30 @@ describe('receipt item-only details', () => {
     expect(formatReceiptItemNames(draft.items)).toBe('Biogesic\nNeozep')
   })
 
+  it('ignores payment summary labels as item names', () => {
+    const receipt = parseReceiptText([
+      'GCash',
+      'PAYMENT SUCCESSFUL',
+      'Amount Paid: PHP 500.00',
+      'Reference No: 123456',
+      '2026-12-02',
+    ].join('\n'))
+    expect(receipt.items).toEqual([])
+    expect(formatReceiptItemNames(receipt.items)).toBe('')
+  })
+
+  it('keeps actual medicine product names but not amount-paid rows', () => {
+    const receipt = parseReceiptText([
+      'MERCURY DRUG',
+      'BIOGESIC 15.00',
+      'NEOZEP 30.00',
+      'TOTAL PHP 45.00',
+      'Amount Paid: PHP 50.00',
+      'CHANGE 5.00',
+    ].join('\n'))
+    expect(formatReceiptItemNames(receipt.items)).toBe('BIOGESIC\nNEOZEP')
+  })
+
   it('leaves Receipt Details blank when the scan contains no product names', () => {
     const draft = parseReceiptText('GCash\nPAYMENT SUCCESSFUL\nAmount Paid: PHP 500.00\nReference No: 123456\n2026-12-02')
     expect(formatReceiptItemNames(draft.items)).toBe('')
