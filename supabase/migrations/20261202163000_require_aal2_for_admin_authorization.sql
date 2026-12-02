@@ -11,7 +11,7 @@ security definer
 set search_path = ''
 as $function$
   select
-    (select auth.jwt() ->> 'aal') = 'aal2'
+    coalesce((select auth.jwt() ->> 'aal') = 'aal2', false)
     and exists (
       select 1
       from public.profiles
