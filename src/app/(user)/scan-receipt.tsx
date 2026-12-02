@@ -145,10 +145,15 @@ export default function ScanReceiptScreen() {
         merchant_name: textDraft?.merchant_name || qrDraft?.merchant_name || '',
         receipt_date: textDraft?.receipt_date || qrDraft?.receipt_date || '',
         total: textDraft?.total ?? qrDraft?.total ?? null,
+        // A QR merchant category code or an explicit QR category is more
+        // reliable than generic words on a payment-app screenshot. Prefer
+        // visible purchased-item evidence when a full paper receipt is read.
         suggestedCategory:
-          textDraft?.suggestedCategory && textDraft.suggestedCategory !== 'Others'
+          textDraft?.items.length && textDraft.suggestedCategory !== 'Others'
             ? textDraft.suggestedCategory
-            : qrDraft?.suggestedCategory || textDraft?.suggestedCategory || 'Others',
+            : qrDraft?.suggestedCategory && qrDraft.suggestedCategory !== 'Others'
+              ? qrDraft.suggestedCategory
+              : textDraft?.suggestedCategory || qrDraft?.suggestedCategory || 'Others',
         payment_method: textDraft?.payment_method || qrDraft?.payment_method || '',
         bank_name: textDraft?.bank_name || qrDraft?.bank_name || '',
         transaction_status: textDraft?.transaction_status || qrDraft?.transaction_status || '',
