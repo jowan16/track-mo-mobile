@@ -20,6 +20,7 @@ import {
   deleteSavingsContribution,
   listSavingsContributions,
   localSavingsDate,
+  summarizeSavingsContributions,
   type SavingsContribution,
 } from '@/services/savings'
 
@@ -80,14 +81,9 @@ export default function SavingsScreen() {
     setRefreshing(false)
   }, [load])
 
-  const totalSaved = useMemo(
-    () => items.reduce((sum, item) => sum + item.amount, 0),
-    [items],
-  )
   const currentMonth = localSavingsDate(new Date()).slice(0, 7)
-  const savedThisMonth = useMemo(
-    () => items.filter((item) => item.saved_on.startsWith(currentMonth))
-      .reduce((sum, item) => sum + item.amount, 0),
+  const { totalSaved, savedThisMonth } = useMemo(
+    () => summarizeSavingsContributions(items, currentMonth),
     [items, currentMonth],
   )
 
