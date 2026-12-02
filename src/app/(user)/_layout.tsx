@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 
 import { Redirect, Stack } from 'expo-router'
 import { ActivityIndicator, StyleSheet } from 'react-native'

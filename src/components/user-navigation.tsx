@@ -150,7 +150,7 @@ export function UserDrawerProvider({
         statusBarTranslucent
       >
         <View style={styles.overlay}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.backdrop}
             onPress={closeDrawer}
             accessibilityLabel="Close navigation menu"

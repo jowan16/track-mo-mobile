@@ -1,3 +1,4 @@
+// ui-polish: type-scale
 import { useAppTheme } from '@/context/ThemeContext'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -359,7 +360,7 @@ export default function ReportsScreen() {
       >
                 <View style={styles.toggle}>
           {(['weekly', 'monthly', 'yearly'] as Mode[]).map((item) => (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={item}
               onPress={() => setMode(item)}
               style={[styles.toggleButton, mode === item && styles.toggleActive]}
@@ -372,7 +373,7 @@ export default function ReportsScreen() {
         </View>
 
         <View style={styles.periodRow}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.periodButton}
             onPress={() => {
               if (mode === 'weekly') {
@@ -396,7 +397,7 @@ export default function ReportsScreen() {
             <Text style={styles.periodArrow}>‹</Text>
           </Pressable>
           <Text style={styles.periodText}>{periodName}</Text>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.periodButton}
             onPress={() => {
               if (mode === 'weekly') {
@@ -426,7 +427,7 @@ export default function ReportsScreen() {
         ) : error ? (
           <View style={styles.card}>
             <Text style={styles.error}>{error}</Text>
-            <Pressable onPress={refresh}><Text style={styles.link}>Try again</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={refresh}><Text style={styles.link}>Try again</Text></Pressable>
           </View>
         ) : (
           <>
@@ -516,13 +517,13 @@ export default function ReportsScreen() {
               <Text style={styles.cardTitle}>Export your report</Text>
               <Text style={styles.muted}>Create a detailed report or a summary you can share.</Text>
               <View style={styles.exportRow}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={styles.exportButton}
                   onPress={() => router.push({ pathname: '/(user)/reports/export' as any, params: { format: 'csv', mode, year: String(year), month: String(month), weekStart: dateKey(weekStart) } })}
                 >
                   <Text style={styles.exportButtonText}>Export CSV</Text>
                 </Pressable>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={styles.exportButton}
                   onPress={() => router.push({ pathname: '/(user)/reports/export' as any, params: { format: 'pdf', mode, year: String(year), month: String(month), weekStart: dateKey(weekStart) } })}
                 >
@@ -554,25 +555,28 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   headerSpacer: { width: 44, height: 44 },
   headerText: { position: 'absolute', left: 72, right: 72, alignItems: 'center' },
   brand: { color: C.ink, fontSize: 24, fontWeight: '800', textAlign: 'center' },
-  subtitle: { color: C.muted, fontSize: 12, marginTop: 3, textAlign: 'center' },
-  content: { padding: 18, paddingBottom: 40, gap: 14 },
+  subtitle: { color: C.muted, fontSize: 13, marginTop: 3, textAlign: 'center' },
+  content: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center', padding: 18, paddingBottom: 40, gap: 14 },
   headingRow: { marginBottom: 2 },
   title: { color: C.ink, fontSize: 25, fontWeight: '900' },
-  muted: { color: C.muted, fontSize: 13, lineHeight: 19 },
+  muted: { color: C.muted, fontSize: 14, lineHeight: 19 },
   toggle: {
     flexDirection: 'row', backgroundColor: (dark ? '#2a3a34' : '#e9eeeb'),
     padding: 4, borderRadius: 12,
   },
-  toggleButton: { flex: 1, minHeight: 42, paddingVertical: 10, borderRadius: 9, alignItems: 'center' },
+  toggleButton: { flex: 1, minHeight: 44, paddingVertical: 10, borderRadius: 9, alignItems: 'center' },
   toggleActive: { backgroundColor: C.white },
-  toggleText: { color: C.muted, fontSize: 13, fontWeight: '700' },
+  toggleText: { color: C.muted, fontSize: 14, fontWeight: '700' },
   toggleTextActive: { color: C.brand },
   periodRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   periodButton: {
-    width: 38, height: 38, borderRadius: 11, backgroundColor: C.white,
+    width: 44, height: 44, borderRadius: 11, backgroundColor: C.white,
     alignItems: 'center', justifyContent: 'center',
   },
-  periodArrow: { color: C.brand, fontSize: 27, lineHeight: 30 },
+  periodArrow: { color: C.brand, fontSize: 27, lineHeight: 38 },
   periodText: { color: C.ink, fontSize: 15, fontWeight: '800' },
   loader: { marginTop: 50 },
   card: {
@@ -582,17 +586,17 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   summaryCard: {
     backgroundColor: C.brand, borderRadius: 17, padding: 20, gap: 7,
   },
-  summaryLabel: { color: (dark ? '#1f403a' : '#c9e9e3'), fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  summaryLabel: { color: (dark ? '#1f403a' : '#c9e9e3'), fontSize: 12.5, fontWeight: '800', letterSpacing: 1 },
   summaryAmount: { color: C.white, fontSize: 29, fontWeight: '900' },
-  summaryPeriod: { color: (dark ? '#1f403a' : '#d8efeb'), fontSize: 12 },
+  summaryPeriod: { color: (dark ? '#1f403a' : '#d8efeb'), fontSize: 13 },
   statsRow: { flexDirection: 'row', gap: 10 },
   statCard: {
     flex: 1, minWidth: 0, backgroundColor: C.white,
     borderRadius: 15, padding: 14, borderWidth: 1, borderColor: C.line, gap: 7,
   },
-  statLabel: { color: C.muted, fontSize: 11, fontWeight: '600' },
+  statLabel: { color: C.muted, fontSize: 12.5, fontWeight: '600' },
   statValue: { color: C.ink, fontSize: 17, fontWeight: '900' },
-  statHint: { color: C.muted, fontSize: 11 },
+  statHint: { color: C.muted, fontSize: 12.5 },
   negative: { color: C.red },
   positive: { color: C.brand },
   cardTitle: { color: C.ink, fontSize: 16, fontWeight: '800' },
@@ -607,19 +611,19 @@ function makeStyles(dark: boolean, C: any) { return StyleSheet.create({
   },
   bar: { width: '100%', backgroundColor: C.brand, borderRadius: 4 },
   barLabel: { color: C.muted, fontSize: 8, marginTop: 5 },
-  chartTotal: { color: C.muted, fontSize: 12, textAlign: 'right' },
+  chartTotal: { color: C.muted, fontSize: 13, textAlign: 'right' },
   categoryRow: { gap: 7 },
   categoryInfo: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  categoryName: { color: C.ink, fontSize: 13, fontWeight: '700', flex: 1 },
-  categoryAmount: { color: C.muted, fontSize: 12, fontWeight: '700' },
+  categoryName: { color: C.ink, fontSize: 14, fontWeight: '700', flex: 1 },
+  categoryAmount: { color: C.muted, fontSize: 13, fontWeight: '700' },
   progressTrack: { height: 8, backgroundColor: (dark ? '#2a3a34' : '#edf1ee'), borderRadius: 8, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: C.brand, borderRadius: 8 },
   insightRow: { flexDirection: 'row', gap: 9, alignItems: 'flex-start' },
-  insightBullet: { color: C.brand, fontSize: 20, lineHeight: 21 },
-  insightText: { color: C.muted, fontSize: 13, lineHeight: 19, flex: 1 },
+  insightBullet: { color: C.brand, fontSize: 20, lineHeight: 28 },
+  insightText: { color: C.muted, fontSize: 14, lineHeight: 19, flex: 1 },
   exportRow: { flexDirection: 'row', gap: 10 },
   exportButton: { flex: 1, backgroundColor: C.pale, padding: 13, borderRadius: 10, alignItems: 'center' },
-  exportButtonText: { color: C.brand, fontSize: 13, fontWeight: '800' },
-  error: { color: C.red, fontSize: 13 },
+  exportButtonText: { color: C.brand, fontSize: 14, fontWeight: '800' },
+  error: { color: C.red, fontSize: 14 },
   link: { color: C.brand, fontWeight: '800' },
 }) }

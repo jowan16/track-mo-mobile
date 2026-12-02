@@ -1416,7 +1416,7 @@ export default function UserDashboard() {
                 <Text style={{ color: COLORS.brand, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' }}>Select all</Text>
               </Pressable>
             </View>
-            <Pressable onPress={handleSaveCategories} disabled={savingCategories} style={{ backgroundColor: COLORS.brand, borderRadius: 13, paddingVertical: 14, alignItems: 'center', opacity: savingCategories ? 0.65 : 1 }}>
+            <Pressable accessibilityRole="button" onPress={handleSaveCategories} disabled={savingCategories} style={{ backgroundColor: COLORS.brand, borderRadius: 13, paddingVertical: 14, alignItems: 'center', opacity: savingCategories ? 0.65 : 1 }}>
               {savingCategories ? <ActivityIndicator color="#ffffff" /> : <Text style={{ color: (dark ? '#1b2a26' : '#ffffff'), fontSize: 15, fontWeight: '800' }}>Save categories</Text>}
             </Pressable>
           </View>
@@ -1477,8 +1477,8 @@ function makeStyles(dark: boolean, COLORS: any) { return StyleSheet.create({
   brandName: { position: 'absolute', left: 72, right: 72, textAlign: 'center', fontSize: 24, fontWeight: '800', color: COLORS.ink },
   headerSpacer: { width: 44, height: 44 },
   signOutButton: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 14,
     backgroundColor: (dark ? '#1b2a26' : '#ffffff'),
     borderWidth: 1,
