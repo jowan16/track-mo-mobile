@@ -18,6 +18,7 @@ export type ParsedReceipt = {
   reference_number?: string
   invoice_number?: string
   payment_channel?: string
+  transaction_type?: string
   trace_number?: string
   approval_code?: string
   transaction_status?: 'Successful' | 'Pending' | 'Failed' | ''
@@ -612,7 +613,7 @@ export const parseReceiptText = (text: string): ParsedReceipt => {
   const hasPaymentEvidence = Boolean(transaction_status || /\b(payment confirmation|payment receipt|transaction receipt|reference (?:no|number|id))\b/i.test(full))
   const receipt_type: 'payment' | 'merchant' = hasPaymentEvidence ? 'payment' : 'merchant'
 
-  return { merchant_name, receipt_date, subtotal: null, tax: null, total, items, suggestedCategory, payment_method, bank_name, reference_number, invoice_number, payment_channel, trace_number, approval_code, transaction_status, receipt_type }
+  return { merchant_name, receipt_date, subtotal: null, tax: null, total, items, suggestedCategory, payment_method, bank_name, reference_number, invoice_number, payment_channel, transaction_type, trace_number, approval_code, transaction_status, receipt_type }
 }
 
 
