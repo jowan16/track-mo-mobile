@@ -91,6 +91,118 @@ describe('receipt parsing', () => {
   })
 })
 
+describe('QR payment merchant and provider separation', () => {
+  it('detects the actual store separately from GCash on an OCR payment confirmation', () => {
+    const parsed = parseReceiptText([
+      'GCash',
+      'Payment Successful',
+      'Paid to: THE SM STORE',
+      'Amount Paid: PHP 500.00',
+      'Reference No: 123456789',
+      '2026-11-17',
+    ].join('\n'))
+
+    expect(parsed.merchant_name).toBe('THE SM STORE')
+    expect(parsed.bank_name).toBe('GCash')
+    expect(parsed.payment_method).toBe('E-wallet')
+    expect(parsed.suggestedCategory).toBe('Shopping')
+  })
+
+  it('detects a person paid using MariBank without treating the bank as recipient', () => {
+    const parsed = parseReceiptText([
+      'MariBank',
+      'Transfer Successful',
+      'Recipient Name: Maria Santos',
+      'Amount Paid: PHP 250.00',
+      'Reference No: TX123456',
+      '2026-12-02',
+    ].join('\n'))
+
+    expect(parsed.merchant_name).toBe('Maria Santos')
+    expect(parsed.bank_name).toBe('MariBank')
+    expect(parsed.payment_method).toBe('Bank transfer')
+  })
+
+  it('does not invent a merchant from the GCash or MariBank app logo', () => {
+    for (const provider of ['GCash', 'MariBank']) {
+      const parsed = parseReceiptText([
+        provider,
+        'Payment Successful',
+        'Amount Paid: PHP 100.00',
+        'Reference No: ABC123',
+        '2026-12-02',
+      ].join('\n'))
+      expect(parsed.merchant_name).toBe('')
+      expect(parsed.bank_name).toBe(provider)
+    }
+  })
+
+  it('reads structured QR wallet and merchant separately', () => {
+    const parsed = parseReceiptQR(JSON.stringify({
+      wallet: 'GCash',
+      merchant: 'Jollibee',
+      paymentMethod: 'GCash',
+      amount: 250,
+      status: 'SUCCESS',
+      transactionId: 'abc123',
+    }))
+    expect(parsed.merchant_name).toBe('Jollibee')
+    expect(parsed.bank_name).toBe('GCash')
+    expect(parsed.payment_method).toBe('E-wallet')
+    expect(parsed.suggestedCategory).toBe('Food & Water')
+  })
+
+  it('reads structured QR bank and recipient separately', () => {
+    const parsed = parseReceiptQR(JSON.stringify({
+      bank: 'MariBank',
+      recipientName: 'Juan Dela Cruz',
+      amount: 100,
+      status: 'SUCCESS',
+      transactionId: 'abc123',
+    }))
+    expect(parsed.merchant_name).toBe('Juan Dela Cruz')
+    expect(parsed.bank_name).toBe('MariBank')
+    expect(parsed.payment_method).toBe('Bank transfer')
+    expect(parsed.suggestedCategory).toBe('Others')
+  })
+
+  it('does not treat GCash as the merchant in QR data when a recipient is provided', () => {
+    const parsed = parseReceiptQR(JSON.stringify({
+      merchant: 'GCash',
+      recipient: 'Jollibee',
+      bank: 'GCash',
+      amount: 250,
+      status: 'SUCCESS',
+    }))
+    expect(parsed.merchant_name).toBe('Jollibee')
+    expect(parsed.bank_name).toBe('GCash')
+  })
+
+  it('leaves merchant unknown when only the payment bank is embedded', () => {
+    const parsed = parseReceiptQR(JSON.stringify({
+      bank: 'BDO',
+      amount: 200,
+      status: 'SUCCESS',
+      transactionId: 'ref123',
+    }))
+    expect(parsed.merchant_name).toBe('')
+    expect(parsed.bank_name).toBe('BDO Unibank')
+  })
+
+  it('handles nested recipient and wallet names without mixing up their roles', () => {
+    const parsed = parseReceiptQR(JSON.stringify({
+      recipient: { name: 'Maria Santos' },
+      wallet: { name: 'Maya' },
+      amount: 89,
+      status: 'SUCCESS',
+      transactionId: 'abc123',
+    }))
+    expect(parsed.merchant_name).toBe('Maria Santos')
+    expect(parsed.bank_name).toBe('Maya')
+    expect(parsed.payment_method).toBe('E-wallet')
+  })
+})
+
 describe('QR payment receipt category detection', () => {
   it('classifies an unfamiliar merchant using QR Ph MCC tag 52', () => {
     const field = (tag: string, value: string) =>
