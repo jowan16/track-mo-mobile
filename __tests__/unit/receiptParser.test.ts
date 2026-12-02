@@ -178,6 +178,17 @@ describe('QR payment merchant and provider separation', () => {
     expect(parsed.bank_name).toBe('GCash')
   })
 
+  it('does not infer a wallet provider from a business that contains a provider brand word', () => {
+    const parsed = parseReceiptQR(JSON.stringify({
+      merchant: "Maya's Bakery",
+      amount: 120,
+      status: 'SUCCESS',
+    }))
+    expect(parsed.merchant_name).toBe("Maya's Bakery")
+    expect(parsed.bank_name).toBe('')
+    expect(parsed.suggestedCategory).toBe('Food & Water')
+  })
+
   it('leaves merchant unknown when only the payment bank is embedded', () => {
     const parsed = parseReceiptQR(JSON.stringify({
       bank: 'BDO',
