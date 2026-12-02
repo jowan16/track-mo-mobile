@@ -91,6 +91,114 @@ describe('receipt parsing', () => {
   })
 })
 
+describe('receipt parsing across unrelated merchants and terminal formats', () => {
+  const terminalReceipt = (
+    merchant: string,
+    provider: string,
+    merchantLabel: string,
+    price: string,
+  ) => [
+    provider,
+    merchantLabel === 'header' ? merchant : 'PAYMENT RECEIPT',
+    ...(merchantLabel === 'header' ? [] : [merchantLabel + ': ' + merchant]),
+    'MERCHANT ID ZXFC44551421',
+    'TERMINAL ID 77882211',
+    'PAYMENT CHANNEL QR Ph',
+    'TRANS. TYPE SALE',
+    'REF. NO. ZXFC777123',
+    'DATE/TIME 2026/12/03 07:10:12',
+    'APPROVED',
+    'SALE AMOUNT PHP ' + price,
+    'CONSUMER COPY',
+  ].join('\n')
+
+  it.each([
+    ['SUNRISE FASHION BOUTIQUE', 'Maya', 'header', 'Shopping'],
+    ['LUNA PHARMACY', 'BDO Pay', 'header', 'Medicine'],
+    ['BAYANI TRANSPORT CO', 'Metrobank', 'header', 'Transportation'],
+    ['NORTHSHORE GROCERY', 'BPI', 'Merchant Name', 'Food & Water'],
+    ['HORIZON ELECTRICITY CO', 'RCBC', 'Merchant', 'Bills & Utilities'],
+    ['ALPHA SERVICES', 'Maya', 'header', 'Others'],
+  ])(
+    'classifies %s with %s terminal (%s) as %s',
+    (merchant, provider, merchantLabel, expectedCategory) => {
+      const parsed = parseReceiptText(terminalReceipt(
+        merchant, provider, merchantLabel, '600.00',
+      ))
+      expect(parsed.merchant_name).toBe(merchant)
+      expect(parsed.suggestedCategory).toBe(expectedCategory)
+      expect(parsed.bank_name).toBe(provider)
+      expect(parsed.total).toBe(600)
+      expect(parsed.payment_channel).toBe('QR Ph')
+      expect(parsed.payment_method).toBe('')
+      expect(parsed.items).toEqual([])
+    },
+  )
+
+  it('uses the explicitly labeled merchant instead of merchant IDs on an unrelated bank slip', () => {
+    const parsed = parseReceiptText([
+      'BANK OF COMMERCE',
+      'MERCHANT ID 787833001',
+      'TERMINAL ID 90071155',
+      'MERCHANT NAME: BANYAN PHARMACY',
+      'PAYMENT CHANNEL QR Ph',
+      'TRANS. TYPE SALE',
+      'APPROVED',
+      'SALE AMOUNT 45.00',
+    ].join('\n'))
+    expect(parsed.merchant_name).toBe('BANYAN PHARMACY')
+    expect(parsed.suggestedCategory).toBe('Medicine')
+    expect(parsed.total).toBe(45)
+  })
+
+  it('does not treat a store code or merchant number as a merchant name', () => {
+    const parsed = parseReceiptText([
+      'Maya',
+      'OCEANIC RETAIL FASHION',
+      'MERCHANT NO. 454344',
+      'STORE CODE STORE9988',
+      'TERMINAL ID 929399',
+      'PAYMENT CHANNEL QR Ph',
+      'TRANS. TYPE SALE',
+      'APPROVED',
+      'SALE AMOUNT 125.00',
+    ].join('\n'))
+    expect(parsed.merchant_name).toBe('OCEANIC RETAIL FASHION')
+    expect(parsed.suggestedCategory).toBe('Shopping')
+  })
+
+  it('supports a merchant name on the next OCR line after its label', () => {
+    const parsed = parseReceiptText([
+      'Maya',
+      'MERCHANT NAME:',
+      'SUNSET RESTAURANT',
+      'MERCHANT ID ABC987654',
+      'TERMINAL ID 81818',
+      'PAYMENT CHANNEL QR Ph',
+      'TRANS. TYPE SALE',
+      'APPROVED',
+      'SALE AMOUNT PHP 92.00',
+    ].join('\n'))
+    expect(parsed.merchant_name).toBe('SUNSET RESTAURANT')
+    expect(parsed.suggestedCategory).toBe('Food & Water')
+  })
+
+  it('supports a non-template merchant on a GCash completed-payment screenshot', () => {
+    const parsed = parseReceiptText([
+      'Payment',
+      'OCEANIC HARDWARE SHOP',
+      'Paid via GCash',
+      'Total PHP 85.00',
+      'Payment successfully processed',
+      'Reference No. 777888999',
+      'TikTok promotional offer',
+    ].join('\n'))
+    expect(parsed.merchant_name).toBe('OCEANIC HARDWARE SHOP')
+    expect(parsed.suggestedCategory).toBe('Shopping')
+    expect(parsed.bank_name).toBe('GCash')
+  })
+})
+
 describe('QR Ph terminal payment slips', () => {
   const mayaTerminalReceipt = [
     'maya',
