@@ -237,13 +237,17 @@ const extractItems = (rawLines: string[]): ParsedReceiptItem[] => {
   const totalLine = lines.findIndex((line) => /^\s*(?:GRAND\s+TOTAL|TOTAL(?:\s+DUE)?|AMOUNT\s+DUE|NET\s+TOTAL|AMOUNT\s+PAID)\b/i.test(line))
   const invoiceHeading = lines.findIndex((line) => /\b(?:SALES\s+INVOICE|OFFICIAL\s+RECEIPT|TAX\s+INVOICE)\b/i.test(line))
   const firstItemLine = invoiceHeading < 0 ? 0 : invoiceHeading + 1
+  const merchantHeader = cleanLine(merchantFromLines(lines)).toLowerCase()
   const combineSplitName = (index: number, label: string): string => {
     const name = cleanLine(label)
     // Some OCR reads CUCUMBER / GLASS 45.00V on separate lines.
     // Only join a short single-word suffix with an unpriced preceding label.
     if (index <= firstItemLine || !/^[A-Za-z]{3,12}$/.test(name)) return name
     const preceding = lines[index - 1] ?? ''
-    if (!isLikelyItemName(preceding) || amountTokens(preceding).length > 0 ||
+    // Merchant headers often sit directly above the first purchased item.
+    // Never append the merchant to a genuine item name.
+    if (cleanLine(preceding).toLowerCase() === merchantHeader ||
+        !isLikelyItemName(preceding) || amountTokens(preceding).length > 0 ||
         /\d/.test(preceding)) return name
     return `${preceding} ${name}`
   }
@@ -275,7 +279,6 @@ const extractItems = (rawLines: string[]): ParsedReceiptItem[] => {
   // Fourth pass: some OCR providers return integer prices (e.g. 15 instead
   // of 15.00), or break an item name and its price onto separate lines.
   // Accept only real product labels next to an explicit amount, never headers.
-  const merchantHeader = cleanLine(merchantFromLines(lines)).toLowerCase()
   const isProductLabel = (label: string) => {
     const cleaned = cleanLine(label)
     return isLikelyItemName(cleaned) && cleaned.toLowerCase() !== merchantHeader
