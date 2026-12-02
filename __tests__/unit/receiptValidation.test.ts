@@ -27,6 +27,59 @@ describe('receipt image acceptance', () => {
     expect(result.accepted).toBe(true)
   })
 
+  it('accepts an approved Maya QR Ph terminal receipt with a sale amount', () => {
+    const receipt = [
+      'maya',
+      'MCDO 964 CORDOVASOK1',
+      'BABANG II SAN MIGUEL CORDOVA CEBU',
+      'MERCHANT ID EFS20103B36D',
+      'TERMINAL ID 22288106',
+      'PAYMENT CHANNEL QR Ph',
+      'TRANS. TYPE SALE',
+      'TRACE NO.: 016440',
+      'REF. NO. EBFA21B9AFF9',
+      'APPR. CODE JY3DBL',
+      'DATE/TIME 2026/12/03 00:24:26',
+      'APPROVED',
+      'SALE AMOUNT ₱177.00',
+      'CONSUMER COPY',
+    ].join('\n')
+
+    expect(check(receipt).accepted).toBe(true)
+    expect(validateReceiptRoute({
+      draft: parseReceiptText(receipt),
+      receiptRawText: receipt,
+      receiptSource: 'image',
+    }).accepted).toBe(true)
+  })
+
+  it('rejects a terminal sale receipt without payment approval', () => {
+    const unapproved = [
+      'maya',
+      'MCDO 964 CORDOVASOK1',
+      'TERMINAL ID 22288106',
+      'PAYMENT CHANNEL QR Ph',
+      'TRANS. TYPE SALE',
+      'DATE/TIME 2026/12/03 00:24:26',
+      'SALE AMOUNT ₱177.00',
+    ].join('\n')
+
+    expect(check(unapproved).accepted).toBe(false)
+  })
+
+  it('rejects a declined QR Ph terminal receipt even with printed sale amount', () => {
+    const declined = [
+      'maya',
+      'MCDO 964 CORDOVASOK1',
+      'PAYMENT CHANNEL QR Ph',
+      'TRANS. TYPE SALE',
+      'DATE/TIME 2026/12/03 00:24:26',
+      'DECLINED',
+      'SALE AMOUNT ₱177.00',
+    ].join('\n')
+    expect(check(declined).accepted).toBe(false)
+  })
+
   it('accepts a GCash payment confirmation screenshot with no QR code visible', () => {
     const screenshot = [
       'Payment',
