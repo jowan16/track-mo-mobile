@@ -1442,9 +1442,6 @@ export default function ExpensesScreen() {
                   {fieldErrors.category ? (
                     <Text style={styles.fieldError}>{fieldErrors.category}</Text>
                   ) : null}
-                  <Text style={styles.fieldHint}>
-                    Only categories you selected on your dashboard are available here. The closest matching selected category is preselected when detected.
-                  </Text>
 
                   {/* DATE */}
                   <Text style={styles.fieldLabel}>Date</Text>
@@ -1461,7 +1458,6 @@ export default function ExpensesScreen() {
                   {fieldErrors.date ? (
                     <Text style={styles.fieldError}>{fieldErrors.date}</Text>
                   ) : null}
-                  <Text style={styles.fieldHint}>Use YYYY-MM-DD format. Future dates are not allowed.</Text>
 
                   {/* RECEIPT TOTAL */}
                   <Text style={styles.fieldLabel}>Receipt Total (₱)</Text>
@@ -1477,7 +1473,6 @@ export default function ExpensesScreen() {
                   {fieldErrors.amount ? (
                     <Text style={styles.fieldError}>{fieldErrors.amount}</Text>
                   ) : null}
-                  <Text style={styles.fieldHint}>Enter a positive amount. Up to 2 decimal places.</Text>
 
                   {/* RECEIPT DETAILS */}
                   <Text style={styles.fieldLabel}>
@@ -1576,7 +1571,6 @@ export default function ExpensesScreen() {
                   {fieldErrors.amount ? (
                     <Text style={styles.fieldError}>{fieldErrors.amount}</Text>
                   ) : null}
-                  <Text style={styles.fieldHint}>Enter a positive amount. Up to 2 decimal places.</Text>
 
                   {/* DATE */}
                   <Text style={styles.fieldLabel}>Date</Text>
@@ -1593,7 +1587,6 @@ export default function ExpensesScreen() {
                   {fieldErrors.date ? (
                     <Text style={styles.fieldError}>{fieldErrors.date}</Text>
                   ) : null}
-                  <Text style={styles.fieldHint}>Use YYYY-MM-DD format. Future dates are not allowed.</Text>
 
                   {/* CATEGORY */}
                   <Text style={styles.fieldLabel}>Category</Text>
