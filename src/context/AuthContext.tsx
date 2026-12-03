@@ -227,7 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false
     }
-  }, [userId, validateProfile, notifySignOut])
+  }, [userId, profile, validateProfile, notifySignOut])
 
   // Immediately end the local session if an administrator suspends this
   // account while the user is already signed in.
@@ -367,13 +367,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return result
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
-      if (!message.toLowerCase().includes('suspended')) {
-        console.error('Unable to refresh profile:', error)
+      const normalizedMessage = message.toLowerCase()
+      const isConfirmedAccountFailure =
+        normalizedMessage.includes('suspended') ||
+        normalizedMessage.includes('invalid role') ||
+        normalizedMessage.includes('unable to verify your account') ||
+        normalizedMessage.includes('account is not active')
+
+      if (isConfirmedAccountFailure) {
+        notifySignOut(message)
+        setProfile(null)
+        await supabase.auth.signOut({ scope: 'local' })
+        return null
       }
-      notifySignOut(message)
-      setProfile(null)
-      await supabase.auth.signOut({ scope: 'local' })
-      return null
+
+      // Keep the current session and last known profile during temporary
+      // network/PostgREST failures so users can retry without signing in again.
+      console.error('Temporary profile refresh failure:', error)
+      Alert.alert(
+        'Connection problem',
+        'Your session is still active, but your account details could not be refreshed. Check your connection and try again.',
+      )
+      return profile
     }
   }, [userId, validateProfile, notifySignOut])
 
