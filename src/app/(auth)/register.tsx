@@ -21,7 +21,7 @@ import { getPasswordPolicyError } from '@/utils/passwordPolicy'
 import { getPasswordConfirmationError } from '@/utils/registrationValidation'
 import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const EMAIL_PATTERN = /^[A-Z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
 
 export default function RegisterScreen() {
