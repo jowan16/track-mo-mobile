@@ -156,7 +156,7 @@ export default function VerifyEmailScreen() {
           {!isSuccess ? (
             <SignupVerificationCode
               initialEmail={initialEmail ?? ''}
-              onVerified={() => router.replace('/(auth)/verify-email?status=success')}
+              onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
             />
           ) : null}
 
