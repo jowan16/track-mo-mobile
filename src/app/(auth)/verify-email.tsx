@@ -58,7 +58,7 @@ export default function VerifyEmailScreen() {
     errorType?: string
     email?: string
   }>()
-  const [email, setEmail] = useState(initialEmail ?? '')
+  const email = initialEmail ?? ''
   const [resending, setResending] = useState(false)
   const [resendSerial, setResendSerial] = useState(0)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
@@ -156,11 +156,7 @@ export default function VerifyEmailScreen() {
 
           {!isSuccess ? (
             <SignupVerificationCode
-              initialEmail={initialEmail ?? ''}
-              onEmailChange={(value) => {
-                setEmail(value)
-                setFeedback(null)
-              }}
+              initialEmail={email}
               resendSerial={resendSerial}
               onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
             />
