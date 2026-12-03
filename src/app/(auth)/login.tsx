@@ -347,7 +347,7 @@ export default function LoginScreen() {
             </Pressable>
           </Field>
 
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
             <Pressable
               style={styles.forgotContainer}
               onPress={() => {
@@ -359,26 +359,6 @@ export default function LoginScreen() {
               accessibilityLabel="Forgot password"
             >
               <Text style={styles.forgotText}>Forgot password?</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                Keyboard.dismiss()
-                const address = email.trim().toLowerCase()
-                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
-                  setEmailError('Enter your registration email above to verify it.')
-                  return
-                }
-                router.push({
-                  pathname: '/(auth)/verify-email',
-                  params: { email: address },
-                })
-              }}
-              hitSlop={8}
-              accessibilityRole="link"
-              accessibilityLabel="Confirm your email using an email link"
-              style={styles.forgotContainer}
-            >
-              <Text style={styles.forgotText}>Confirm email</Text>
             </Pressable>
           </View>
 
