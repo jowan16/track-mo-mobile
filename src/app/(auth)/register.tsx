@@ -188,6 +188,7 @@ export default function RegisterScreen() {
           <AuthInfoBox label="VERIFICATION EMAIL SENT TO" value={successEmail} />
 
           <SignupVerificationCode
+            key={successEmail}
             initialEmail={successEmail}
             onVerified={() => router.replace('/(auth)/verify-email?status=success')}
           />
