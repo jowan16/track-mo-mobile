@@ -34,6 +34,7 @@ export default function RegisterScreen() {
   const [banner, setBanner] = useState('')
   const [successEmail, setSuccessEmail] = useState('')
   const [resending, setResending] = useState(false)
+  const [resendSerial, setResendSerial] = useState(0)
   const [resendFeedback, setResendFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [passwordMismatch, setPasswordMismatch] = useState(false)
@@ -145,9 +146,10 @@ export default function RegisterScreen() {
 
       if (error) throw error
 
+      setResendSerial((previous) => previous + 1)
       setResendFeedback({
         type: 'success',
-        message: 'A new confirmation email has been sent. Use the latest verification code or link.',
+        message: 'Check your latest confirmation email for the new code.',
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to resend the verification email. Please try again.'
@@ -189,6 +191,7 @@ export default function RegisterScreen() {
 
           <SignupVerificationCode
             initialEmail={successEmail}
+            resendSerial={resendSerial}
             onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
           />
 
