@@ -163,7 +163,7 @@ export default function VerifyEmailScreen() {
           {!isSuccess && canResend ? (
             <SignupVerificationCode
               initialEmail={email}
-              resendSerial={resendSerial}
+              key={resendSerial}
               onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
             />
           ) : null}
