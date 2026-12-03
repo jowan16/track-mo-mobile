@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -30,9 +30,6 @@ export function SignupVerificationCode({ initialEmail = '', onVerified }: Props)
   const [verifying, setVerifying] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    setEmail(initialEmail)
-  }, [initialEmail])
 
   const verify = async () => {
     if (verifying) return
