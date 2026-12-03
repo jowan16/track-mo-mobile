@@ -1,7 +1,8 @@
 import { AppIcon } from '@/components/AppIcon'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import * as ExpoLinking from 'expo-linking'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
@@ -23,16 +24,14 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 
 export default function ResetPasswordScreen() {
-  const { verified: verifiedParam } = useLocalSearchParams<{ verified?: string }>()
-  const recoveryVerified = Array.isArray(verifiedParam)
-    ? verifiedParam[0] === '1'
-    : verifiedParam === '1'
+  const { code, verified: verifiedParam } = useLocalSearchParams<{ code?: string; verified?: string }>()
+  const hasExchangedCode = useRef(false)
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [verifying] = useState(false)
-  const [verified] = useState(recoveryVerified)
+  const [verifying, setVerifying] = useState(true)
+  const [verified, setVerified] = useState(false)
   const [saving, setSaving] = useState(false)
   const [passwordError, setPasswordError] = useState('')
   const [confirmError, setConfirmError] = useState('')
@@ -45,6 +44,82 @@ export default function ResetPasswordScreen() {
   useAutoDismiss(confirmError, () => setConfirmError(''))
   useAutoDismiss(formError, () => setFormError(''))
 
+  useEffect(() => {
+    let mounted = true
+
+    const verifyResetLink = async (incomingCode?: string) => {
+      if (hasExchangedCode.current || !incomingCode) return
+
+      hasExchangedCode.current = true
+
+      try {
+        const { error } = await supabase.auth.exchangeCodeForSession(incomingCode)
+        if (error) throw error
+        if (mounted) setVerified(true)
+      } catch (error) {
+        console.warn('Password reset link verification failed:', error)
+        if (mounted) setVerified(false)
+      } finally {
+        if (mounted) setVerifying(false)
+      }
+    }
+
+    const readIncomingLink = async () => {
+      const isAlreadyVerified = Array.isArray(verifiedParam)
+        ? verifiedParam[0] === '1'
+        : verifiedParam === '1'
+
+      // The root deep-link handler already exchanged the recovery code and
+      // intentionally kept the Supabase recovery session alive.
+      if (isAlreadyVerified) {
+        if (mounted) {
+          setVerified(true)
+          setVerifying(false)
+        }
+        return
+      }
+
+      const routeCode = Array.isArray(code) ? code[0] : code
+      if (routeCode) {
+        await verifyResetLink(routeCode)
+        return
+      }
+
+      try {
+        const initialUrl = await ExpoLinking.getInitialURL()
+        const parsed = initialUrl ? ExpoLinking.parse(initialUrl) : null
+        const queryCode = parsed?.queryParams?.code
+        const incomingCode = Array.isArray(queryCode) ? queryCode[0] : queryCode
+        if (typeof incomingCode === 'string' && incomingCode) {
+          await verifyResetLink(incomingCode)
+          return
+        }
+      } catch (error) {
+        console.warn('Unable to read password reset link:', error)
+      }
+
+      if (mounted && !hasExchangedCode.current) {
+        setVerified(false)
+        setVerifying(false)
+      }
+    }
+
+    void readIncomingLink()
+
+    const subscription = ExpoLinking.addEventListener('url', ({ url }) => {
+      const parsed = ExpoLinking.parse(url)
+      const queryCode = parsed.queryParams?.code
+      const incomingCode = Array.isArray(queryCode) ? queryCode[0] : queryCode
+      if (typeof incomingCode === 'string' && incomingCode) {
+        void verifyResetLink(incomingCode)
+      }
+    })
+
+    return () => {
+      mounted = false
+      subscription.remove()
+    }
+  }, [code, verifiedParam])
 
   const passwordIssue = (value: string) => {
     if (!value) return 'Please enter a new password.'
