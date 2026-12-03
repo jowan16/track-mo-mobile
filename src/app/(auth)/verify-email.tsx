@@ -12,7 +12,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native'
 
@@ -61,6 +60,7 @@ export default function VerifyEmailScreen() {
   }>()
   const [email, setEmail] = useState(initialEmail ?? '')
   const [resending, setResending] = useState(false)
+  const [resendSerial, setResendSerial] = useState(0)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
   useAutoDismiss(feedback, () => setFeedback(null))
@@ -89,9 +89,10 @@ export default function VerifyEmailScreen() {
       })
       if (error) throw error
 
+      setResendSerial((previous) => previous + 1)
       setFeedback({
         type: 'success',
-        message: 'If this account still needs verification, a new email has been requested. Check your inbox and spam folder.',
+        message: 'Check your latest email for the new code.',
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
@@ -156,28 +157,18 @@ export default function VerifyEmailScreen() {
           {!isSuccess ? (
             <SignupVerificationCode
               initialEmail={initialEmail ?? ''}
+              onEmailChange={(value) => {
+                setEmail(value)
+                setFeedback(null)
+              }}
+              resendSerial={resendSerial}
               onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
             />
           ) : null}
 
           {!isSuccess ? (
             <View style={styles.resendSection}>
-              <Text style={styles.resendTitle}>Need another verification link?</Text>
-              <TextInput
-                style={styles.input}
-                value={email}
-                onChangeText={(value) => {
-                  setEmail(value)
-                  setFeedback(null)
-                }}
-                placeholder="Enter your email address"
-                placeholderTextColor="#7F9A91"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                editable={!resending}
-              />
+              <Text style={styles.resendTitle}>Need a new code?</Text>
               {feedback ? (
                 <View style={[styles.feedback, feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError]} accessibilityRole="alert">
                   <Text style={[styles.feedbackText, feedback.type === 'success' ? styles.feedbackSuccessText : styles.feedbackErrorText]}>
