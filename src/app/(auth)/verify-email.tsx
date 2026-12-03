@@ -17,6 +17,7 @@ import {
 } from 'react-native'
 
 import { supabase } from '@/services/supabase'
+import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
@@ -53,11 +54,12 @@ const ERROR_CONTENT: Record<VerificationErrorType, { title: string; message: str
 }
 
 export default function VerifyEmailScreen() {
-  const { status, errorType } = useLocalSearchParams<{
+  const { status, errorType, email: initialEmail } = useLocalSearchParams<{
     status?: string
     errorType?: string
+    email?: string
   }>()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(initialEmail ?? '')
   const [resending, setResending] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
@@ -141,13 +143,22 @@ export default function VerifyEmailScreen() {
 
           <Text style={styles.eyebrow}>{isSuccess ? 'EMAIL VERIFICATION COMPLETE' : 'EMAIL VERIFICATION'}</Text>
           <Text style={styles.title}>
-            {isSuccess ? 'Your Email Has Been Successfully Verified!' : errorContent.title}
+            {isSuccess ? 'Your Email Has Been Successfully Verified!' : status === 'error' ? errorContent.title : 'Confirm your email'}
           </Text>
           <Text style={styles.message}>
             {isSuccess
-              ? 'Your email address is now verified. You can return to the app whenever you are ready.'
-              : errorContent.message}
+              ? 'Your email address is now verified. You can log in with your account.'
+              : status === 'error'
+                ? errorContent.message
+                : 'Enter the six-digit code from your confirmation email. You can also request a new email below.'}
           </Text>
+
+          {!isSuccess ? (
+            <SignupVerificationCode
+              initialEmail={initialEmail ?? ''}
+              onVerified={() => router.replace('/(auth)/verify-email?status=success')}
+            />
+          ) : null}
 
           {!isSuccess ? (
             <View style={styles.resendSection}>
