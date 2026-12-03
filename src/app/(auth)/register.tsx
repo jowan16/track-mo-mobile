@@ -30,7 +30,7 @@ function getRegistrationPasswordError(password: string): string | null {
   if (password.length < 12) return 'Password must contain at least 12 characters.'
   if (!/[A-Z]/.test(password)) return 'Add at least one uppercase letter.'
   if (!/[a-z]/.test(password)) return 'Add at least one lowercase letter.'
-  if (!/\\d/.test(password)) return 'Add at least one number.'
+  if (!/\d/.test(password)) return 'Add at least one number.'
   if (!/[^A-Za-z0-9]/.test(password)) return 'Add at least one symbol.'
   return null
 }
