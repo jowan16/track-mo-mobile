@@ -373,7 +373,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // even if email confirmation was accidentally disabled in project settings.
       if (!data.user.email_confirmed_at) {
         await supabase.auth.signOut({ scope: 'local' })
-        throw new Error('Please verify your email address before logging in. Check your inbox for the verification link.')
+        throw new Error('Please verify your email address before logging in. Enter the code from your confirmation email.')
       }
 
       try {

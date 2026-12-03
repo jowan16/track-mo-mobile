@@ -1,58 +1,52 @@
-# Confirm signup: email-link flow (mobile)
+# Confirm signup — in-app verification code
 
-## Purpose
-Track Mo, Pake Ko! uses **email confirmation links**, not verification-code
-entry. Registration calls `supabase.auth.signUp`, while resending calls
-`supabase.auth.resend({ type: 'signup', email, ... })`.
-The app keeps the registration email in memory for resending; the signup
-confirmation screen has no email or code input.
+Track Mo, Pake Ko! now verifies new accounts with an email code entered
+directly in the app. The email is captured at registration or Login;
+the verification form displays **only the code field**, not the email input.
 
-## Hosted Supabase configuration (manual dashboard check)
-1. In Supabase Dashboard > Authentication > Providers > Email, keep
-   **Confirm email** enabled.
-2. In Authentication > Email Templates > **Confirm signup**, the email must
-   contain a working confirmation link:
-   ```html
-   <p>Confirm your Track Mo, Pake Ko! account:</p>
-   <p><a href="{{ .ConfirmationURL }}">Confirm Email</a></p>
-   <p>If you didn't create this account, you can ignore this email.</p>
-   ```
-   Keep your existing branding if desired. Do not replace the confirmation
-   URL with `{{ .Token }}` alone; that would require a code-entry UI.
-3. In Authentication > URL Configuration, allow
-   `trackmomobile://verify-email` for installed mobile builds.
-   The configured `trackmomobile` scheme is in `app.json`.
-4. Keep the app's publishable key and SMTP credentials configured normally.
-   Never put a service role key in the mobile app.
+## Supabase hosted Confirm signup template — REQUIRED MANUAL UPDATE
 
-**These hosted settings are NOT changed by a Git commit.** The Supabase
-connector available here cannot read or edit the hosted Auth email templates
-or redirect allowlist. Verify these settings in the Dashboard before
-conducting a live email delivery test.
+The hosted Dashboard's email template is not tracked in GitHub and was
+previously changed to a confirmation link. You must update the **Confirm signup**
+email template again for OTP entry to work.
 
-## iPhone Expo Go limitation
-The custom `trackmomobile://` callback **cannot be opened by Expo Go**.
-For complete email-link -> app confirmation, install an iOS/Android
-development build or production build with the URL scheme registered.
-Expo Go is suitable for the form and delivery tests, but not for testing
-native callback reopening. A browser error on the redirect can happen even
-if Supabase already confirmed the email: return to the app and try Login
-before requesting another link.
+Navigate to Supabase Dashboard > Authentication > Email Templates >
+**Confirm signup**, and ensure the HTML contains:
 
-A stable browser-only fallback requires a separately hosted HTTPS
-confirmation-success page and a matching Supabase redirect configuration.
-Do not invent or use a placeholder production URL.
+\`\`\`html
+<p>Verify your Track Mo, Pake Ko! account:</p>
+<p>Your verification code is: <strong>{{ .Token }}</strong></p>
+<p>If you did not register, ignore this email.</p>
+\`\`\`
 
-## Verification checklist
-- Register a new test account once and confirm it is awaiting verification.
-- Check that the latest confirmation email has a **Confirm Email** link.
-- Open the link from a device with the app installed as a development build.
-- Verify it shows success and that login works with the account.
-- Verify requesting a new link does not create another user.
-- Verify an expired/used link shows a clear error and users can resend.
-- Check Supabase Auth logs for email delivery, redirect and token errors.
-- Confirm RLS and private profile grants remain unchanged.
+Leave the Email provider's **Confirm email** requirement enabled.
+The app verifies via
+\`supabase.auth.verifyOtp({ email, token, type: 'email' })\`.
+The app accepts six- or eight-digit codes to support different hosted
+Supabase configurations; **the server decides the code length**.
+Never truncate an eight-digit code to six digits.
+Request a new email after any template/configuration change.
 
-Local `supabase/config.toml` is for development and does **not** automatically
-change the hosted Supabase Auth configuration. This switch requires no SQL
-migration, no profile changes and no edge function deployment.
+## Registration validation and password login
+
+The registration form now rejects mismatched passwords before calling Auth.
+This prevents new accounts from being created with an unintended password.
+
+Email verification does not set or change the account password.
+If an already confirmed user gets \`invalid_credentials\`, they should use
+**Forgot password** to recover access (requires a properly configured
+recovery email template and an installed build for the existing app link).
+Do **not** silently change existing users' passwords or reset their accounts.
+
+## Testing
+1. Sign up with mismatched Password and Confirm Password: registration must
+   stop before the server call.
+2. Sign up with matching fields and confirm using the latest email code.
+3. Return to Login and sign in with the same email and password.
+4. Test resend, an expired code, and multiple taps on Verify Email.
+5. Review Auth logs for \`invalid_credentials\`, \`otp_expired\`, and SMTP errors.
+6. Check that profiles RLS and backend migrations remain unchanged.
+
+This flow works in Expo Go because code entry does not require
+a \`trackmomobile://\` callback to open the app. Existing native deep-link
+support for password reset remains unchanged.

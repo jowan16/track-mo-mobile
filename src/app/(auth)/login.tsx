@@ -30,7 +30,7 @@ const LOCK_MINUTES = 1
 const LOCK_MS = LOCK_MINUTES * 60 * 1000
 const LOCK_TEXT = `Too many attempts. Please try again in ${LOCK_MINUTES} minute${LOCK_MINUTES > 1 ? 's' : ''}.`
 const GENERIC_ERROR =
-  'Incorrect email or password. Please check your credentials and try again.'
+  'Incorrect email or password. If your email is verified, use Forgot password to regain access.'
 
 type LoginLock = {
   tries?: number
@@ -183,7 +183,7 @@ export default function LoginScreen() {
         error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 
       if (/email not confirmed|email_not_confirmed|verify your email/i.test(message)) {
-        setBanner('Please verify your email address before logging in. Check your inbox for the verification link.')
+        setBanner('Please verify your email before logging in. Choose Verify email to enter your code.')
         return
       }
 
@@ -375,10 +375,10 @@ export default function LoginScreen() {
               }}
               hitSlop={8}
               accessibilityRole="link"
-              accessibilityLabel="Confirm your email using an email link"
+              accessibilityLabel="Verify email with a code"
               style={styles.forgotContainer}
             >
-              <Text style={styles.forgotText}>Confirm email</Text>
+              <Text style={styles.forgotText}>Verify email</Text>
             </Pressable>
           </View>
 
