@@ -87,27 +87,23 @@ export function SignupVerificationCode({ initialEmail = '', onVerified }: Props)
       <Text style={styles.description}>
         Enter the six-digit code from your confirmation email. This also works when an email link cannot open the app.
       </Text>
-      {!initialEmail ? (
-        <>
-          <Text style={styles.label}>Email address</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={(value) => {
-              setEmail(value)
-              setError('')
-            }}
-            placeholder="you@example.com"
-            placeholderTextColor="#93AEA5"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            editable={!verifying}
-            accessibilityLabel="Registration email address"
-          />
-        </>
-      ) : null}
+      <Text style={styles.label}>Email address</Text>
+      <TextInput
+        style={styles.input}
+        value={email}
+        onChangeText={(value) => {
+          setEmail(value)
+          setError('')
+        }}
+        placeholder="you@example.com"
+        placeholderTextColor="#93AEA5"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        editable={!verifying}
+        accessibilityLabel="Registration email address"
+      />
       <Text style={styles.label}>Verification code</Text>
       <TextInput
         style={styles.input}
