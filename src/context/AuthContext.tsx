@@ -227,7 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false
     }
-  }, [userId, profile, validateProfile, notifySignOut])
+  }, [userId, validateProfile, notifySignOut])
 
   // Immediately end the local session if an administrator suspends this
   // account while the user is already signed in.
@@ -390,7 +390,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       )
       return profile
     }
-  }, [userId, validateProfile, notifySignOut])
+  }, [userId, profile, validateProfile, notifySignOut])
 
   // Sign out the current user.
   const signOut = useCallback(async () => {
