@@ -329,6 +329,7 @@ export default function LoginScreen() {
               secureTextEntry={!showPassword}
               autoComplete="current-password"
               autoCapitalize="none"
+              autoCorrect={false}
               editable={!loading}
               returnKeyType="done"
               onFocus={() => setFocused('password')}
