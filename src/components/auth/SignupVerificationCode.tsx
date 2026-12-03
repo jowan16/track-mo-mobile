@@ -14,7 +14,6 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type Props = {
   initialEmail?: string
-  onEmailChange?: (email: string) => void
   resendSerial?: number
   onVerified: () => void
 }
@@ -23,19 +22,13 @@ type Props = {
  * Enter a sign-up email OTP directly in the app. Unlike app deep links,
  * this works in Expo Go as well as development and production builds.
  *
- * The Supabase "Confirm signup" template MUST include {{ .Token }} for
- * the six-digit code to be present in the email.
+ * The Supabase "Confirm signup" template MUST include {{ .Token }}.
+ * Actual OTP length is configured by the hosted Supabase Auth server.
  */
-export function SignupVerificationCode({ initialEmail = '', onEmailChange, resendSerial = 0, onVerified }: Props) {
-  const [email, setEmail] = useState(initialEmail)
+export function SignupVerificationCode({ initialEmail = '', resendSerial = 0, onVerified }: Props) {
   const [code, setCode] = useState('')
   const [verifying, setVerifying] = useState(false)
   const [error, setError] = useState('')
-  const needsEmailInput = !EMAIL_PATTERN.test(initialEmail.trim().toLowerCase())
-
-  useEffect(() => {
-    setEmail(initialEmail)
-  }, [initialEmail])
 
   // A resent email contains a new code. Clear the previous attempt so it
   // cannot be submitted accidentally after requesting another email.
@@ -46,15 +39,17 @@ export function SignupVerificationCode({ initialEmail = '', onEmailChange, resen
 
   const verify = async () => {
     if (verifying) return
-    const address = email.trim().toLowerCase()
+    const address = initialEmail.trim().toLowerCase()
     const token = code.trim()
 
     if (!EMAIL_PATTERN.test(address)) {
-      setError('Enter the email address you used to register.')
+      setError('Return to Login, enter your email address, and select Verify email again.')
       return
     }
-    if (!/^\d{6}$/.test(token)) {
-      setError('Enter the six-digit code from your verification email.')
+    // The hosted Supabase server currently sends some 8-digit codes.
+    // Accept both supported lengths while hosted Auth is set to six digits.
+    if (!/^(?:\d{6}|\d{8})$/.test(token)) {
+      setError('Enter the complete 6- or 8-digit code from your latest email.')
       return
     }
 
@@ -99,43 +94,21 @@ export function SignupVerificationCode({ initialEmail = '', onEmailChange, resen
 
   return (
     <View style={styles.container}>
-      {needsEmailInput ? (
-        <>
-          <Text style={styles.label}>Email address</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={(value) => {
-              setEmail(value)
-              onEmailChange?.(value)
-              setError('')
-            }}
-            placeholder="you@example.com"
-            placeholderTextColor="#93AEA5"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            editable={!verifying}
-            accessibilityLabel="Registration email address"
-          />
-        </>
-      ) : null}
       <Text style={styles.label}>Verification code</Text>
       <TextInput
         style={styles.input}
         value={code}
         onChangeText={(value) => {
-          setCode(value.replace(/\D/g, '').slice(0, 6))
+          setCode(value.replace(/\D/g, '').slice(0, 8))
           setError('')
         }}
-        placeholder="6-digit code"
+        placeholder="Enter verification code"
         placeholderTextColor="#93AEA5"
         keyboardType="number-pad"
-        maxLength={6}
+        maxLength={8}
         editable={!verifying}
         autoComplete="one-time-code"
-        accessibilityLabel="Six digit email verification code"
+        accessibilityLabel="Email verification code"
       />
       {error ? (
         <Text style={styles.error} accessibilityRole="alert">{error}</Text>
