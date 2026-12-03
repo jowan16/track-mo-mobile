@@ -15,6 +15,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 type Props = {
   initialEmail?: string
   onEmailChange?: (email: string) => void
+  resendSerial?: number
   onVerified: () => void
 }
 
@@ -25,7 +26,7 @@ type Props = {
  * The Supabase "Confirm signup" template MUST include {{ .Token }} for
  * the six-digit code to be present in the email.
  */
-export function SignupVerificationCode({ initialEmail = '', onEmailChange, onVerified }: Props) {
+export function SignupVerificationCode({ initialEmail = '', onEmailChange, resendSerial = 0, onVerified }: Props) {
   const [email, setEmail] = useState(initialEmail)
   const [code, setCode] = useState('')
   const [verifying, setVerifying] = useState(false)
@@ -35,6 +36,13 @@ export function SignupVerificationCode({ initialEmail = '', onEmailChange, onVer
   useEffect(() => {
     setEmail(initialEmail)
   }, [initialEmail])
+
+  // A resent email contains a new code. Clear the previous attempt so it
+  // cannot be submitted accidentally after requesting another email.
+  useEffect(() => {
+    setCode('')
+    setError('')
+  }, [resendSerial])
 
   const verify = async () => {
     if (verifying) return
