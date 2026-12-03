@@ -30,6 +30,15 @@ declare
   v_category_owner uuid;
   v_category_active boolean;
 begin
+  -- Updates that keep the same category and owner must remain valid even if
+  -- that category was later archived. This preserves historical expenses and
+  -- budgets when users edit unrelated fields such as amount or notes.
+  if tg_op = 'UPDATE'
+     and new.category_id is not distinct from old.category_id
+     and new.user_id is not distinct from old.user_id then
+    return new;
+  end if;
+
   if new.category_id is null then
     return new;
   end if;
