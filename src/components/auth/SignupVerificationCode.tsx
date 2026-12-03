@@ -14,6 +14,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type Props = {
   initialEmail?: string
+  onEmailChange?: (email: string) => void
   onVerified: () => void
 }
 
@@ -24,11 +25,12 @@ type Props = {
  * The Supabase "Confirm signup" template MUST include {{ .Token }} for
  * the six-digit code to be present in the email.
  */
-export function SignupVerificationCode({ initialEmail = '', onVerified }: Props) {
+export function SignupVerificationCode({ initialEmail = '', onEmailChange, onVerified }: Props) {
   const [email, setEmail] = useState(initialEmail)
   const [code, setCode] = useState('')
   const [verifying, setVerifying] = useState(false)
   const [error, setError] = useState('')
+  const needsEmailInput = !EMAIL_PATTERN.test(initialEmail.trim().toLowerCase())
 
   useEffect(() => {
     setEmail(initialEmail)
@@ -54,7 +56,7 @@ export function SignupVerificationCode({ initialEmail = '', onVerified }: Props)
       const { error: verifyError } = await supabase.auth.verifyOtp({
         email: address,
         token,
-        type: 'signup',
+        type: 'email',
       })
       if (verifyError) throw verifyError
 
@@ -69,12 +71,18 @@ export function SignupVerificationCode({ initialEmail = '', onVerified }: Props)
       onVerified()
     } catch (err) {
       const message = err instanceof Error ? err.message.toLowerCase() : ''
+      const codeValue = err && typeof err === 'object' && 'code' in err
+        ? String((err as { code?: unknown }).code ?? '').toLowerCase()
+        : ''
+      const details = codeValue + ' ' + message
       setError(
-        /expired|otp_expired/.test(message)
-          ? 'This code has expired. Request a new verification email.'
-          : /rate.?limit|too many requests|429/.test(message)
+        /network|fetch|timeout|connection/.test(details)
+          ? 'Could not reach the verification service. Check your internet connection and try again.'
+          : /rate.?limit|too many requests|429/.test(details)
             ? 'Too many attempts. Please try again later.'
-            : 'The code is invalid or already used. Check the latest email or request a new one.',
+            : /expired|otp_expired|already.?used|token.?not.?found/.test(details)
+              ? 'This code has expired or was already used. Try logging in first, or request a new code.'
+              : 'This code was not accepted. Check the latest email and try again, or request a new code.',
       )
     } finally {
       setVerifying(false)
@@ -87,23 +95,28 @@ export function SignupVerificationCode({ initialEmail = '', onVerified }: Props)
       <Text style={styles.description}>
         Enter the six-digit code from your confirmation email. This also works when an email link cannot open the app.
       </Text>
-      <Text style={styles.label}>Email address</Text>
-      <TextInput
-        style={styles.input}
-        value={email}
-        onChangeText={(value) => {
-          setEmail(value)
-          setError('')
-        }}
-        placeholder="you@example.com"
-        placeholderTextColor="#93AEA5"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="email"
-        editable={!verifying}
-        accessibilityLabel="Registration email address"
-      />
+      {needsEmailInput ? (
+        <>
+          <Text style={styles.label}>Email address</Text>
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={(value) => {
+              setEmail(value)
+              onEmailChange?.(value)
+              setError('')
+            }}
+            placeholder="you@example.com"
+            placeholderTextColor="#93AEA5"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            editable={!verifying}
+            accessibilityLabel="Registration email address"
+          />
+        </>
+      ) : null}
       <Text style={styles.label}>Verification code</Text>
       <TextInput
         style={styles.input}
