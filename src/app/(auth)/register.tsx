@@ -17,7 +17,6 @@ import {
   AuthTextField,
 } from '@/components/auth/auth-ui'
 import { supabase } from '@/services/supabase'
-import { getPasswordPolicyError } from '@/utils/passwordPolicy'
 import { getPasswordConfirmationError } from '@/utils/registrationValidation'
 import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 
@@ -26,6 +25,15 @@ const LIKELY_MISTYPED_EMAIL_DOMAINS = new Set([
   'gmail.comi', 'gmail.comm', 'gmail.con', 'gmai.com', 'gmial.com',
   'yahoo.con', 'yaho.com', 'hotmail.con', 'outlook.con', 'outlok.com',
 ])
+
+function getRegistrationPasswordError(password: string): string | null {
+  if (password.length < 12) return 'Password must contain at least 12 characters.'
+  if (!/[A-Z]/.test(password)) return 'Add at least one uppercase letter.'
+  if (!/[a-z]/.test(password)) return 'Add at least one lowercase letter.'
+  if (!/\\d/.test(password)) return 'Add at least one number.'
+  if (!/[^A-Za-z0-9]/.test(password)) return 'Add at least one symbol.'
+  return null
+}
 
 function getEmailValidationError(value: string): string | null {
   const normalized = value.trim()
@@ -72,7 +80,7 @@ export default function RegisterScreen() {
     const emailError = getEmailValidationError(normalizedEmail)
     if (emailError) nextErrors.email = emailError
 
-    const passwordMessage = getPasswordPolicyError(password)
+    const passwordMessage = getRegistrationPasswordError(password)
     if (passwordMessage) {
       nextErrors.password = passwordMessage
     }
@@ -292,7 +300,7 @@ export default function RegisterScreen() {
           onChangeText={(value) => {
             setPassword(value)
             if (errors.password || errors.confirmPassword) {
-              const passwordError = getPasswordPolicyError(value) ?? ''
+              const passwordError = getRegistrationPasswordError(value) ?? ''
               const confirmationError = errors.confirmPassword ? getPasswordConfirmationError(value, confirmPassword) ?? '' : confirmPassword ? getPasswordConfirmationError(value, confirmPassword) ?? '' : ''
               setErrors((previous) => ({ ...previous, password: passwordError, confirmPassword: confirmationError }))
             }
@@ -306,7 +314,7 @@ export default function RegisterScreen() {
           autoCorrect={false}
           editable={!loading}
           onBlur={() => {
-            const passwordError = getPasswordPolicyError(password) ?? ''
+            const passwordError = getRegistrationPasswordError(password) ?? ''
             const confirmationError = confirmPassword ? getPasswordConfirmationError(password, confirmPassword) ?? '' : ''
             setErrors((previous) => ({ ...previous, password: passwordError, ...(confirmPassword ? { confirmPassword: confirmationError } : {}) }))
           }}
@@ -340,7 +348,6 @@ export default function RegisterScreen() {
             setErrors((previous) => ({
               ...previous,
               confirmPassword: confirmationError ?? '',
-              ...(confirmationError === 'Passwords do not match.' ? { password: confirmationError } : {}),
             }))
           }}
           error={errors.confirmPassword}
@@ -349,8 +356,11 @@ export default function RegisterScreen() {
         <AuthCheckbox
           checked={acceptedTerms}
           onToggle={() => {
-            setAcceptedTerms((previous) => !previous)
-            setErrors((previous) => ({ ...previous, terms: '' }))
+            setAcceptedTerms((previous) => {
+              const nextValue = !previous
+              if (nextValue) setErrors((current) => ({ ...current, terms: '' }))
+              return nextValue
+            })
           }}
           disabled={loading}
           error={errors.terms}
