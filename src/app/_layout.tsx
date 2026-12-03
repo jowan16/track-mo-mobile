@@ -42,6 +42,11 @@ function AppContent() {
           parsedUrl.hostname === 'reset-password' ||
           parsedUrl.pathname.replace(/^\/+|\/+$/g, '') === 'reset-password'
 
+        // Password recovery is handled only by reset-password.tsx. Keeping
+        // this callback out of the root exchange prevents two listeners from
+        // racing to consume the same one-time PKCE code.
+        if (isPasswordRecovery) return
+
         if (callbackError) {
           console.error('Auth callback failed:', callbackError)
           if (isPasswordRecovery) {
