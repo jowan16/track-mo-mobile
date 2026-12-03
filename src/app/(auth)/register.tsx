@@ -10,7 +10,6 @@ import {
   AuthDivider,
   AuthFooter,
   AuthHeading,
-  AuthInfoBox,
   AuthInlineLink,
   AuthNotice,
   AuthScreen,
@@ -186,8 +185,6 @@ export default function RegisterScreen() {
             title="Account Created Successfully!"
             description="Please confirm your email address before logging in. Enter the code from your email below, or use the verification link in an installed app build."
           />
-
-          <AuthInfoBox label="VERIFICATION EMAIL SENT TO" value={successEmail} />
 
           <SignupVerificationCode
             initialEmail={successEmail}
