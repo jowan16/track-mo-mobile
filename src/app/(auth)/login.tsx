@@ -363,9 +363,14 @@ export default function LoginScreen() {
             <Pressable
               onPress={() => {
                 Keyboard.dismiss()
+                const address = email.trim().toLowerCase()
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+                  setEmailError('Enter your registration email above to verify it.')
+                  return
+                }
                 router.push({
                   pathname: '/(auth)/verify-email',
-                  params: { email: email.trim().toLowerCase() },
+                  params: { email: address },
                 })
               }}
               hitSlop={8}
