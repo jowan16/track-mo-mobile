@@ -8,3 +8,12 @@ export function normalizeAppRole(role: string | null | undefined): AppRole | nul
 export function isAdminRole(role: string | null | undefined) {
   return normalizeAppRole(role) === 'admin'
 }
+
+/** Ignore profile responses that belong to a signed-out or replaced session. */
+export function isCurrentProfileRequest(
+  requestedUserId: string,
+  currentUserId: string | undefined,
+  mounted: boolean,
+): boolean {
+  return mounted && requestedUserId === currentUserId
+}

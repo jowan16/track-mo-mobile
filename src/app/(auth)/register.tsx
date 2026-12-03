@@ -18,6 +18,8 @@ import {
 } from '@/components/auth/auth-ui'
 import { supabase } from '@/services/supabase'
 import { getPasswordPolicyError } from '@/utils/passwordPolicy'
+import { getPasswordConfirmationError } from '@/utils/registrationValidation'
+import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
@@ -32,6 +34,7 @@ export default function RegisterScreen() {
   const [banner, setBanner] = useState('')
   const [successEmail, setSuccessEmail] = useState('')
   const [resending, setResending] = useState(false)
+  const [resendSerial, setResendSerial] = useState(0)
   const [resendFeedback, setResendFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [passwordMismatch, setPasswordMismatch] = useState(false)
@@ -62,9 +65,10 @@ export default function RegisterScreen() {
 
     const hasPasswordMismatch = Boolean(password && confirmPassword) && password !== confirmPassword
     setPasswordMismatch(hasPasswordMismatch)
-    if (!confirmPassword) {
-      nextErrors.confirmPassword = 'Please confirm your password.'
-    }
+    // Reject mismatched passwords before calling Supabase signUp.
+    // Previously the mismatch appeared visually but registration continued.
+    const confirmationError = getPasswordConfirmationError(password, confirmPassword)
+    if (confirmationError) nextErrors.confirmPassword = confirmationError
 
     if (!acceptedTerms) {
       nextErrors.terms = 'You must accept the terms to continue.'
@@ -143,9 +147,10 @@ export default function RegisterScreen() {
 
       if (error) throw error
 
+      setResendSerial((value) => value + 1)
       setResendFeedback({
         type: 'success',
-        message: 'A new confirmation link has been sent. Please check your inbox and spam folder.',
+        message: 'A new verification email has been requested. Use the latest code.',
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to resend the verification email. Please try again.'
@@ -179,8 +184,14 @@ export default function RegisterScreen() {
           <AuthStatusIcon tone="success" />
           <AuthHeading
             eyebrow="ACCOUNT CREATED"
-            title="Confirm your email"
-            description="We sent a confirmation link to your inbox. Open the email and tap Confirm Email, then return to the app to log in."
+            title="Verify your email"
+            description="Enter the verification code from your latest email to activate your account."
+          />
+
+          <SignupVerificationCode
+            initialEmail={successEmail}
+            key={resendSerial}
+            onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
           />
 
           {resendFeedback ? (
@@ -189,7 +200,7 @@ export default function RegisterScreen() {
 
           <AuthButton
             tone="secondary"
-            title="Resend Confirmation Email"
+            title="Resend Verification Email"
             loadingTitle="Sending…"
             loading={resending}
             onPress={handleResendVerification}

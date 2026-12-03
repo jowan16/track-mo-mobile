@@ -12,7 +12,7 @@ import {
 } from 'react'
 
 import { supabase } from '@/services/supabase'
-import { normalizeAppRole } from '@/utils/authHelpers'
+import { isCurrentProfileRequest, normalizeAppRole } from '@/utils/authHelpers'
 import type { Profile } from '@/types/profile'
 
 interface AuthContextType {
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id
   const accessToken = session?.access_token
 
-  const fetchProfile = useCallback(async (id: string) => {
+  const fetchProfile = useCallback(async (id: string, authenticatedSession: Session) => {
     // Pin the exact authenticated user's bearer token to this request.
     // Otherwise an auth transition (verification -> local sign-out, token
     // refresh, or session restoration) can cause PostgREST to receive the
@@ -53,24 +53,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { data, error }
     }
 
-    // Refresh proactively if the saved access token is expired or about to
-    // expire, rather than sending a known-stale JWT to PostgREST.
-    const { data: sessionData, error: sessionError } =
-      await supabase.auth.getSession()
-
-    if (sessionError) throw sessionError
-
-    // A profile is private. PostgREST must never receive this query as
-    // the anonymous role, even during sign-in, token refresh or sign-out.
-    // In particular, a signed-in React state can briefly outlive the
-    // persisted Supabase session during auth transitions.
-    if (!sessionData.session?.access_token ||
-        sessionData.session.user.id !== id) {
+    // Use the session that triggered this request (or was just returned
+    // by signInWithPassword). Fetching the global session a second time can
+    // return null during OTP verification, logout, or token restoration.
+    // Never issue an anonymous request to a private profile.
+    if (!authenticatedSession.access_token || authenticatedSession.user.id !== id) {
       throw new Error('Authenticated session is not ready for profile loading.')
     }
 
-    let activeSession = sessionData.session
-
+    let activeSession = authenticatedSession
     if (
       activeSession.expires_at &&
       activeSession.expires_at <= Math.floor(Date.now() / 1000) + 60
@@ -125,8 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
-  const validateProfile = useCallback(async (id: string) => {
-    const result = await fetchProfile(id)
+  const validateProfile = useCallback(async (id: string, authenticatedSession: Session) => {
+    const result = await fetchProfile(id, authenticatedSession)
 
     if (!result) {
       throw new Error(
@@ -216,14 +207,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true
 
-    if (signingInRef.current || !userId || !accessToken) return
+    if (signingInRef.current || !userId || !accessToken || !session) return
+
+    // Verification and session refresh can sign out or rotate tokens while
+    // the previous profile request is still in flight. Ignore its response
+    // completely once that session is no longer the active one.
+    const isCurrentRequest = () => isCurrentProfileRequest(userId, sessionUserIdRef.current, mounted)
 
     const loadProfile = async () => {
       try {
-        const result = await validateProfile(userId)
+        const result = await validateProfile(userId, session)
 
-        if (mounted) setProfile(result)
+        if (isCurrentRequest()) setProfile(result)
       } catch (error) {
+        // Most harmless "profiles requires SELECT for anon" failures came
+        // from requests that finished AFTER verification signed out the
+        // temporary session. React has already canceled that old effect.
+        if (!isCurrentRequest()) return
+
+        // Ignore a profile load that became irrelevant when an OTP
+        // verification temporary session was signed out.
+        const { data: currentSession, error: sessionCheckError } =
+          await supabase.auth.getSession()
+        if (!isCurrentRequest() || (!sessionCheckError &&
+            currentSession.session?.user.id !== userId)) return
+
         const message = error instanceof Error ? error.message : ''
         const normalizedMessage = message.toLowerCase()
         const isSuspension = normalizedMessage.includes('suspended')
@@ -234,16 +242,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (isConfirmedAccessFailure) {
           // Only confirmed account/profile failures should end the session.
-          if (mounted) {
+          if (isCurrentRequest()) {
             notifySignOut(message)
             setProfile(null)
             await supabase.auth.signOut({ scope: 'local' })
           }
         } else {
-          // A transient network/PostgREST failure must not sign the user out.
-          console.error('Temporary profile loading failure:', error)
-          if (mounted) {
-            setProfile(null)
+          // A temporary PostgREST failure is not proof that the account is
+          // invalid. Keep the session and any previously loaded profile.
+          // Use a warning rather than triggering the Expo red error overlay.
+          if (isCurrentRequest()) {
+            console.warn('Profile could not be loaded for the active session:', error)
             Alert.alert(
               'Connection problem',
               'Your session is still active, but your account details could not be loaded. Check your connection and reopen the app to retry.',
@@ -251,7 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
       } finally {
-        if (mounted) setLoading(false)
+        if (isCurrentRequest()) setLoading(false)
       }
     }
 
@@ -260,7 +269,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false
     }
-  }, [userId, accessToken, validateProfile, notifySignOut])
+  }, [userId, accessToken, session, validateProfile, notifySignOut])
 
   // Immediately end the local session if an administrator suspends this
   // account while the user is already signed in.
@@ -373,11 +382,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // even if email confirmation was accidentally disabled in project settings.
       if (!data.user.email_confirmed_at) {
         await supabase.auth.signOut({ scope: 'local' })
-        throw new Error('Please verify your email address before logging in. Check your inbox for the verification link.')
+        throw new Error('Please verify your email address before logging in. Enter the code from your confirmation email.')
       }
 
       try {
-        const result = await validateProfile(data.user.id)
+        if (!data.session) throw new Error('Authenticated session is not ready for profile loading.')
+        const result = await validateProfile(data.user.id, data.session)
         setProfile(result)
         return result
       } catch (profileError) {
@@ -392,10 +402,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Refresh the current user's profile.
   const refreshProfile = useCallback(async (): Promise<Profile | null> => {
-    if (!userId) return null
+    if (!userId || !session) return null
 
     try {
-      const result = await validateProfile(userId)
+      const result = await validateProfile(userId, session)
       setProfile(result)
       return result
     } catch (error) {
@@ -423,7 +433,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       )
       return profile
     }
-  }, [userId, profile, validateProfile, notifySignOut])
+  }, [userId, session, profile, validateProfile, notifySignOut])
 
   // Sign out the current user.
   const signOut = useCallback(async () => {

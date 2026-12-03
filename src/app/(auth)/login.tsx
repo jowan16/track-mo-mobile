@@ -30,7 +30,7 @@ const LOCK_MINUTES = 1
 const LOCK_MS = LOCK_MINUTES * 60 * 1000
 const LOCK_TEXT = `Too many attempts. Please try again in ${LOCK_MINUTES} minute${LOCK_MINUTES > 1 ? 's' : ''}.`
 const GENERIC_ERROR =
-  'Incorrect email or password. Please check your credentials and try again.'
+  'Incorrect email or password. If your email is verified, use Forgot password to regain access.'
 
 type LoginLock = {
   tries?: number
@@ -183,7 +183,7 @@ export default function LoginScreen() {
         error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 
       if (/email not confirmed|email_not_confirmed|verify your email/i.test(message)) {
-        setBanner('Please verify your email address before logging in. Check your inbox for the verification link.')
+        setBanner('Please confirm your email before logging in using the code sent during registration.')
         return
       }
 
@@ -329,6 +329,7 @@ export default function LoginScreen() {
               secureTextEntry={!showPassword}
               autoComplete="current-password"
               autoCapitalize="none"
+              autoCorrect={false}
               editable={!loading}
               returnKeyType="done"
               onFocus={() => setFocused('password')}
@@ -347,20 +348,18 @@ export default function LoginScreen() {
             </Pressable>
           </Field>
 
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
-            <Pressable
-              style={styles.forgotContainer}
-              onPress={() => {
-                Keyboard.dismiss()
-                router.navigate('/(auth)/forgot-password')
-              }}
-              hitSlop={8}
-              accessibilityRole="link"
-              accessibilityLabel="Forgot password"
-            >
-              <Text style={styles.forgotText}>Forgot password?</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            style={styles.forgotContainer}
+            onPress={() => {
+              Keyboard.dismiss()
+              router.navigate('/(auth)/forgot-password')
+            }}
+            hitSlop={8}
+            accessibilityRole="link"
+            accessibilityLabel="Forgot password"
+          >
+            <Text style={styles.forgotText}>Forgot password?</Text>
+          </Pressable>
 
           <Pressable
             style={({ pressed }) => [

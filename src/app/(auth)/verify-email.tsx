@@ -16,6 +16,7 @@ import {
 } from 'react-native'
 
 import { supabase } from '@/services/supabase'
+import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
@@ -59,6 +60,7 @@ export default function VerifyEmailScreen() {
   }>()
   const email = initialEmail ?? ''
   const [resending, setResending] = useState(false)
+  const [resendSerial, setResendSerial] = useState(0)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
   useAutoDismiss(feedback, () => setFeedback(null))
@@ -89,9 +91,10 @@ export default function VerifyEmailScreen() {
       })
       if (error) throw error
 
+      setResendSerial((value) => value + 1)
       setFeedback({
         type: 'success',
-        message: 'A new confirmation link has been requested. Check your inbox and spam folder.',
+        message: 'A new verification email has been requested. Use the latest code.',
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
@@ -147,19 +150,27 @@ export default function VerifyEmailScreen() {
 
           <Text style={styles.eyebrow}>{isSuccess ? 'EMAIL CONFIRMED' : 'EMAIL CONFIRMATION'}</Text>
           <Text style={styles.title}>
-            {isSuccess ? 'Email confirmed!' : isError ? errorContent.title : 'Confirm your email'}
+            {isSuccess ? 'Email verified!' : isError ? errorContent.title : 'Verify your email'}
           </Text>
           <Text style={styles.message}>
             {isSuccess
               ? 'Your email is verified. You can now log in.'
               : isError
                 ? errorContent.message
-                : 'Open the confirmation email we sent and tap Confirm Email. Return to the app after confirming.'}
+                : 'Enter the verification code from your latest email.'}
           </Text>
 
           {!isSuccess && canResend ? (
+            <SignupVerificationCode
+              initialEmail={email}
+              key={resendSerial}
+              onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
+            />
+          ) : null}
+
+          {!isSuccess && canResend ? (
             <View style={styles.resendSection}>
-              <Text style={styles.resendTitle}>Didn&apos;t receive the email?</Text>
+              <Text style={styles.resendTitle}>Need another code?</Text>
               {feedback ? (
                 <View style={[styles.feedback, feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError]} accessibilityRole="alert">
                   <Text style={[styles.feedbackText, feedback.type === 'success' ? styles.feedbackSuccessText : styles.feedbackErrorText]}>
@@ -175,14 +186,14 @@ export default function VerifyEmailScreen() {
               >
                 {resending
                   ? <ActivityIndicator color="#6FF0C2" />
-                  : <Text style={styles.resendButtonText}>Resend Confirmation Email</Text>}
+                  : <Text style={styles.resendButtonText}>Resend Verification Email</Text>}
               </Pressable>
             </View>
           ) : null}
 
           {!isSuccess && !canResend ? (
             <Text style={styles.message}>
-              To request another confirmation link, return to Login and enter your registration email.
+              Return to Login, enter your registered email, and tap Verify email to enter a code.
             </Text>
           ) : null}
 
