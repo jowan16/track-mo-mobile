@@ -159,7 +159,7 @@ export default function VerifyEmailScreen() {
 
           {!isSuccess && canResend ? (
             <View style={styles.resendSection}>
-              <Text style={styles.resendTitle}>Didn't receive the email?</Text>
+              <Text style={styles.resendTitle}>Didn&apos;t receive the email?</Text>
               {feedback ? (
                 <View style={[styles.feedback, feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError]} accessibilityRole="alert">
                   <Text style={[styles.feedbackText, feedback.type === 'success' ? styles.feedbackSuccessText : styles.feedbackErrorText]}>
