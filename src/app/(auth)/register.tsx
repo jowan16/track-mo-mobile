@@ -333,7 +333,6 @@ export default function RegisterScreen() {
               setErrors((previous) => ({
                 ...previous,
                 confirmPassword: confirmationError,
-                ...(previous.password === 'Passwords do not match.' ? { password: confirmationError } : {}),
               }))
             }
           }}
