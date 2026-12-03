@@ -189,7 +189,7 @@ export default function RegisterScreen() {
 
           <SignupVerificationCode
             initialEmail={successEmail}
-            onVerified={() => router.replace('/(auth)/verify-email?status=success')}
+            onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
           />
 
           {resendFeedback ? (
