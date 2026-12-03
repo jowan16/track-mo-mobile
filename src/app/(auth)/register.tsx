@@ -19,6 +19,7 @@ import {
 } from '@/components/auth/auth-ui'
 import { supabase } from '@/services/supabase'
 import { getPasswordPolicyError } from '@/utils/passwordPolicy'
+import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
@@ -146,7 +147,7 @@ export default function RegisterScreen() {
 
       setResendFeedback({
         type: 'success',
-        message: 'A new verification link has been sent. Please check your inbox and spam folder.',
+        message: 'A new confirmation email has been sent. Use the latest verification code or link.',
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to resend the verification email. Please try again.'
@@ -181,10 +182,15 @@ export default function RegisterScreen() {
           <AuthHeading
             eyebrow="YOU’RE ALMOST THERE"
             title="Account Created Successfully!"
-            description="Please verify your email address to activate your account. Open the message we sent and tap its verification link before logging in."
+            description="Please confirm your email address before logging in. Enter the code from your email below, or use the verification link in an installed app build."
           />
 
           <AuthInfoBox label="VERIFICATION EMAIL SENT TO" value={successEmail} />
+
+          <SignupVerificationCode
+            initialEmail={successEmail}
+            onVerified={() => router.replace('/(auth)/verify-email?status=success')}
+          />
 
           {resendFeedback ? (
             <AuthNotice tone={resendFeedback.type}>{resendFeedback.message}</AuthNotice>
