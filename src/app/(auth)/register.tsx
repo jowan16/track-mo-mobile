@@ -10,7 +10,6 @@ import {
   AuthDivider,
   AuthFooter,
   AuthHeading,
-  AuthInfoBox,
   AuthInlineLink,
   AuthNotice,
   AuthScreen,
@@ -19,7 +18,6 @@ import {
 } from '@/components/auth/auth-ui'
 import { supabase } from '@/services/supabase'
 import { getPasswordPolicyError } from '@/utils/passwordPolicy'
-import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
@@ -147,7 +145,7 @@ export default function RegisterScreen() {
 
       setResendFeedback({
         type: 'success',
-        message: 'A new confirmation email has been sent. Use the latest verification code or link.',
+        message: 'A new confirmation link has been sent. Please check your inbox and spam folder.',
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to resend the verification email. Please try again.'
@@ -180,17 +178,9 @@ export default function RegisterScreen() {
         <AuthCard>
           <AuthStatusIcon tone="success" />
           <AuthHeading
-            eyebrow="YOU’RE ALMOST THERE"
-            title="Account Created Successfully!"
-            description="Please confirm your email address before logging in. Enter the code from your email below, or use the verification link in an installed app build."
-          />
-
-          <AuthInfoBox label="VERIFICATION EMAIL SENT TO" value={successEmail} />
-
-          <SignupVerificationCode
-            key={successEmail}
-            initialEmail={successEmail}
-            onVerified={() => router.replace('/(auth)/verify-email?status=success')}
+            eyebrow="ACCOUNT CREATED"
+            title="Confirm your email"
+            description="We sent a confirmation link to your inbox. Open the email and tap Confirm Email, then return to the app to log in."
           />
 
           {resendFeedback ? (
@@ -199,7 +189,7 @@ export default function RegisterScreen() {
 
           <AuthButton
             tone="secondary"
-            title="Resend Verification Email"
+            title="Resend Confirmation Email"
             loadingTitle="Sending…"
             loading={resending}
             onPress={handleResendVerification}

@@ -35,13 +35,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const heartbeatInFlightRef = useRef(false)
 
   const userId = session?.user.id
+  const accessToken = session?.access_token
 
   const fetchProfile = useCallback(async (id: string) => {
-    const load = async () => {
+    // Pin the exact authenticated user's bearer token to this request.
+    // Otherwise an auth transition (verification -> local sign-out, token
+    // refresh, or session restoration) can cause PostgREST to receive the
+    // request as anon after getSession() has already succeeded.
+    const load = async (bearerToken: string) => {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', id)
+        .setHeader('Authorization', `Bearer ${bearerToken}`)
         .maybeSingle()
 
       return { data, error }
@@ -54,26 +60,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (sessionError) throw sessionError
 
-    if (
-      sessionData.session?.expires_at &&
-      sessionData.session.expires_at <= Math.floor(Date.now() / 1000) + 60
-    ) {
-      const { error: refreshError } = await supabase.auth.refreshSession()
-      if (refreshError) throw refreshError
+    // A profile is private. PostgREST must never receive this query as
+    // the anonymous role, even during sign-in, token refresh or sign-out.
+    // In particular, a signed-in React state can briefly outlive the
+    // persisted Supabase session during auth transitions.
+    if (!sessionData.session?.access_token ||
+        sessionData.session.user.id !== id) {
+      throw new Error('Authenticated session is not ready for profile loading.')
     }
 
-    let result = await load()
+    let activeSession = sessionData.session
 
-    // A request can still race with token expiry. Refresh once and retry only
-    // for an expired-JWT response; do not hide unrelated database errors.
+    if (
+      activeSession.expires_at &&
+      activeSession.expires_at <= Math.floor(Date.now() / 1000) + 60
+    ) {
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession()
+      if (refreshError || !refreshed.session) {
+        throw refreshError ?? new Error('Your session is no longer available.')
+      }
+      if (refreshed.session.user.id !== id) {
+        throw new Error('Authenticated session changed during profile loading.')
+      }
+      activeSession = refreshed.session
+    }
+
+    let result = await load(activeSession.access_token)
+
+    // A request can still race with token expiry or a session transition.
+    // On a 42501 response mentioning anon, refresh the signed-in session
+    // before retrying once; never grant anonymous access to profiles.
+    const authRoleRace =
+      result.error?.code === '42501' &&
+      /\banon\b/i.test(result.error.hint ?? '')
     if (
       result.error &&
-      (result.error.code === 'PGRST303' ||
+      (authRoleRace ||
+        result.error.code === 'PGRST303' ||
         /jwt expired|token expired/i.test(result.error.message))
     ) {
-      const { error: refreshError } = await supabase.auth.refreshSession()
-      if (refreshError) throw refreshError
-      result = await load()
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession()
+      if (refreshError || !refreshed.session) {
+        throw refreshError ?? new Error('Your session is no longer available.')
+      }
+      if (refreshed.session.user.id !== id) {
+        throw new Error('Authenticated session changed during profile loading.')
+      }
+      result = await load(refreshed.session.access_token)
     }
 
     if (result.error) throw result.error
@@ -183,7 +216,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true
 
-    if (signingInRef.current || !userId) return
+    if (signingInRef.current || !userId || !accessToken) return
 
     const loadProfile = async () => {
       try {
@@ -227,7 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false
     }
-  }, [userId, validateProfile, notifySignOut])
+  }, [userId, accessToken, validateProfile, notifySignOut])
 
   // Immediately end the local session if an administrator suspends this
   // account while the user is already signed in.
