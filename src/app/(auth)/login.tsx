@@ -183,7 +183,7 @@ export default function LoginScreen() {
         error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 
       if (/email not confirmed|email_not_confirmed|verify your email/i.test(message)) {
-        setBanner('Please verify your email before logging in. Choose Verify email to enter your code.')
+        setBanner('Please confirm your email before logging in using the code sent during registration.')
         return
       }
 
@@ -348,40 +348,18 @@ export default function LoginScreen() {
             </Pressable>
           </Field>
 
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <Pressable
-              style={styles.forgotContainer}
-              onPress={() => {
-                Keyboard.dismiss()
-                router.navigate('/(auth)/forgot-password')
-              }}
-              hitSlop={8}
-              accessibilityRole="link"
-              accessibilityLabel="Forgot password"
-            >
-              <Text style={styles.forgotText}>Forgot password?</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                Keyboard.dismiss()
-                const address = email.trim().toLowerCase()
-                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
-                  setEmailError('Enter your registration email above to verify it.')
-                  return
-                }
-                router.push({
-                  pathname: '/(auth)/verify-email',
-                  params: { email: address },
-                })
-              }}
-              hitSlop={8}
-              accessibilityRole="link"
-              accessibilityLabel="Verify email with a code"
-              style={styles.forgotContainer}
-            >
-              <Text style={styles.forgotText}>Verify email</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            style={styles.forgotContainer}
+            onPress={() => {
+              Keyboard.dismiss()
+              router.navigate('/(auth)/forgot-password')
+            }}
+            hitSlop={8}
+            accessibilityRole="link"
+            accessibilityLabel="Forgot password"
+          >
+            <Text style={styles.forgotText}>Forgot password?</Text>
+          </Pressable>
 
           <Pressable
             style={({ pressed }) => [
