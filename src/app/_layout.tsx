@@ -13,6 +13,7 @@ import { supabase } from '@/services/supabase'
 function AppContent() {
   const { resolvedTheme } = useAppTheme()
   const handledAuthUrls = useRef(new Set<string>())
+  const handledAuthCodes = useRef(new Set<string>())
   const [initialUrlChecked, setInitialUrlChecked] = useState(false)
   const [handlingAuthCallback, setHandlingAuthCallback] = useState(false)
 
@@ -41,6 +42,11 @@ function AppContent() {
           parsedUrl.hostname === 'reset-password' ||
           parsedUrl.pathname.replace(/^\/+|\/+$/g, '') === 'reset-password'
 
+        // Password recovery is handled only by reset-password.tsx. Keeping
+        // this callback out of the root exchange prevents two listeners from
+        // racing to consume the same one-time PKCE code.
+        if (isPasswordRecovery) return
+
         if (callbackError) {
           console.error('Auth callback failed:', callbackError)
           if (isPasswordRecovery) {
@@ -68,7 +74,15 @@ function AppContent() {
         const otpType = params.get('type')
 
         if (code) {
-          // Standard Supabase PKCE confirmation callback.
+          // PKCE codes are single-use. Guard across initial-URL and URL-event
+          // delivery so the same recovery link cannot be exchanged twice.
+          if (handledAuthCodes.current.has(code)) {
+            // The first callback owns the exchange and will navigate on success.
+            return
+          }
+          handledAuthCodes.current.add(code)
+
+          // This root handler is the only place that exchanges deep-link codes.
           const { error } = await supabase.auth.exchangeCodeForSession(code)
           if (error) throw error
         } else if (tokenHash && otpType) {
