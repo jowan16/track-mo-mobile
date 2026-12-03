@@ -347,18 +347,35 @@ export default function LoginScreen() {
             </Pressable>
           </Field>
 
-          <Pressable
-            style={styles.forgotContainer}
-            onPress={() => {
-              Keyboard.dismiss()
-              router.navigate('/(auth)/forgot-password')
-            }}
-            hitSlop={8}
-            accessibilityRole="link"
-            accessibilityLabel="Forgot password"
-          >
-            <Text style={styles.forgotText}>Forgot password?</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <Pressable
+              style={styles.forgotContainer}
+              onPress={() => {
+                Keyboard.dismiss()
+                router.navigate('/(auth)/forgot-password')
+              }}
+              hitSlop={8}
+              accessibilityRole="link"
+              accessibilityLabel="Forgot password"
+            >
+              <Text style={styles.forgotText}>Forgot password?</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                Keyboard.dismiss()
+                router.push({
+                  pathname: '/(auth)/verify-email',
+                  params: { email: email.trim().toLowerCase() },
+                })
+              }}
+              hitSlop={8}
+              accessibilityRole="link"
+              accessibilityLabel="Verify your email with a code"
+              style={styles.forgotContainer}
+            >
+              <Text style={styles.forgotText}>Verify email</Text>
+            </Pressable>
+          </View>
 
           <Pressable
             style={({ pressed }) => [
