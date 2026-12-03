@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals'
 import { isValidVerificationCode, normalizeVerificationCode } from '@/utils/verificationCode'
 
 describe('email confirmation code handling', () => {
