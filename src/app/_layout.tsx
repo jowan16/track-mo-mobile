@@ -13,6 +13,7 @@ import { supabase } from '@/services/supabase'
 function AppContent() {
   const { resolvedTheme } = useAppTheme()
   const handledAuthUrls = useRef(new Set<string>())
+  const handledAuthCodes = useRef(new Set<string>())
   const [initialUrlChecked, setInitialUrlChecked] = useState(false)
   const [handlingAuthCallback, setHandlingAuthCallback] = useState(false)
 
@@ -68,7 +69,17 @@ function AppContent() {
         const otpType = params.get('type')
 
         if (code) {
-          // Standard Supabase PKCE confirmation callback.
+          // PKCE codes are single-use. Guard across initial-URL and URL-event
+          // delivery so the same recovery link cannot be exchanged twice.
+          if (handledAuthCodes.current.has(code)) {
+            if (isPasswordRecovery) {
+              router.replace('/(auth)/reset-password?verified=1' as never)
+            }
+            return
+          }
+          handledAuthCodes.current.add(code)
+
+          // This root handler is the only place that exchanges deep-link codes.
           const { error } = await supabase.auth.exchangeCodeForSession(code)
           if (error) throw error
         } else if (tokenHash && otpType) {
