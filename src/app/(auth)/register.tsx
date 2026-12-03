@@ -22,6 +22,24 @@ import { getPasswordConfirmationError } from '@/utils/registrationValidation'
 import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 
 const EMAIL_PATTERN = /^[A-Z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i
+const LIKELY_MISTYPED_EMAIL_DOMAINS = new Set([
+  'gmail.comi', 'gmail.comm', 'gmail.con', 'gmai.com', 'gmial.com',
+  'yahoo.con', 'yaho.com', 'hotmail.con', 'outlook.con', 'outlok.com',
+])
+
+function getEmailValidationError(value: string): string | null {
+  const normalized = value.trim()
+  if (!normalized || normalized.length > 254 || !EMAIL_PATTERN.test(normalized)) {
+    return 'Enter a valid email address.'
+  }
+
+  const domain = normalized.slice(normalized.lastIndexOf('@') + 1).toLowerCase()
+  if (LIKELY_MISTYPED_EMAIL_DOMAINS.has(domain)) {
+    return 'Check the email domain; it may be misspelled.'
+  }
+
+  return null
+}
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
 
 export default function RegisterScreen() {
@@ -37,11 +55,8 @@ export default function RegisterScreen() {
   const [resendSerial, setResendSerial] = useState(0)
   const [resendFeedback, setResendFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [passwordMismatch, setPasswordMismatch] = useState(false)
 
   useAutoDismiss(banner, () => setBanner(''))
-  useAutoDismiss(errors, () => setErrors({}))
-  useAutoDismiss(passwordMismatch, () => setPasswordMismatch(false))
   useAutoDismiss(resendFeedback, () => setResendFeedback(null))
 
   const handleRegister = async () => {
@@ -54,17 +69,14 @@ export default function RegisterScreen() {
     if (!normalizedName) nextErrors.fullName = 'Enter your name.'
     else if (normalizedName.length > 60) nextErrors.fullName = 'Name is too long (60 characters max).'
 
-    if (!normalizedEmail || !EMAIL_PATTERN.test(normalizedEmail)) {
-      nextErrors.email = 'Enter a valid email address.'
-    }
+    const emailError = getEmailValidationError(normalizedEmail)
+    if (emailError) nextErrors.email = emailError
 
     const passwordMessage = getPasswordPolicyError(password)
     if (passwordMessage) {
       nextErrors.password = passwordMessage
     }
 
-    const hasPasswordMismatch = Boolean(password && confirmPassword) && password !== confirmPassword
-    setPasswordMismatch(hasPasswordMismatch)
     // Reject mismatched passwords before calling Supabase signUp.
     // Previously the mismatch appeared visually but registration continued.
     const confirmationError = getPasswordConfirmationError(password, confirmPassword)
@@ -237,13 +249,20 @@ export default function RegisterScreen() {
           value={fullName}
           onChangeText={(value) => {
             setFullName(value)
-            setErrors((previous) => ({ ...previous, fullName: '' }))
+            if (errors.fullName) {
+              const normalized = value.trim()
+              setErrors((previous) => ({ ...previous, fullName: !normalized ? 'Enter your name.' : normalized.length > 60 ? 'Name is too long (60 characters max).' : '' }))
+            }
           }}
           placeholder="Enter your full name"
           autoComplete="name"
           autoCapitalize="words"
           editable={!loading}
           maxLength={60}
+          onBlur={() => {
+            const normalized = fullName.trim()
+            setErrors((previous) => ({ ...previous, fullName: !normalized ? 'Enter your name.' : normalized.length > 60 ? 'Name is too long (60 characters max).' : '' }))
+          }}
           error={errors.fullName}
         />
 
@@ -253,7 +272,7 @@ export default function RegisterScreen() {
           value={email}
           onChangeText={(value) => {
             setEmail(value)
-            setErrors((previous) => ({ ...previous, email: '' }))
+            if (errors.email) setErrors((previous) => ({ ...previous, email: getEmailValidationError(value) ?? '' }))
           }}
           placeholder="you@example.com"
           keyboardType="email-address"
@@ -261,6 +280,7 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           editable={!loading}
+          onBlur={() => setErrors((previous) => ({ ...previous, email: getEmailValidationError(email) ?? '' }))}
           error={errors.email}
         />
 
@@ -271,9 +291,11 @@ export default function RegisterScreen() {
           value={password}
           onChangeText={(value) => {
             setPassword(value)
-            const passwordMessage = value ? (getPasswordPolicyError(value) ?? '') : ''
-            setErrors((previous) => ({ ...previous, password: passwordMessage }))
-            setPasswordMismatch(Boolean(value && confirmPassword) && value !== confirmPassword)
+            if (errors.password || errors.confirmPassword) {
+              const passwordError = getPasswordPolicyError(value) ?? ''
+              const confirmationError = errors.confirmPassword ? getPasswordConfirmationError(value, confirmPassword) ?? '' : confirmPassword ? getPasswordConfirmationError(value, confirmPassword) ?? '' : ''
+              setErrors((previous) => ({ ...previous, password: passwordError, confirmPassword: confirmationError }))
+            }
           }}
           placeholder="Create a password"
           // Prevent Android/iOS password autofill from inserting different
@@ -283,7 +305,12 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           editable={!loading}
-          error={passwordMismatch ? 'Passwords do not match.' : errors.password}
+          onBlur={() => {
+            const passwordError = getPasswordPolicyError(password) ?? ''
+            const confirmationError = confirmPassword ? getPasswordConfirmationError(password, confirmPassword) ?? '' : ''
+            setErrors((previous) => ({ ...previous, password: passwordError, ...(confirmPassword ? { confirmPassword: confirmationError } : {}) }))
+          }}
+          error={errors.password}
         />
 
         <AuthTextField
@@ -293,8 +320,14 @@ export default function RegisterScreen() {
           value={confirmPassword}
           onChangeText={(value) => {
             setConfirmPassword(value)
-            setErrors((previous) => ({ ...previous, confirmPassword: '' }))
-            setPasswordMismatch(Boolean(password && value) && password !== value)
+            if (errors.confirmPassword || errors.password) {
+              const confirmationError = value ? getPasswordConfirmationError(password, value) ?? '' : errors.confirmPassword ? getPasswordConfirmationError(password, value) ?? '' : ''
+              setErrors((previous) => ({
+                ...previous,
+                confirmPassword: confirmationError,
+                ...(previous.password === 'Passwords do not match.' ? { password: confirmationError } : {}),
+              }))
+            }
           }}
           placeholder="Re-enter your password"
           autoComplete="off"
@@ -302,7 +335,15 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           editable={!loading}
-          error={passwordMismatch ? 'Passwords do not match.' : errors.confirmPassword}
+          onBlur={() => {
+            const confirmationError = getPasswordConfirmationError(password, confirmPassword)
+            setErrors((previous) => ({
+              ...previous,
+              confirmPassword: confirmationError ?? '',
+              ...(confirmationError === 'Passwords do not match.' ? { password: confirmationError } : {}),
+            }))
+          }}
+          error={errors.confirmPassword}
         />
 
         <AuthCheckbox
