@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals'
 import { getPasswordConfirmationError } from '@/utils/registrationValidation'
 
 describe('signup password confirmation', () => {
