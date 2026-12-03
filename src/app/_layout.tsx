@@ -72,9 +72,7 @@ function AppContent() {
           // PKCE codes are single-use. Guard across initial-URL and URL-event
           // delivery so the same recovery link cannot be exchanged twice.
           if (handledAuthCodes.current.has(code)) {
-            if (isPasswordRecovery) {
-              router.replace('/(auth)/reset-password?verified=1' as never)
-            }
+            // The first callback owns the exchange and will navigate on success.
             return
           }
           handledAuthCodes.current.add(code)
