@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { supabase } from '@/services/supabase'
 import { isValidVerificationCode, normalizeVerificationCode } from '@/utils/verificationCode'
@@ -7,20 +7,14 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type Props = {
   initialEmail: string
-  resendSerial?: number
   onVerified: () => void
 }
 
 /** Code-only form: the email is supplied by registration or Login, never re-entered here. */
-export function SignupVerificationCode({ initialEmail, resendSerial = 0, onVerified }: Props) {
+export function SignupVerificationCode({ initialEmail, onVerified }: Props) {
   const [code, setCode] = useState('')
   const [verifying, setVerifying] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    setCode('')
-    setError('')
-  }, [resendSerial])
 
   const verify = async () => {
     if (verifying) return
