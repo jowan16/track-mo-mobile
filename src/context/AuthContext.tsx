@@ -218,12 +218,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (signingInRef.current || !userId || !accessToken) return
 
+    // Verification and session refresh can sign out or rotate tokens while
+    // the previous profile request is still in flight. Ignore its response
+    // completely once that session is no longer the active one.
+    const isCurrentRequest = () => mounted && sessionUserIdRef.current === userId
+
     const loadProfile = async () => {
       try {
         const result = await validateProfile(userId)
 
-        if (mounted) setProfile(result)
+        if (isCurrentRequest()) setProfile(result)
       } catch (error) {
+        // Most harmless "profiles requires SELECT for anon" failures came
+        // from requests that finished AFTER verification signed out the
+        // temporary session. React has already canceled that old effect.
+        if (!isCurrentRequest()) return
+
         const message = error instanceof Error ? error.message : ''
         const normalizedMessage = message.toLowerCase()
         const isSuspension = normalizedMessage.includes('suspended')
@@ -234,16 +244,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (isConfirmedAccessFailure) {
           // Only confirmed account/profile failures should end the session.
-          if (mounted) {
+          if (isCurrentRequest()) {
             notifySignOut(message)
             setProfile(null)
             await supabase.auth.signOut({ scope: 'local' })
           }
         } else {
-          // A transient network/PostgREST failure must not sign the user out.
-          console.error('Temporary profile loading failure:', error)
-          if (mounted) {
-            setProfile(null)
+          // A temporary PostgREST failure is not proof that the account is
+          // invalid. Keep the session and any previously loaded profile.
+          // Use a warning rather than triggering the Expo red error overlay.
+          if (isCurrentRequest()) {
+            console.warn('Profile could not be loaded for the active session:', error)
             Alert.alert(
               'Connection problem',
               'Your session is still active, but your account details could not be loaded. Check your connection and reopen the app to retry.',
@@ -251,7 +262,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
       } finally {
-        if (mounted) setLoading(false)
+        if (isCurrentRequest()) setLoading(false)
       }
     }
 
