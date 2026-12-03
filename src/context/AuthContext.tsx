@@ -12,7 +12,7 @@ import {
 } from 'react'
 
 import { supabase } from '@/services/supabase'
-import { normalizeAppRole } from '@/utils/authHelpers'
+import { isCurrentProfileRequest, normalizeAppRole } from '@/utils/authHelpers'
 import type { Profile } from '@/types/profile'
 
 interface AuthContextType {
@@ -221,7 +221,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Verification and session refresh can sign out or rotate tokens while
     // the previous profile request is still in flight. Ignore its response
     // completely once that session is no longer the active one.
-    const isCurrentRequest = () => mounted && sessionUserIdRef.current === userId
+    const isCurrentRequest = () => isCurrentProfileRequest(userId, sessionUserIdRef.current, mounted)
 
     const loadProfile = async () => {
       try {
