@@ -11,12 +11,25 @@ couldn't be opened" after the email link verifies at Supabase.
 Email delivery is not the failing step. Some users may already be confirmed
 when the redirect errors; ask them to try logging in before resending.
 
-## Stable fallback: six-digit verification code
+## Stable fallback: code verification (6- or 8-digit)
 
-The mobile app provides **Verify with a code** after registration and a
-**Verify email** link on the login screen. It calls Supabase
-`auth.verifyOtp({ email, token, type: 'signup' })` then signs out the
+The mobile app provides a **verification code** field after registration
+and a **Verify email** link on the login screen. It uses the email address
+already provided at registration or Login, so users do not have to type the
+address again on the verification screen. It calls Supabase
+`auth.verifyOtp({ email, token, type: 'email' })` then signs out the
 temporary session, returning users to Login.
+
+The app accepts both six- and eight-digit OTPs for compatibility. It
+**cannot shorten an eight-digit OTP** that the hosted Supabase Auth server
+generated. The input preserves leading zeros and sends the full code.
+
+To make **new emails use six digits only**, open the hosted project's
+Supabase Dashboard > Authentication > Sign In / Providers > Email and set
+**Email OTP length** to **6** (then save). This is a hosted Auth project
+setting, distinct from `supabase/config.toml` used for local development.
+After changing it, request one *new* confirmation email and use the latest
+code; old emailed codes may have a different length.
 
 **Required dashboard configuration:** the hosted Supabase project's
 "Confirm signup" email template must display `{{ .Token }}`.
