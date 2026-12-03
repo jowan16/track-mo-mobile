@@ -209,33 +209,34 @@ export default function LoginScreen() {
         return
       }
 
-      const latestLock = await readLock()
-      const tries = (latestLock.tries ?? 0) + 1
+      // Only a confirmed credential rejection counts toward the local
+      // convenience lock. Network/profile/category failures do not.
+      if (/invalid login credentials|invalid_credentials|invalid password|wrong password/i.test(message)) {
+        const latestLock = await readLock()
+        const tries = (latestLock.tries ?? 0) + 1
 
-      if (tries >= MAX_TRIES) {
-        await AsyncStorage.setItem(
-          LOCK_KEY,
-          JSON.stringify({
-            tries: 0,
-            until: Date.now() + LOCK_MS,
-          }),
-        )
-        setBanner(LOCK_TEXT)
-      } else {
-        await AsyncStorage.setItem(
-          LOCK_KEY,
-          JSON.stringify({
-            tries,
-            until: 0,
-          }),
-        )
-
-        if (/invalid login credentials|invalid_credentials|invalid password|wrong password/i.test(message)) {
+        if (tries >= MAX_TRIES) {
+          await AsyncStorage.setItem(
+            LOCK_KEY,
+            JSON.stringify({
+              tries: 0,
+              until: Date.now() + LOCK_MS,
+            }),
+          )
+          setBanner(LOCK_TEXT)
+        } else {
+          await AsyncStorage.setItem(
+            LOCK_KEY,
+            JSON.stringify({
+              tries,
+              until: 0,
+            }),
+          )
           setPasswordError(GENERIC_ERROR + ` ${MAX_TRIES - tries} attempts left.`)
           setCredentialError(true)
-        } else {
-          setBanner('Unable to log in right now. Please check your connection and try again.')
         }
+      } else {
+        setBanner('Unable to log in right now. Please check your connection and try again.')
       }
     } finally {
       setLoading(false)
