@@ -99,10 +99,6 @@ export function SignupVerificationCode({ initialEmail = '', onEmailChange, resen
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Verify with a code</Text>
-      <Text style={styles.description}>
-        Enter the six-digit code from your confirmation email. This also works when an email link cannot open the app.
-      </Text>
       {needsEmailInput ? (
         <>
           <Text style={styles.label}>Email address</Text>
