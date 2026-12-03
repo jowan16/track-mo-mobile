@@ -351,20 +351,22 @@ export default function AdminUsersScreen() {
             </View>
             <View style={styles.cardFooter}>
               <Text style={styles.actionHint}>ACCOUNT ACCESS</Text>
-              {account.status === 'active' ? (
+              {account.status === 'active' && account.role === 'user' ? (
                 <Pressable style={({ pressed }) => [styles.dangerAction, pressed && styles.actionPressed]}
                   onPress={() => askAction('suspend', account)} accessibilityRole="button"
                   accessibilityLabel={'Suspend ' + (account.full_name || account.email || 'account')}>
                   <AppIcon name="suspend" color={styles.dangerActionIcon.color} size={18} />
                   <Text style={styles.dangerActionText}>Suspend</Text>
                 </Pressable>
-              ) : (
+              ) : account.status === 'suspended' ? (
                 <Pressable style={({ pressed }) => [styles.successAction, pressed && styles.actionPressed]}
                   onPress={() => askAction('reactivate', account)} accessibilityRole="button"
                   accessibilityLabel={'Reactivate ' + (account.full_name || account.email || 'account')}>
                   <AppIcon name="refresh" color={styles.successActionIcon.color} size={18} />
                   <Text style={styles.successActionText}>Reactivate</Text>
                 </Pressable>
+              ) : (
+                <Text style={styles.adminActionNote}>Admin accounts cannot be suspended here.</Text>
               )}
             </View>
           </View>
@@ -493,6 +495,7 @@ const styles = StyleSheet.create({
   joinedText: { color: adminColors.text, fontSize: 11, fontWeight: '700' },
   cardFooter: { borderTopWidth: 1, borderTopColor: '#EEF3F1', paddingTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   actionHint: { color: '#6B7A75', fontSize: 8, fontWeight: '900', letterSpacing: 0.7 },
+  adminActionNote: { color: adminColors.muted, fontSize: 11, fontWeight: '700', textAlign: 'right', flexShrink: 1 },
   dangerAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#FFF1F0', borderWidth: 1, borderColor: '#FECACA', paddingHorizontal: 12, borderRadius: 9 },
   dangerActionIcon: { color: adminColors.danger, fontSize: 15, fontWeight: '900' },
   dangerActionText: { color: adminColors.danger, fontSize: 12, fontWeight: '900' },
