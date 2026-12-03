@@ -18,7 +18,6 @@ import {
 } from '@/components/auth/auth-ui'
 import { supabase } from '@/services/supabase'
 import { getPasswordPolicyError } from '@/utils/passwordPolicy'
-import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
@@ -33,7 +32,6 @@ export default function RegisterScreen() {
   const [banner, setBanner] = useState('')
   const [successEmail, setSuccessEmail] = useState('')
   const [resending, setResending] = useState(false)
-  const [resendSerial, setResendSerial] = useState(0)
   const [resendFeedback, setResendFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [passwordMismatch, setPasswordMismatch] = useState(false)
@@ -145,10 +143,9 @@ export default function RegisterScreen() {
 
       if (error) throw error
 
-      setResendSerial((previous) => previous + 1)
       setResendFeedback({
         type: 'success',
-        message: 'Check your latest confirmation email for the new code.',
+        message: 'A new confirmation link has been sent. Please check your inbox and spam folder.',
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to resend the verification email. Please try again.'
@@ -181,15 +178,9 @@ export default function RegisterScreen() {
         <AuthCard>
           <AuthStatusIcon tone="success" />
           <AuthHeading
-            eyebrow="YOU’RE ALMOST THERE"
-            title="Account Created Successfully!"
-            description="Please confirm your email address before logging in. Enter the code from your email below, or use the verification link in an installed app build."
-          />
-
-          <SignupVerificationCode
-            initialEmail={successEmail}
-            resendSerial={resendSerial}
-            onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
+            eyebrow="ACCOUNT CREATED"
+            title="Confirm your email"
+            description="We sent a confirmation link to your inbox. Open the email and tap Confirm Email, then return to the app to log in."
           />
 
           {resendFeedback ? (
@@ -198,7 +189,7 @@ export default function RegisterScreen() {
 
           <AuthButton
             tone="secondary"
-            title="Resend Verification Email"
+            title="Resend Confirmation Email"
             loadingTitle="Sending…"
             loading={resending}
             onPress={handleResendVerification}

@@ -16,7 +16,6 @@ import {
 } from 'react-native'
 
 import { supabase } from '@/services/supabase'
-import { SignupVerificationCode } from '@/components/auth/SignupVerificationCode'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 const AUTH_REDIRECT_URL = 'trackmomobile://verify-email'
@@ -60,12 +59,13 @@ export default function VerifyEmailScreen() {
   }>()
   const email = initialEmail ?? ''
   const [resending, setResending] = useState(false)
-  const [resendSerial, setResendSerial] = useState(0)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
   useAutoDismiss(feedback, () => setFeedback(null))
 
   const isSuccess = status === 'success'
+  const isError = status === 'error'
+  const canResend = EMAIL_PATTERN.test(email.trim().toLowerCase())
   const errorContent = useMemo(() => {
     const key = (errorType ?? 'verification') as VerificationErrorType
     return ERROR_CONTENT[key] ?? ERROR_CONTENT.verification
@@ -89,10 +89,9 @@ export default function VerifyEmailScreen() {
       })
       if (error) throw error
 
-      setResendSerial((previous) => previous + 1)
       setFeedback({
         type: 'success',
-        message: 'Check your latest email for the new code.',
+        message: 'A new confirmation link has been requested. Check your inbox and spam folder.',
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
@@ -138,33 +137,29 @@ export default function VerifyEmailScreen() {
         </View>
 
         <View style={styles.card}>
-          <View style={[styles.statusIcon, isSuccess ? styles.successIcon : styles.errorIcon]}>
-            <AppIcon name={isSuccess ? "check" : "error"} color={isSuccess ? styles.successIconText.color : styles.errorIconText.color} size={28} />
+          <View style={[styles.statusIcon, isError ? styles.errorIcon : styles.successIcon]}>
+            <AppIcon
+              name={isSuccess ? 'check' : isError ? 'error' : 'mail'}
+              color={isError ? styles.errorIconText.color : styles.successIconText.color}
+              size={28}
+            />
           </View>
 
-          <Text style={styles.eyebrow}>{isSuccess ? 'EMAIL VERIFICATION COMPLETE' : 'EMAIL VERIFICATION'}</Text>
+          <Text style={styles.eyebrow}>{isSuccess ? 'EMAIL CONFIRMED' : 'EMAIL CONFIRMATION'}</Text>
           <Text style={styles.title}>
-            {isSuccess ? 'Your Email Has Been Successfully Verified!' : status === 'error' ? errorContent.title : 'Confirm your email'}
+            {isSuccess ? 'Email confirmed!' : isError ? errorContent.title : 'Confirm your email'}
           </Text>
           <Text style={styles.message}>
             {isSuccess
-              ? 'Your email address is now verified. You can log in with your account.'
-              : status === 'error'
+              ? 'Your email is verified. You can now log in.'
+              : isError
                 ? errorContent.message
-                : 'Enter the verification code from your latest confirmation email.'}
+                : 'Open the confirmation email we sent and tap Confirm Email. Return to the app after confirming.'}
           </Text>
 
-          {!isSuccess ? (
-            <SignupVerificationCode
-              initialEmail={email}
-              resendSerial={resendSerial}
-              onVerified={() => router.replace('/(auth)/verify-email?status=success' as never)}
-            />
-          ) : null}
-
-          {!isSuccess ? (
+          {!isSuccess && canResend ? (
             <View style={styles.resendSection}>
-              <Text style={styles.resendTitle}>Need a new code?</Text>
+              <Text style={styles.resendTitle}>Didn't receive the email?</Text>
               {feedback ? (
                 <View style={[styles.feedback, feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError]} accessibilityRole="alert">
                   <Text style={[styles.feedbackText, feedback.type === 'success' ? styles.feedbackSuccessText : styles.feedbackErrorText]}>
@@ -180,9 +175,15 @@ export default function VerifyEmailScreen() {
               >
                 {resending
                   ? <ActivityIndicator color="#6FF0C2" />
-                  : <Text style={styles.resendButtonText}>Resend Verification Email</Text>}
+                  : <Text style={styles.resendButtonText}>Resend Confirmation Email</Text>}
               </Pressable>
             </View>
+          ) : null}
+
+          {!isSuccess && !canResend ? (
+            <Text style={styles.message}>
+              To request another confirmation link, return to Login and enter your registration email.
+            </Text>
           ) : null}
 
           <Pressable

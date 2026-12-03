@@ -375,10 +375,10 @@ export default function LoginScreen() {
               }}
               hitSlop={8}
               accessibilityRole="link"
-              accessibilityLabel="Verify your email with a code"
+              accessibilityLabel="Confirm your email using an email link"
               style={styles.forgotContainer}
             >
-              <Text style={styles.forgotText}>Verify email</Text>
+              <Text style={styles.forgotText}>Confirm email</Text>
             </Pressable>
           </View>
 
