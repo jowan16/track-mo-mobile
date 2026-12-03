@@ -9,6 +9,7 @@ import {
 } from 'react-native'
 
 import { supabase } from '@/services/supabase'
+import { isValidVerificationCode, normalizeVerificationCode } from '@/utils/verificationCode'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -48,7 +49,7 @@ export function SignupVerificationCode({ initialEmail = '', resendSerial = 0, on
     }
     // The hosted Supabase server currently sends some 8-digit codes.
     // Accept both supported lengths while hosted Auth is set to six digits.
-    if (!/^(?:\d{6}|\d{8})$/.test(token)) {
+    if (!isValidVerificationCode(token)) {
       setError('Enter the complete 6- or 8-digit code from your latest email.')
       return
     }
@@ -99,7 +100,7 @@ export function SignupVerificationCode({ initialEmail = '', resendSerial = 0, on
         style={styles.input}
         value={code}
         onChangeText={(value) => {
-          setCode(value.replace(/\D/g, '').slice(0, 8))
+          setCode(normalizeVerificationCode(value))
           setError('')
         }}
         placeholder="Enter verification code"
