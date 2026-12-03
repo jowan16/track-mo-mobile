@@ -38,11 +38,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const accessToken = session?.access_token
 
   const fetchProfile = useCallback(async (id: string) => {
-    const load = async () => {
+    // Pin the exact authenticated user's bearer token to this request.
+    // Otherwise an auth transition (verification -> local sign-out, token
+    // refresh, or session restoration) can cause PostgREST to receive the
+    // request as anon after getSession() has already succeeded.
+    const load = async (bearerToken: string) => {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', id)
+        .setHeader('Authorization', `Bearer ${bearerToken}`)
         .maybeSingle()
 
       return { data, error }
@@ -64,15 +69,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('Authenticated session is not ready for profile loading.')
     }
 
+    let activeSession = sessionData.session
+
     if (
-      sessionData.session?.expires_at &&
-      sessionData.session.expires_at <= Math.floor(Date.now() / 1000) + 60
+      activeSession.expires_at &&
+      activeSession.expires_at <= Math.floor(Date.now() / 1000) + 60
     ) {
-      const { error: refreshError } = await supabase.auth.refreshSession()
-      if (refreshError) throw refreshError
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession()
+      if (refreshError || !refreshed.session) {
+        throw refreshError ?? new Error('Your session is no longer available.')
+      }
+      if (refreshed.session.user.id !== id) {
+        throw new Error('Authenticated session changed during profile loading.')
+      }
+      activeSession = refreshed.session
     }
 
-    let result = await load()
+    let result = await load(activeSession.access_token)
 
     // A request can still race with token expiry or a session transition.
     // On a 42501 response mentioning anon, refresh the signed-in session
@@ -86,9 +99,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         result.error.code === 'PGRST303' ||
         /jwt expired|token expired/i.test(result.error.message))
     ) {
-      const { error: refreshError } = await supabase.auth.refreshSession()
-      if (refreshError) throw refreshError
-      result = await load()
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession()
+      if (refreshError || !refreshed.session) {
+        throw refreshError ?? new Error('Your session is no longer available.')
+      }
+      if (refreshed.session.user.id !== id) {
+        throw new Error('Authenticated session changed during profile loading.')
+      }
+      result = await load(refreshed.session.access_token)
     }
 
     if (result.error) throw result.error
