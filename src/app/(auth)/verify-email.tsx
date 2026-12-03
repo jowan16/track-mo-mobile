@@ -151,7 +151,7 @@ export default function VerifyEmailScreen() {
               ? 'Your email address is now verified. You can log in with your account.'
               : status === 'error'
                 ? errorContent.message
-                : 'Enter the six-digit code from your confirmation email. You can also request a new email below.'}
+                : 'Enter the verification code from your latest confirmation email.'}
           </Text>
 
           {!isSuccess ? (
